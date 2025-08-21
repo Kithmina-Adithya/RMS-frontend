@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import "../styles/signIn.css";
+import axios from "axios";
 import greetingPic from "../assets/images/signInPage/greeting.jpg";
 import orelLogo from "../assets/images/signInPage/rmsLogo.jpg";
 
@@ -10,6 +11,7 @@ const SignIn: React.FC = () => {
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors,setErrors]=useState({email:"",password:""});
+  const [apiError, setApiError] = useState("");
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -23,6 +25,9 @@ const SignIn: React.FC = () => {
             ...prev,
             [name]:"",
         }));
+    }
+    if (apiError) {
+      setApiError("");
     }
   };
 
@@ -50,21 +55,70 @@ const SignIn: React.FC = () => {
   };
 
   const handleSubmit = async () => {
+    // Clear any previous API errors
+    setApiError("");
+
+    // Validate form first
     if (!validateForm()) {
-        return;
-      }
+      return;
+    }
 
     setIsLoading(true);
+
     try {
-      console.log("Login attempt:", formData);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      // Make API call using Axios
+      const response = await axios.post("http://localhost:8080/api/auth/login", {
+        email: formData.email,
+        password: formData.password,
+        rememberMe: rememberMe,
+      });
+
+      // Handle successful response
+      console.log("Login successful:", response.data);
+
+      // Store authentication token (if your backend provides one)
+      if (response.data.token) {
+        localStorage.setItem("authToken", response.data.token);
+      }
+
+      // Store user information (if provided)
+      if (response.data.user) {
+        localStorage.setItem("user", JSON.stringify(response.data.user));
+      }
+
+      // Success message (remove this in production)
+      alert("Login successful!");
+
+      // Redirect to dashboard or home page
+      // window.location.href = "/dashboard";
+      // Or if using React Router: navigate("/dashboard");
+
     } catch (error) {
-      console.error("Login failed:", error);
+      console.error("Login error:", error);
+
+      // Handle different types of errors
+      if (axios.isAxiosError(error)) {
+        // Server responded with error status
+        if (error.response) {
+          const errorMessage = error.response.data?.message || "Login failed";
+          setApiError(errorMessage);
+        } 
+        // Network error (server not reachable)
+        else if (error.request) {
+          setApiError("Unable to connect to server. Please check your internet connection.");
+        } 
+        // Other axios errors
+        else {
+          setApiError("An unexpected error occurred. Please try again.");
+        }
+      } else {
+        // Non-axios errors
+        setApiError("An unexpected error occurred. Please try again.");
+      }
     } finally {
       setIsLoading(false);
     }
   };
-
   return (
     <div className="signin-container">
       {/* Logo */}
