@@ -1,15 +1,12 @@
+import AppRoutes from './routes/AppRoutes'
 
-
-import './App.css'
 
 function App() {
   
 
   return (
     <>
-      <div>
-        <h1>Welcome to RMS</h1>
-      </div>
+    <AppRoutes/>
     </>
   )
 }
