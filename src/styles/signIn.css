@@ -1,0 +1,72 @@
+/* Main container for the sign-in page */
+.signin-container {
+    display: flex;
+    height: 100vh;
+    width: 100%;
+    position: relative;
+  }
+  
+  /* Logo positioning */
+  .signin-container > img {
+    position: absolute;
+    top: 20px;
+    left: 40px;
+    z-index: 10;
+  }
+  
+  /* Left side - Login Form */
+  .signin-left {
+    flex: 0.9;
+    background-color: #ffffff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem;
+  }
+  
+  /* Right side - Image */
+  .signin-right {
+    flex: 1.1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+  }
+  
+  .signin-right img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  
+  /* Responsive design for mobile */
+  @media (max-width: 768px) {
+    .signin-container {
+      flex-direction: column;
+    }
+  
+    .signin-left {
+      flex: none;
+      min-height: 60vh;
+    }
+  
+    .signin-right {
+      flex: none;
+      min-height: 40vh;
+    }
+  
+    .signin-container > img {
+      left: 20px;
+    }
+  }
+  
+  /* Hide right side on small screens */
+  @media (max-width: 640px) {
+    .signin-right {
+      display: none;
+    }
+  
+    .signin-left {
+      min-height: 100vh;
+    }
+  }
