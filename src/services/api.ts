@@ -2,14 +2,14 @@ import axios from 'axios';
 
 // Create axios instance with base configuration
 const api = axios.create({
-  baseURL: 'http://localhost:8080/api', // Change this to your backend URL
+  baseURL: 'http://localhost:4000/api/v1/', // Change this to your backend URL
   timeout: 10000, // 10 second timeout
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Request interceptor (runs before every request)
+
 api.interceptors.request.use(
   (config) => {
     // Add auth token to requests if available
@@ -24,7 +24,7 @@ api.interceptors.request.use(
   }
 );
 
-// Response interceptor (runs after every response)
+// Response interceptor (after every response)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
