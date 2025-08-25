@@ -196,7 +196,7 @@ const AssignFeaturesContent: React.FC = () => {
                             type="checkbox"
                             checked={permissions[feature]?.[role.key] || false}
                             onChange={() => handlePermissionChange(feature, role.key)}
-                            className="w-5 h-5 text-blue-600 border-2 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
+                            className="w-5 h-5 accent-blue-600 border-2 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
                           />
                         </label>
                       </td>
