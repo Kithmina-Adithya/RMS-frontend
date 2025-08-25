@@ -1,6 +1,7 @@
 // routes/AppRoutes.tsx
 import SignIn from "../pages/signIn";
 import ForgotPassword from "../pages/forgetPassword.tsx";
+import AssignFeatures from "../pages/assignFeatures.tsx";
 import Layout from "../components/layout/Layout";
 
 import { Routes, Route, Navigate } from "react-router-dom";
@@ -34,6 +35,7 @@ function AppRoutes() {
       {/* Public Routes */}
       <Route path="/" element={<SignIn />} />
       <Route path="/forgotPassword" element={<ForgotPassword />} />
+      <Route path="/assignFeatures" element={<AssignFeatures/>}/>
 
       {/* Test Routes */}
       <Route path="/dashboard" element={<Layout><div>Dashboard Content</div></Layout>} />
@@ -41,7 +43,6 @@ function AppRoutes() {
       <Route path="/users" element={<Layout><div>Users Content</div></Layout>} />
       <Route path="/job-profile" element={<Layout><div>Job Profile Content</div></Layout>} />
       <Route path="/candidates" element={<Layout><div>Candidates Content</div></Layout>} />
-      
 
       {/* Protected Routes */}
       <Route
