@@ -1,9 +1,33 @@
 // routes/AppRoutes.tsx
-import { Routes, Route } from "react-router-dom";
 import SignIn from "../pages/signIn";
 import ForgotPassword from "../pages/forgetPassword.tsx";
 import AssignFeatures from "../pages/assignFeatures.tsx";
+import Layout from "../components/layout/Layout";
 
+import { Routes, Route, Navigate } from "react-router-dom";
+import { authService } from "../services/auth";
+import type { JSX } from "react";
+
+// Role-based route guard component
+const ProtectedRoute = ({
+  children,
+  allowedRoles,
+}: {
+  children: JSX.Element;
+  allowedRoles: string[];
+}) => {
+  const user = authService.getCurrentUser();
+
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
+
+  if (!allowedRoles.includes(user.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+};
 
 function AppRoutes() {
   return (
@@ -12,7 +36,53 @@ function AppRoutes() {
       <Route path="/" element={<SignIn />} />
       <Route path="/forgotPassword" element={<ForgotPassword />} />
       <Route path="/assignFeatures" element={<AssignFeatures/>}/>
-      
+
+      {/* Test Routes */}
+      <Route path="/dashboard" element={<Layout><div>Dashboard Content</div></Layout>} />
+      <Route path="/departments" element={<Layout><div>Departments Content</div></Layout>} />
+      <Route path="/users" element={<Layout><div>Users Content</div></Layout>} />
+      <Route path="/job-profile" element={<Layout><div>Job Profile Content</div></Layout>} />
+      <Route path="/candidates" element={<Layout><div>Candidates Content</div></Layout>} />
+
+      {/* Protected Routes */}
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute
+            allowedRoles={["admin", "hr", "department_head", "department_user"]}
+          >
+            <Layout>
+              <div>Dashboard </div>
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Admin Only Routes */}
+      <Route
+        path="/users"
+        element={
+          <ProtectedRoute allowedRoles={["admin"]}>
+            <Layout>
+              <div>User Management</div>
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Admin and HR Routes */}
+      <Route
+        path="/job-profile"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "hr"]}>
+            <Layout>
+              <div>Job Profile Management</div>
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Other protected routes... */}
     </Routes>
   );
 }
