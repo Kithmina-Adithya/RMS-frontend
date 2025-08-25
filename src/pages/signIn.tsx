@@ -4,6 +4,7 @@ import "../styles/signIn.css";
 import axios from "axios";
 import greetingPic from "../assets/images/signInPage/greeting.jpg";
 import orelLogo from "../assets/images/signInPage/rmsLogo.jpg";
+import { useNavigate } from "react-router-dom";
 
 
 const SignIn: React.FC = () => {
@@ -13,6 +14,7 @@ const SignIn: React.FC = () => {
   const [errors,setErrors]=useState({email:"",password:""});
   const [apiError, setApiError] = useState("");
   const [isInvalidCredentials, setIsInvalidCredentials] = useState(false); 
+  const navigate = useNavigate();
   
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -233,12 +235,13 @@ const SignIn: React.FC = () => {
 
           {/* Remember Me & Forgot Password */}
           <div className="flex items-center justify-end mb-6">
-  <a
-    href="#"
-    className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+          <button
+    type="button"
+    onClick={() => navigate("/forgotPassword")}
+    className="text-sm text-blue-600 hover:text-blue-800 font-medium bg-transparent border-none cursor-pointer"
   >
     Forgot Password?
-  </a>
+  </button>
 </div>
 
 
