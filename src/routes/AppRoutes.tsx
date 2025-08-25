@@ -35,12 +35,12 @@ function AppRoutes() {
       {/* Public Routes */}
       <Route path="/" element={<SignIn />} />
       <Route path="/forgotPassword" element={<ForgotPassword />} />
-      <Route path="/assignFeatures" element={<AssignFeatures/>}/>
+      
 
       {/* Test Routes */}
       <Route path="/dashboard" element={<Layout><div>Dashboard Content</div></Layout>} />
       <Route path="/departments" element={<Layout><div>Departments Content</div></Layout>} />
-      <Route path="/users" element={<Layout><div>Users Content</div></Layout>} />
+      <Route path="/users" element={<Layout><AssignFeatures/></Layout>} />
       <Route path="/job-profile" element={<Layout><div>Job Profile Content</div></Layout>} />
       <Route path="/candidates" element={<Layout><div>Candidates Content</div></Layout>} />
 
@@ -64,7 +64,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={["admin"]}>
             <Layout>
-              <div>User Management</div>
+            <AssignFeatures/>
             </Layout>
           </ProtectedRoute>
         }
