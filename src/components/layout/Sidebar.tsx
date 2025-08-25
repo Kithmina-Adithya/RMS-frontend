@@ -17,6 +17,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import orelLogo from "../../assets/images/sidebar/rmsLogo.jpg";
+import smallLogo from "../../assets/images/sidebar/rmsMiniLogo.jpeg";
 import { authService } from "../../services/auth";
 
 // Define role types
@@ -100,6 +101,7 @@ const Sidebar = () => {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showDeactivateMessage, setShowDeactivateMessage] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [searchTerm, setSearchTerm] = useState<string>("");
 
   // Get user role from auth service
   const userRole =
@@ -108,6 +110,11 @@ const Sidebar = () => {
   // Get menu items based on user role
   const menuItems = roleBasedMenuItems[userRole] || [];
   const systemMenuItems = roleBasedSystemItems[userRole] || [];
+
+  // Filtered menu items based on search
+  const filteredMenu = [...menuItems, ...systemMenuItems].filter((item) =>
+    item.label.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   const handleLogout = () => {
     setShowProfileModal(false);
@@ -119,7 +126,7 @@ const Sidebar = () => {
     }, 2000);
   };
 
-  const profileRef = useRef<HTMLDivElement>(null); // Add click outside handler
+  const profileRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -188,11 +195,11 @@ const Sidebar = () => {
 
         {/* Logo */}
         <div className="p-4 flex items-center">
-          <img
-            src={orelLogo}
-            alt="OREL RMS"
-            className={`${isCollapsed ? "w-10" : "w-20"} h-10`}
-          />
+          {isCollapsed ? (
+            <img src={smallLogo} alt="OREL RMS Small" className="w-10 h-10" />
+          ) : (
+            <img src={orelLogo} alt="OREL RMS Full" className="w-20 h-10" />
+          )}
         </div>
 
         {/* Search Bar */}
@@ -202,6 +209,8 @@ const Sidebar = () => {
             <input
               type="text"
               placeholder="Search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
             />
           </div>
@@ -209,32 +218,40 @@ const Sidebar = () => {
 
         {/* Navigation Menu */}
         <nav className="flex-1 overflow-y-auto px-3">
+          {/* Main Menu Items */}
           <div className="py-2">
-            {menuItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center ${
-                  isCollapsed ? "px-3 justify-center" : "px-4"
-                } py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl mt-1 ${
-                  location.pathname === item.path
-                    ? "bg-gray-50 text-blue-600"
-                    : ""
-                }`}
-              >
-                <item.icon className="h-5 w-5 min-w-[20px]" />
-                {!isCollapsed && (
-                  <span className="text-sm ml-3">{item.label}</span>
-                )}
-              </Link>
-            ))}
+            {filteredMenu
+              .filter((item) => menuItems.includes(item))
+              .map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex items-center ${
+                    isCollapsed ? "px-3 justify-center" : "px-4"
+                  } py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl mt-1 ${
+                    location.pathname === item.path
+                      ? "bg-gray-50 text-blue-600"
+                      : ""
+                  }`}
+                >
+                  <item.icon className="h-5 w-5 min-w-[20px]" />
+                  {!isCollapsed && (
+                    <span className="text-sm ml-3">{item.label}</span>
+                  )}
+                </Link>
+              ))}
           </div>
 
-          {/* System Management Section - Only show if user has system items */}
+          {/* System Management Section */}
           {systemMenuItems.length > 0 && (
             <div className="py-2 mt-2">
               <button
-                onClick={() => setIsSystemOpen(!isSystemOpen)}
+                onClick={() => {
+                  if (isCollapsed) {
+                    setIsCollapsed(false); // Expand the sidebar
+                  }
+                  setIsSystemOpen(!isSystemOpen); // Toggle system dropdown
+                }}
                 className={`w-full flex items-center ${
                   isCollapsed ? "px-3 justify-center" : "px-4"
                 } py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl`}
@@ -251,70 +268,99 @@ const Sidebar = () => {
                   </>
                 )}
               </button>
+
               {isSystemOpen && !isCollapsed && (
                 <div className="mt-1 pl-4">
-                  {systemMenuItems.map((item) => (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className="flex items-center px-4 py-2 text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-xl"
-                    >
-                      <item.icon className="h-4 w-4 mr-3" />
-                      {item.label}
-                    </Link>
-                  ))}
+                  {filteredMenu
+                    .filter((item) => systemMenuItems.includes(item))
+                    .map((item) => (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        className="flex items-center px-4 py-2 text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-xl"
+                      >
+                        <item.icon className="h-4 w-4 mr-3" />
+                        {item.label}
+                      </Link>
+                    ))}
                 </div>
               )}
             </div>
           )}
+
+          {/* No results found */}
+          {filteredMenu.length === 0 && (
+            <div className="px-4 py-6 text-gray-500 text-sm text-center">
+              No results found
+            </div>
+          )}
         </nav>
 
+        {/* Profile Section */}
         <div className="mx-3 my-3 mt-auto relative" ref={profileRef}>
-  <div className="border border-gray-200 rounded-lg">
-    <button
-      onClick={() => setShowProfileModal(!showProfileModal)}
-      className={`w-full p-1 flex items-center focus:outline-none  ${
-        isCollapsed ? "justify-center" : ""
-      }`}
-    >
-      <img
-        src="/avatar.png"
-        alt="Profile"
-        className="h-10 w-10 rounded-full border-2 border-gray-200"
-      />
-      {!isCollapsed && (
-        <div className="ml-3 flex-1">
-          <p className="text-sm font-medium text-gray-700">
-            Kithmina Adithya
-          </p>
-          <p className="text-xs text-gray-500">kithmina@orel.com</p>
+          <div className="border border-gray-200 rounded-lg">
+            <button
+              onClick={() => setShowProfileModal(!showProfileModal)}
+              className={`w-full p-1 flex items-center focus:outline-none  ${
+                isCollapsed ? "justify-center" : ""
+              }`}
+            >
+              <img
+                src="/avatar.png"
+                alt="Profile"
+                className="h-10 w-10 rounded-full border-2 border-gray-200"
+              />
+              {!isCollapsed && (
+                <div className="ml-3 flex-1">
+                  <p className="text-sm font-medium text-gray-700">
+                    Kithmina Adithya
+                  </p>
+                  <p className="text-xs text-gray-500">kithmina@orel.com</p>
+                </div>
+              )}
+            </button>
+
+            {showProfileModal && (
+              <>
+                {!isCollapsed ? (
+                  <div className="absolute bottom-full right-0 mb-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-1 z-50">
+                    <Link
+                      to="/settings"
+                      className="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
+                      onClick={() => setShowProfileModal(false)}
+                    >
+                      <Settings className="h-4 w-4 mr-3" />
+                      Settings
+                    </Link>
+                    <button
+                      onClick={handleLogout}
+                      className="flex items-center w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"
+                    >
+                      <LogOut className="h-4 w-4 mr-3" />
+                      Log Out
+                    </button>
+                  </div>
+                ) : (
+                  <div className="absolute bottom-full right-0 mb-2 bg-white rounded-lg shadow-lg border border-gray-100 p-2 flex flex-col space-y-2 z-50">
+                    <Link
+                      to="/settings"
+                      className="flex items-center justify-center p-2 hover:bg-gray-50 rounded-lg"
+                      onClick={() => setShowProfileModal(false)}
+                    >
+                      <Settings className="h-5 w-5 text-gray-700" />
+                    </Link>
+                    <button
+                      onClick={handleLogout}
+                      className="flex items-center justify-center p-2 hover:bg-red-50 rounded-lg"
+                    >
+                      <LogOut className="h-5 w-5 text-red-600" />
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
-      )}
-    </button>
-
-    {/* Dropdown */}
-    {showProfileModal && (
-      <div className="absolute bottom-full right-0 mb-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-1 z-50">
-        <Link
-          to="/settings"
-          className="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
-          onClick={() => setShowProfileModal(false)}
-        >
-          <Settings className="h-4 w-4 mr-3" />
-          Settings
-        </Link>
-        <button
-          onClick={handleLogout}
-          className="flex items-center w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"
-        >
-          <LogOut className="h-4 w-4 mr-3" />
-          Log Out
-        </button>
-      </div>
-    )}
-  </div>
-</div>
-
       </div>
     </>
   );
