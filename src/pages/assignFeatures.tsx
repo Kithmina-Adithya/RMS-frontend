@@ -170,7 +170,7 @@ const AssignFeaturesContent: React.FC = () => {
                   Feature List
                 </th>
                 {roles.map(role => (
-                  <th key={role.key} className="px-6 py-4 text-center text-sm font-medium text-gray-700">
+                  <th key={role.key} className="px-6 py-4 w-1/6 text-center text-sm font-medium text-gray-700">
                     {role.label}
                   </th>
                 ))}
