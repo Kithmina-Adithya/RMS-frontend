@@ -71,7 +71,7 @@ const UserManagement: React.FC = () => {
     setCurrentPage(1);
   };
 
-  const ActionMenu = ({ user }: { user: User }) => (
+  const ActionMenu = ({ }: { user: User }) => (
     <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-lg shadow-lg p-2 min-w-[180px]">
       <button
         className="flex items-center gap-3 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded w-full text-left"
