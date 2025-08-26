@@ -40,9 +40,10 @@ function AppRoutes() {
       {/* Test Routes */}
       <Route path="/dashboard" element={<Layout><div>Dashboard Content</div></Layout>} />
       <Route path="/departments" element={<Layout><div>Departments Content</div></Layout>} />
-      <Route path="/users" element={<Layout><AssignFeatures/></Layout>} />
+      <Route path="/users" element={<Layout>User Management Content</Layout>} />
       <Route path="/job-profile" element={<Layout><div>Job Profile Content</div></Layout>} />
       <Route path="/candidates" element={<Layout><div>Candidates Content</div></Layout>} />
+      <Route path="/system/assignfeatures" element={<Layout><AssignFeatures/></Layout>} /> 
 
       {/* Protected Routes */}
       <Route
@@ -64,11 +65,22 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={["admin"]}>
             <Layout>
+            <div>User Management</div>
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+<Route
+        path="/system/assignfeatures"
+        element={
+          <ProtectedRoute allowedRoles={["admin"]}>
+            <Layout>
             <AssignFeatures/>
             </Layout>
           </ProtectedRoute>
         }
       />
+
 
       {/* Admin and HR Routes */}
       <Route

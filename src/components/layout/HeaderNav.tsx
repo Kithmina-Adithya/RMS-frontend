@@ -5,24 +5,25 @@ const HeaderNav = () => {
   const location = useLocation();
 
   // Function to get page title from path
-  const getPageTitle = (path: string) => {
-    const pathSegments = path.split("/").filter(Boolean);
-    const lastSegment = pathSegments[pathSegments.length - 1];
+  const getPageTitle = (_pathname: string) => {
 
     // Map of routes to display titles
     const routeTitles: { [key: string]: string } = {
-      dashboard: "Dashboard",
-      users: "User Management",
-      departments: "Department Management",
-      "job-profile": "Job Profile Management",
-      candidates: "Candidate Management",
-      maintenance: "System Maintenance",
-      logs: "Activity Logs",
-      reports: "Reports & Analytics",
-      settings: "Settings",
+      "/dashboard": "Dashboard",
+      "/users": "User Management",
+      "/departments": "Department Management",
+      "/job-profile": "Job Profile Management",
+      "/candidates": "Candidate Management",
+      "/maintenance": "System Maintenance",
+      "/system/assignfeatures": "Assign Features",
+      "/system/logs": "Activity Logs",
+      "/system/reports": "Reports & Analytics",
+      "/settings": "Settings",
     };
 
-    return routeTitles[lastSegment] || "Dashboard";
+    const getPageTitle = (path: string) => routeTitles[path] || "Dashboard";
+
+    return getPageTitle(location.pathname);
   };
 
   return (
