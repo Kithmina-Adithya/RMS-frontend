@@ -8,6 +8,10 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { authService } from "../services/auth";
 import type { JSX } from "react";
 
+import UserManagement from "../pages/userManagement.tsx";
+
+
+
 // Role-based route guard component
 const ProtectedRoute = ({
   children,
@@ -40,7 +44,7 @@ function AppRoutes() {
       {/* Test Routes */}
       <Route path="/dashboard" element={<Layout><div>Dashboard Content</div></Layout>} />
       <Route path="/departments" element={<Layout><div>Departments Content</div></Layout>} />
-      <Route path="/users" element={<Layout>User Management Content</Layout>} />
+      <Route path="/users" element={<Layout><UserManagement/></Layout>} />
       <Route path="/job-profile" element={<Layout><div>Job Profile Content</div></Layout>} />
       <Route path="/candidates" element={<Layout><div>Candidates Content</div></Layout>} />
       <Route path="/system/assignfeatures" element={<Layout><AssignFeatures/></Layout>} /> 
