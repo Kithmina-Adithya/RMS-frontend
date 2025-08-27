@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+
+
 import {
   Search,
   Plus,
@@ -34,6 +37,7 @@ const UserManagement: React.FC = () => {
   const [openRoleDropdown, setOpenRoleDropdown] = useState(false);
   const [openStatusDropdown, setOpenStatusDropdown] = useState(false);
   const [successMessage, setSuccessMessage] = useState(""); // Fixed: moved to main component
+  const navigate = useNavigate();
 
   const [confirmAction, setConfirmAction] = useState<{
     user: User | null;
@@ -157,7 +161,7 @@ const UserManagement: React.FC = () => {
       <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-lg shadow-lg p-2 min-w-[180px]">
         <button
           className="flex items-center gap-3 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded w-full text-left"
-          onClick={() => setActiveDropdown(null)}
+          onClick={() => navigate("/users/editusers")}
         >
           <Edit className="w-4 h-4" />
           Edit User
@@ -364,7 +368,7 @@ const UserManagement: React.FC = () => {
               access to maintain a secure and organized system.
             </p>
           </div>
-          <button className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700 transition-colors">
+          <button onClick={() => navigate("/users/addusers")} className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700 transition-colors">
             <Plus className="w-4 h-4" /> Add User
           </button>
         </div>

@@ -235,7 +235,7 @@ const EditUsersContent: React.FC<EditUsersContentProps> = ({ userId }) => {
       )}
 
       {/* Form */}
-      <div className="bg-white rounded-lg shadow-sm p-6 max-w-4xl">
+      <div className="p-6 max-w-4xl">
         <div className="grid grid-cols-1 gap-6">
           
           {/* Role Dropdown */}

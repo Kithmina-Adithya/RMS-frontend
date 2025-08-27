@@ -9,6 +9,8 @@ import { authService } from "../services/auth";
 import type { JSX } from "react";
 
 import UserManagement from "../pages/userManagement.tsx";
+import AddUser from "../pages/addUser.tsx";
+import EditUser from "../pages/editUser.tsx";
 
 
 
@@ -45,7 +47,8 @@ function AppRoutes() {
       <Route path="/dashboard" element={<Layout><div>Dashboard Content</div></Layout>} />
       <Route path="/departments" element={<Layout><div>Departments Content</div></Layout>} />
       <Route path="/users" element={<Layout><UserManagement/></Layout>} />
-      <Route path="/users/addusers" element={<Layout><div>Add users</div></Layout>} />
+      <Route path="/users/addusers" element={<Layout><div><AddUser/></div></Layout>} />
+      <Route path="/users/editusers" element={<Layout><div><EditUser/></div></Layout>} />
       <Route path="/job-profile" element={<Layout><div>Job Profile Content</div></Layout>} />
       <Route path="/candidates" element={<Layout><div>Candidates Content</div></Layout>} />
       <Route path="/system/assignfeatures" element={<Layout><AssignFeatures/></Layout>} />
