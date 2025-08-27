@@ -33,6 +33,7 @@ const UserManagement: React.FC = () => {
   const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
   const [openRoleDropdown, setOpenRoleDropdown] = useState(false);
   const [openStatusDropdown, setOpenStatusDropdown] = useState(false);
+  const [successMessage, setSuccessMessage] = useState(""); // Fixed: moved to main component
 
   const [confirmAction, setConfirmAction] = useState<{
     user: User | null;
@@ -76,14 +77,13 @@ const UserManagement: React.FC = () => {
     setStatusFilter("");
     setCurrentPage(1);
   };
-  const [successMessage] = useState("");
+
   // Confirmation Modal Component
   const ConfirmModal = () => {
     if (!confirmAction.user || !confirmAction.type) return null;
 
     const { type } = confirmAction;
     const isDeactivating = type === "deactivate";
-    const [, setSuccessMessage] = useState("");
 
     const handleConfirm = () => {
       if (!confirmAction.user || !confirmAction.type) return;
@@ -113,30 +113,30 @@ const UserManagement: React.FC = () => {
     };
 
     return (
-      <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm z-50">
+      <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/20 z-50">
         <div className="bg-white p-6 rounded-xl shadow-lg w-96">
           <div className="flex flex-col items-center">
             <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mb-4">
-              <span className="text-yellow-500 text-2xl">!</span>
+              <span className="text-yellow-500 text-2xl font-semibold">!</span>
             </div>
-            <h3 className="text-lg font-semibold mb-2">Are you sure?</h3>
-            <p className="text-gray-600 text-center mb-6">
+            <h3 className="text-lg font-semibold mb-2 text-gray-900">Are you sure?</h3>
+            <p className="text-gray-600 text-center text-sm mb-6">
               {isDeactivating
                 ? "Are you sure you want to deactivate this user? They will lose access immediately."
                 : "Are you sure you want to activate this user? They will regain access immediately."}
             </p>
-            <div className="flex justify-between w-full">
+            <div className="flex gap-3 w-full">
               <button
-                className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 w-1/2 mr-2"
+                className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
                 onClick={() => setConfirmAction({ user: null, type: null })}
               >
                 No
               </button>
               <button
-                className={`px-4 py-2 rounded-lg w-1/2 ml-2 ${
+                className={`flex-1 px-4 py-2 rounded-lg text-white font-medium transition-colors ${
                   isDeactivating
-                    ? "bg-red-600 text-white hover:bg-red-700"
-                    : "bg-blue-600 text-white hover:bg-blue-700"
+                    ? "bg-red-500 hover:bg-red-600"
+                    : "bg-blue-500 hover:bg-blue-600"
                 }`}
                 onClick={handleConfirm}
               >
@@ -149,7 +149,7 @@ const UserManagement: React.FC = () => {
     );
   };
 
-  // Updated ActionMenu
+  // ActionMenu
   const ActionMenu = ({ user }: { user: User }) => {
     const isActive = user.status === "Active";
 
@@ -226,39 +226,54 @@ const UserManagement: React.FC = () => {
     <>
       {/* Modal Overlay */}
       <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/20 z-50">
-        <div className="bg-white rounded-lg p-6 w-96 max-w-md mx-4">
-          <h2 className="text-lg font-semibold mb-4">Customize Features</h2>
-
+        <div className="bg-white rounded-lg p-6 w-[500px] max-w-md mx-4">
           {/* Search Input */}
-          <div className="mb-4">
+          <div className="mb-6">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
               <input
                 type="text"
                 placeholder="Search by feature name"
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none bg-gray-50"
               />
             </div>
           </div>
 
           {/* Feature Checklist */}
-          <div className="space-y-3 mb-6 max-h-64 overflow-y-auto">
+          <div className="space-y-4 mb-8 max-h-64 overflow-y-auto">
             {features.map((feature, index) => (
               <div
                 key={feature.name}
-                className="flex items-center justify-between"
+                className="flex items-center justify-between py-2"
               >
-                <span className="text-sm text-gray-700">{feature.name}</span>
-                <input
-                  type="checkbox"
-                  checked={feature.checked}
-                  onChange={() => {
-                    const newFeatures = [...features];
-                    newFeatures[index].checked = !newFeatures[index].checked;
-                    setFeatures(newFeatures);
-                  }}
-                  className="w-4 h-4 accent-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
-                />
+                <span className="text-sm text-gray-700 font-medium">{feature.name}</span>
+                <div className="relative">
+                  <input
+                    type="checkbox"
+                    checked={feature.checked}
+                    onChange={() => {
+                      const newFeatures = [...features];
+                      newFeatures[index].checked = !newFeatures[index].checked;
+                      setFeatures(newFeatures);
+                    }}
+                    className="sr-only"
+                    id={`feature-${index}`}
+                  />
+                  <label
+                    htmlFor={`feature-${index}`}
+                    className={`w-5 h-5 rounded border-2 flex items-center justify-center cursor-pointer transition-colors ${
+                      feature.checked
+                        ? 'bg-blue-500 border-blue-500'
+                        : 'bg-white border-gray-300 hover:border-blue-400'
+                    }`}
+                  >
+                    {feature.checked && (
+                      <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                      </svg>
+                    )}
+                  </label>
+                </div>
               </div>
             ))}
           </div>
@@ -267,13 +282,13 @@ const UserManagement: React.FC = () => {
           <div className="flex gap-3">
             <button
               onClick={() => setShowCustomizeModal(false)}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded text-gray-700 hover:bg-gray-50"
+              className="flex-1 px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={() => setShowConfirmSave(true)}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+              className="flex-1 px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium transition-colors"
             >
               Save
             </button>
@@ -283,39 +298,36 @@ const UserManagement: React.FC = () => {
 
       {/* Confirmation Modal */}
       {showConfirmSave && (
-        <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/20 z-50 ">
-          <div className="bg-white rounded-xl p-6 w-96 max-w-md mx-4">
-            <div className="flex flex-col items-center">
-              <div className="w-12 h-12 rounded-full bg-yellow-100 justify-center mb-4 flex flex-col items-center">
-                <span className="text-yellow-500 text-2xl flex flex-col items-center">
-                  !
-                </span>
+        <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/20 z-50">
+          <div className="bg-white rounded-xl p-8 w-[400px] max-w-md mx-4">
+            <div className="flex flex-col items-center text-center">
+              <div className="w-16 h-16 rounded-full bg-yellow-100 flex items-center justify-center mb-6">
+                <span className="text-yellow-500 text-3xl font-bold">!</span>
               </div>
-            </div>
-            <h3 className="text-lg font-semibold mb-2 flex flex-col items-center">
-              Are you sure?
-            </h3>
-            <p className="text-gray-600 mb-6 flex items-center justify-center flex flex-col items-center text-center">
-              Are you sure you want to save these custom settings? Changes will
-              overwrite the current configuration.
-            </p>
-            <div className="flex justify-between">
-              <button
-                className="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 w-1/2 mr-2"
-                onClick={() => setShowConfirmSave(false)}
-              >
-                No
-              </button>
-              <button
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg w-1/2 ml-2 hover:bg-blue-700"
-                onClick={() => {
-                  // Here you can save changes to server if needed
-                  setShowConfirmSave(false);
-                  setShowCustomizeModal(false);
-                }}
-              >
-                Yes
-              </button>
+              <h3 className="text-xl font-semibold mb-4 text-gray-900">
+                Are you sure ?
+              </h3>
+              <p className="text-gray-600 mb-8 text-sm leading-relaxed">
+                Are you sure you want to save these custom settings? Changes will overwrite the current configuration.
+              </p>
+              <div className="flex gap-4 w-full">
+                <button
+                  className="flex-1 px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium transition-colors"
+                  onClick={() => setShowConfirmSave(false)}
+                >
+                  No
+                </button>
+                <button
+                  className="flex-1 px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium transition-colors"
+                  onClick={() => {
+                    // Here you can save changes to server if needed
+                    setShowConfirmSave(false);
+                    setShowCustomizeModal(false);
+                  }}
+                >
+                  Yes
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -328,10 +340,17 @@ const UserManagement: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
-      {/* Success Message */}
+      {/* Success Message - Updated styling to match UI design */}
       {successMessage && (
-        <div className="fixed top-20 left-1/2 transform -translate-x-1/2 bg-green-100 border border-green-400 text-green-800 px-4 py-2 rounded shadow-lg z-50">
-          {successMessage}
+        <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-50">
+          <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-4 flex items-center gap-3 min-w-[300px]">
+            <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+              <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <span className="text-gray-900 font-medium">{successMessage}</span>
+          </div>
         </div>
       )}
 
@@ -428,207 +447,211 @@ const UserManagement: React.FC = () => {
         </div>
 
         {/* Table Container */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          {/* Fixed Header */}
-          <div className="bg-gray-50 border-b border-gray-200">
-            <table className="w-full min-w-[800px]">
-              <thead>
-                <tr>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[300px]">
-                    User Information
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[120px]">
-                    User Role
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[180px]">
-                    Job Role
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[150px]">
-                    Department
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[120px]">
-                    User Status
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[80px]">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-            </table>
-          </div>
+<div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+  {/* Single scrollable container for both header and body */}
+  <div className="overflow-x-auto">
+    <div className="min-w-[950px]"> {/* Ensure minimum width for all columns */}
+      {/* Sticky Header */}
+      <div className="bg-gray-50 border-b border-gray-200 sticky top-0 z-10">
+        <table className="w-full">
+          <thead>
+            <tr>
+              <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[300px]">
+                User Information
+              </th>
+              <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[120px]">
+                User Role
+              </th>
+              <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[180px]">
+                Job Role
+              </th>
+              <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[150px]">
+                Department
+              </th>
+              <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[120px]">
+                User Status
+              </th>
+              <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-[80px]">
+                Actions
+              </th>
+            </tr>
+          </thead>
+        </table>
+      </div>
 
-          {/* Scrollable Body */}
-          <div className="overflow-y-auto max-h-[500px] overflow-x-auto">
-            <table className="w-full min-w-[800px]">
-              <tbody className="bg-white divide-y divide-gray-200">
-                {currentUsers.length > 0 ? (
-                  currentUsers.map((user) => (
-                    <tr
-                      key={user.id}
-                      className="hover:bg-gray-50 transition-colors"
-                    >
-                      {/* User Info */}
-                      <td className="px-6 py-4 whitespace-nowrap w-[300px]">
-                        <div className="flex items-center">
-                          <div className="flex-shrink-0 h-10 w-10">
-                            <img
-                              className="h-10 w-10 rounded-full object-cover"
-                              src={user.avatar}
-                              alt={user.name}
-                            />
-                          </div>
-                          <div className="ml-4">
-                            <div className="text-sm font-medium text-gray-900">
-                              {user.name}
-                            </div>
-                            <div className="text-sm text-gray-500">
-                              {user.email}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* User Role */}
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 w-[120px]">
-                        {" "}
-                        {user.role}{" "}
-                      </td>
-
-                      {/* Job Role */}
-                      <td className="px-6 py-4 whitespace-nowrap text-sm w-[180px]">
-                        <span className="inline-flex px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">
-                          {user.jobRole}
-                        </span>
-                      </td>
-
-                      {/* Department */}
-                      <td className="px-6 py-4 whitespace-nowrap text-sm w-[150px]">
-                        <span className="inline-flex px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">
-                          {user.department}
-                        </span>
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-6 py-4 whitespace-nowrap w-[120px]">
-                        <span
-                          className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
-                            user.status === "Active"
-                              ? "bg-green-100 text-green-800"
-                              : "bg-red-100 text-red-800"
-                          }`}
-                        >
-                          {user.status}
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium w-[80px]">
-                        <div className="relative dropdown-container">
-                          <button
-                            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                            onClick={() =>
-                              setActiveDropdown(
-                                activeDropdown === user.id ? null : user.id
-                              )
-                            }
-                          >
-                            <MoreVertical className="w-4 h-4 text-gray-400" />
-                          </button>
-                          {activeDropdown === user.id && (
-                            <ActionMenu user={user} />
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="px-6 py-8 text-center text-gray-500"
-                    >
-                      <div className="flex flex-col items-center justify-center">
+      {/* Scrollable Body */}
+      <div className="overflow-y-auto max-h-[500px]">
+        <table className="w-full">
+          <tbody className="bg-white divide-y divide-gray-200">
+            {currentUsers.length > 0 ? (
+              currentUsers.map((user) => (
+                <tr
+                  key={user.id}
+                  className="hover:bg-gray-50 transition-colors"
+                >
+                  {/* User Info */}
+                  <td className="px-6 py-4 whitespace-nowrap w-[300px]">
+                    <div className="flex items-center">
+                      <div className="flex-shrink-0 h-10 w-10">
                         <img
-                          src={notFound}
-                          alt="No Results"
-                          className="w-32 h-32 object-cover mb-4"
+                          className="h-10 w-10 rounded-full object-cover"
+                          src={user.avatar}
+                          alt={user.name}
                         />
-                        <h1 className="text-black font-bold text-xl">
-                          No Results Found
-                        </h1>
-                        <p className="text-black">
-                          We couldn’t find what you searched for. Try searching
-                          again.
-                        </p>
                       </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                      <div className="ml-4">
+                        <div className="text-sm font-medium text-gray-900">
+                          {user.name}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {user.email}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
 
-          {/* Pagination */}
-          <div className="bg-white px-6 py-4 flex items-center justify-between border-t border-gray-200">
-            <div className="flex-1 flex justify-between items-center">
-              <button
-                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                disabled={currentPage === 1}
-                className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronLeft className="w-4 h-4 mr-1" />
-                Previous
-              </button>
+                  {/* User Role */}
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 w-[120px]">
+                    {user.role}
+                  </td>
 
-              <div className="hidden md:flex items-center">
-                <div className="flex gap-1">
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    let pageNum;
-                    if (totalPages <= 5) {
-                      pageNum = i + 1;
-                    } else if (currentPage <= 3) {
-                      pageNum = i + 1;
-                    } else if (currentPage >= totalPages - 2) {
-                      pageNum = totalPages - 4 + i;
-                    } else {
-                      pageNum = currentPage - 2 + i;
-                    }
+                  {/* Job Role */}
+                  <td className="px-6 py-4 whitespace-nowrap text-sm w-[180px]">
+                    <span className="inline-flex px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">
+                      {user.jobRole}
+                    </span>
+                  </td>
 
-                    return (
+                  {/* Department */}
+                  <td className="px-6 py-4 whitespace-nowrap text-sm w-[150px]">
+                    <span className="inline-flex px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">
+                      {user.department}
+                    </span>
+                  </td>
+
+                  {/* Status */}
+                  <td className="px-6 py-4 whitespace-nowrap w-[120px]">
+                    <span
+                      className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
+                        user.status === "Active"
+                          ? "bg-green-100 text-green-800"
+                          : "bg-red-100 text-red-800"
+                      }`}
+                    >
+                      {user.status}
+                    </span>
+                  </td>
+
+                  {/* Actions */}
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium w-[80px]">
+                    <div className="relative dropdown-container">
                       <button
-                        key={pageNum}
-                        onClick={() => setCurrentPage(pageNum)}
-                        className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                          currentPage === pageNum
-                            ? "bg-blue-600 text-white"
-                            : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                        }`}
+                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        onClick={() =>
+                          setActiveDropdown(
+                            activeDropdown === user.id ? null : user.id
+                          )
+                        }
                       >
-                        {pageNum}
+                        <MoreVertical className="w-4 h-4 text-gray-400" />
                       </button>
-                    );
-                  })}
-                </div>
-                {totalPages > 5 && currentPage < totalPages - 2 && (
-                  <span className="px-3 py-2 text-sm text-gray-500">
-                    ... {totalPages}
-                  </span>
-                )}
-              </div>
+                      {activeDropdown === user.id && (
+                        <ActionMenu user={user} />
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td
+                  colSpan={6}
+                  className="px-6 py-8 text-center text-gray-500"
+                >
+                  <div className="flex flex-col items-center justify-center">
+                    <img
+                      src={notFound}
+                      alt="No Results"
+                      className="w-32 h-32 object-cover mb-4"
+                    />
+                    <h1 className="text-black font-bold text-xl">
+                      No Results Found
+                    </h1>
+                    <p className="text-black">
+                      We couldn't find what you searched for. Try searching
+                      again.
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
+  {/* Pagination - remains the same */}
+  <div className="bg-white px-6 py-4 flex items-center justify-between border-t border-gray-200">
+    <div className="flex-1 flex justify-between items-center">
+      <button
+        onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+        disabled={currentPage === 1}
+        className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+      >
+        <ChevronLeft className="w-4 h-4 mr-1" />
+        Previous
+      </button>
+
+      <div className="hidden md:flex items-center">
+        <div className="flex gap-1">
+          {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+            let pageNum;
+            if (totalPages <= 5) {
+              pageNum = i + 1;
+            } else if (currentPage <= 3) {
+              pageNum = i + 1;
+            } else if (currentPage >= totalPages - 2) {
+              pageNum = totalPages - 4 + i;
+            } else {
+              pageNum = currentPage - 2 + i;
+            }
+
+            return (
               <button
-                onClick={() =>
-                  setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                }
-                disabled={currentPage === totalPages}
-                className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                key={pageNum}
+                onClick={() => setCurrentPage(pageNum)}
+                className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  currentPage === pageNum
+                    ? "bg-blue-600 text-white"
+                    : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                }`}
               >
-                Next
-                <ChevronRight className="w-4 h-4 ml-1" />
+                {pageNum}
               </button>
-            </div>
-          </div>
+            );
+          })}
         </div>
+        {totalPages > 5 && currentPage < totalPages - 2 && (
+          <span className="px-3 py-2 text-sm text-gray-500">
+            ... {totalPages}
+          </span>
+        )}
+      </div>
+
+      <button
+        onClick={() =>
+          setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+        }
+        disabled={currentPage === totalPages}
+        className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+      >
+        Next
+        <ChevronRight className="w-4 h-4 ml-1" />
+      </button>
+    </div>
+  </div>
+</div>
 
         {/* Action Confirmation Modal */}
         <ConfirmModal />
