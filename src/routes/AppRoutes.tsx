@@ -48,7 +48,8 @@ function AppRoutes() {
       <Route path="/users/addusers" element={<Layout><div>Add users</div></Layout>} />
       <Route path="/job-profile" element={<Layout><div>Job Profile Content</div></Layout>} />
       <Route path="/candidates" element={<Layout><div>Candidates Content</div></Layout>} />
-      <Route path="/system/assignfeatures" element={<Layout><AssignFeatures/></Layout>} /> 
+      <Route path="/system/assignfeatures" element={<Layout><AssignFeatures/></Layout>} />
+
 
       {/* Protected Routes */}
       <Route
