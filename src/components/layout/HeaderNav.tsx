@@ -10,7 +10,7 @@ const HeaderNav = () => {
     // Map of routes to display titles
     const routeTitles: { [key: string]: string } = {
       "/dashboard": "Dashboard",
-      "/users": "User Management",
+      "/users": "Users",
       "/departments": "Department Management",
       "/job-profile": "Job Profile Management",
       "/candidates": "Candidate Management",
