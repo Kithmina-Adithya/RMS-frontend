@@ -9,7 +9,7 @@ import { authService } from "../services/auth";
 import type { JSX } from "react";
 
 import UserManagement from "../pages/userManagement.tsx";
-
+import DepartmentManagement from "../pages/departmentManagement/departmentManagement.tsx";
 
 
 // Role-based route guard component
@@ -43,7 +43,7 @@ function AppRoutes() {
 
       {/* Test Routes */}
       <Route path="/dashboard" element={<Layout><div>Dashboard Content</div></Layout>} />
-      <Route path="/departments" element={<Layout><div>Departments Content</div></Layout>} />
+      <Route path="/departments" element={<Layout><DepartmentManagement/></Layout>} />
       <Route path="/users" element={<Layout><UserManagement/></Layout>} />
       <Route path="/users/addusers" element={<Layout><div>Add users</div></Layout>} />
       <Route path="/job-profile" element={<Layout><div>Job Profile Content</div></Layout>} />
