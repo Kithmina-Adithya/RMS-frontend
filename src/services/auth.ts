@@ -15,8 +15,9 @@ export const authService = {
   logout: () => {
     localStorage.removeItem('authToken');
     localStorage.removeItem('user');
-    window.location.href = '/signin';
+    window.location.href = '/';
   },
+  getToken: () => localStorage.getItem("authToken"),
 
   // Get current user
   getCurrentUser: () => {

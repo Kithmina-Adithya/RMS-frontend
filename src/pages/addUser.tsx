@@ -12,9 +12,18 @@ interface Role {
 }
 
 interface JobRole {
-  id: string;
-  title: string;
-  departmentId?: string;
+  job_profile_id: number;
+  job_title: string;
+  designation: string;
+  department_id: number;
+  experience: string;
+  knowledge: string;
+  skills: string;
+  values: string;
+  is_approved: boolean;
+  approved_by: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 const AddUsersContent: React.FC = () => {
@@ -68,12 +77,23 @@ const AddUsersContent: React.FC = () => {
   const fetchJobRoles = async () => {
     try {
       setLoadingJobRoles(true);
-      const response = await fetch('/api/job-roles'); //  API endpoint
-      if (!response.ok) {
+  
+      const token = localStorage.getItem('authToken');
+  
+      const response = await axios.get('http://localhost:4000/api/v1/job-profiles', {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+  
+      if (response.status !== 200) {
         throw new Error('Failed to fetch job roles');
       }
-      const data = await response.json();
-      setJobRoles(data);
+  
+      // If backend returns { data: [...] }
+      console.log('Job Roles fetched:', response.data.data);
+      setJobRoles(response.data.data || []);
+  
     } catch (error) {
       console.error('Error fetching job roles:', error);
       setErrors(prev => ({ ...prev, jobRoles: 'Failed to load job roles' }));
@@ -81,6 +101,7 @@ const AddUsersContent: React.FC = () => {
       setLoadingJobRoles(false);
     }
   };
+  
 
   // Fetch data on component mount
   useEffect(() => {
@@ -125,28 +146,60 @@ const AddUsersContent: React.FC = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (validateForm()) {
-      console.log('Form submitted:', formData);
-      
-      setShowNotification(true);
-    
-      // Auto-dismiss notification after 30 seconds
-      setTimeout(() => {
-        setShowNotification(false);
-      }, 3000);
-      
-      // Reset form
-      setFormData({
-        role: '',
-        jobRole: '',
-        name: '',
-        id: '',
-        email: '',
-        password: ''
-      });
+      try {
+        const token = localStorage.getItem('authToken');
+  
+        const response = await axios.post(
+          'http://localhost:4000/api/v1/users',   
+          {
+            role_id: formData.role,
+            job_profile_id: formData.jobRole,
+            name: formData.name,
+            id: formData.id,  
+            email: formData.email,
+            password: formData.password
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          }
+        );
+  
+        console.log('User created:', response.data);
+  
+        setShowNotification(true);
+  
+        setTimeout(() => {
+          setShowNotification(false);
+        }, 3000);
+  
+        // Reset form
+        setFormData({
+          role: '',
+          jobRole: '',
+          name: '',
+          id: '',
+          email: '',
+          password: ''
+        });
+  
+      } catch (error: any) {
+        console.error('Error creating user:', error);
+  
+        // If backend sends validation errors
+        if (error.response?.data?.message) {
+          alert(error.response.data.message);
+        } else {
+          alert('Failed to create user. Please try again.');
+        }
+      }
     }
   };
+  
 
   // NEW FUNCTION ADDED:
 const closeNotification = () => {
@@ -229,7 +282,7 @@ const closeNotification = () => {
           {/* Job Role Dropdown */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Job Role
+              Job Profile
             </label>
             <div className="relative">
               <select
@@ -244,9 +297,9 @@ const closeNotification = () => {
                   {loadingJobRoles ? 'Loading job roles...' : 'Select Job Role'}
                 </option>
                 {jobRoles.map(jobRole => (
-                  <option key={jobRole.id} value={jobRole.id}>
-                    {jobRole.title}
-                  </option>
+                  <option key={jobRole.job_profile_id} value={jobRole.job_profile_id}>
+                  {jobRole.job_title}
+                </option>
                 ))}
               </select>
               <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />

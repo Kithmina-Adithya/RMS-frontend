@@ -19,86 +19,41 @@ import {
 import orelLogo from "../../assets/images/sidebar/rmsLogo.jpg";
 import smallLogo from "../../assets/images/sidebar/rmsMiniLogo.jpeg";
 import { authService } from "../../services/auth";
- 
-// Define role types
-type UserRole = "admin" | "hr" | "department_head" | "department_user";
- 
-const roleIdMapping: Record<number, UserRole> = {
-  1: "admin",
-  2: "hr",
-  3: "department_head",
-  4: "department_user"
+
+// Map backend feature names → Sidebar items
+const featureToMenuItem: Record<
+  string,
+  { icon: any; label: string; path: string }
+> = {
+  DASHBOARD: { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
+  USER_MANAGEMENT: { icon: Users, label: "Users", path: "/users" },
+  DEPARTMENT_MANAGEMENT: {
+    icon: Building2,
+    label: "Departments",
+    path: "/departments",
+  },
+  JOB_PROFILE_MANAGEMENT: {
+    icon: Briefcase,
+    label: "Job Profile",
+    path: "/job-profile",
+  },
+  CANDIDATE_MANAGEMENT: {
+    icon: UserCircle,
+    label: "Candidates",
+    path: "/candidates",
+  },
 };
- 
-// Define menu configuration based on roles
-const roleBasedMenuItems = {
-  admin: [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
-    { icon: Users, label: "Users", path: "/users" },
-    { icon: Building2, label: "Departments", path: "/departments" },
-  ],
-  hr: [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
-    { icon: Users, label: "Users", path: "/users" },
-    { icon: Building2, label: "Departments", path: "/departments" },
-    { icon: Briefcase, label: "Job Profile", path: "/job-profile" },
-    { icon: UserCircle, label: "Candidates", path: "/candidates" },
-  ],
-  department_head: [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
-    { icon: Users, label: "Users", path: "/users" },
-    { icon: Building2, label: "Departments", path: "/departments" },
-    { icon: Briefcase, label: "Job Profile", path: "/job-profile" },
-    { icon: UserCircle, label: "Candidates", path: "/candidates" },
-  ],
-  department_user: [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
-    { icon: Users, label: "Users", path: "/users" },
-    { icon: Building2, label: "Departments", path: "/departments" },
-    { icon: Briefcase, label: "Job Profile", path: "/job-profile" },
-    { icon: UserCircle, label: "Candidates", path: "/candidates" },
-  ],
-};
- 
-const roleBasedSystemItems = {
-  admin: [
-    {
-      icon: CheckSquare,
-      label: "Assign Features",
-      path: "/system/assignfeatures",
-    },
-    { icon: Activity, label: "Activity Logs", path: "/system/logs" },
-    { icon: FileText, label: "Reports & Analytics", path: "/system/reports" },
-  ],
-  hr: [
-    {
-      icon: CheckSquare,
-      label: "Assign Features",
-      path: "/system/assignfeatures",
-    },
-    { icon: Activity, label: "Activity Logs", path: "/system/logs" },
-    { icon: FileText, label: "Reports & Analytics", path: "/system/reports" },
-  ],
-  department_head: [
-    {
-      icon: CheckSquare,
-      label: "Assign Features",
-      path: "/system/assignfeatures",
-    },
-    { icon: Activity, label: "Activity Logs", path: "/system/logs" },
-    { icon: FileText, label: "Reports & Analytics", path: "/system/reports" },
-  ],
-  department_user: [
-    {
-      icon: CheckSquare,
-      label: "Assign Features",
-      path: "/system/assignfeatures",
-    },
-    { icon: Activity, label: "Activity Logs", path: "/system/logs" },
-    { icon: FileText, label: "Reports & Analytics", path: "/system/reports" },
-  ],
-};
- 
+
+const systemMenuItems = [
+  {
+    icon: CheckSquare,
+    label: "Assign Features",
+    path: "/system/assignfeatures",
+  },
+  { icon: Activity, label: "Activity Logs", path: "/system/logs" },
+  { icon: FileText, label: "Reports & Analytics", path: "/system/reports" },
+];
+
 const Sidebar = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -107,31 +62,70 @@ const Sidebar = () => {
   const [showDeactivateMessage, setShowDeactivateMessage] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [searchTerm, setSearchTerm] = useState<string>("");
- 
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const [allowedFeatures, setAllowedFeatures] = useState<string[]>([]);
+
   // Get user role from auth service
   const currentUser = authService.getCurrentUser();
   const roleId = currentUser?.role_id;
-  const userRole: UserRole = roleId ? roleIdMapping[roleId] || "department_user" : "department_user";
- 
-  // Get menu items based on user role
-  const menuItems = roleBasedMenuItems[userRole] || [];
-  const systemMenuItems = roleBasedSystemItems[userRole] || [];
- 
+
+  useEffect(() => {
+    if (!roleId) return;
+    fetch(`http://localhost:4000/api/v1/features/role/${roleId}`, {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${authService.getToken()}`,
+      },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && data.data) {
+          setAllowedFeatures(data.data.map((f: any) => f.feature_name));
+        }
+      });
+  }, [roleId]);
+
+  // Build main menu from allowed features
+  const menuItems = allowedFeatures
+    .filter((f) => f !== "SYSTEM_MANAGEMENT") // system handled separately
+    .map((feature) => featureToMenuItem[feature])
+    .filter(Boolean);
+
+  // If SYSTEM_MANAGEMENT is allowed → show system section
+  const systemItems = allowedFeatures.includes("SYSTEM_MANAGEMENT")
+    ? systemMenuItems
+    : [];
+
   // Filtered menu items based on search
-  const filteredMenu = [...menuItems, ...systemMenuItems].filter((item) =>
+  const filteredMenu = [...menuItems, ...systemItems].filter((item) =>
     item.label.toLowerCase().includes(searchTerm.toLowerCase())
   );
- 
-  const handleLogout = () => {
-    setShowProfileModal(false);
+
+  const handleConfirm = () => {
     setShowDeactivateMessage(true);
-    setTimeout(() => {
-      localStorage.removeItem("token");
-      setShowDeactivateMessage(false);
-      navigate("/");
-    }, 2000);
   };
- 
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    setShowProfileModal(false);
+
+    try {
+      // Use auth service logout method
+      await authService.logout();
+      console.log("Successfully logged out");
+    } catch (error) {
+      console.error("Logout failed:", error);
+    } finally {
+      // Reset component state
+      setShowDeactivateMessage(false);
+      setIsLoggingOut(false);
+
+      // Navigate to login page
+      navigate("/");
+    }
+  };
+
   const profileRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -145,43 +139,59 @@ const Sidebar = () => {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
- 
+
   return (
     <>
       {/* Deactivation Message */}
       {showDeactivateMessage && (
-        <div className="fixed inset-0 bg-white bg-opacity-90 flex items-center justify-center z-50">
-          <div className="bg-white rounded-3xl p-8 shadow-lg flex flex-col items-center max-w-md w-full mx-4 border border-blue-100">
-            <div className="w-20 h-20 mb-6">
-              <svg viewBox="0 0 40 40" className="w-full h-full">
-                <circle
-                  cx="20"
-                  cy="20"
-                  r="18"
-                  fill="none"
-                  stroke="#0066FF"
-                  strokeWidth="2"
-                />
+        <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl p-8 shadow-xl flex flex-col items-center max-w-sm w-full mx-4 border border-gray-200">
+            {/* Warning Icon */}
+            <div className="w-16 h-16 mb-6 bg-yellow-400 rounded-full flex items-center justify-center">
+              <svg
+                className="w-8 h-8 text-white font-bold"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
                 <path
-                  d="M12 20L17.5 25.5L28 15"
-                  stroke="#0066FF"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
+                  fillRule="evenodd"
+                  d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                  clipRule="evenodd"
                 />
               </svg>
             </div>
-            <h3 className="text-2xl font-semibold text-gray-900 mb-2">
-              Deactivated !
+
+            {/* Title */}
+            <h3 className="text-xl font-semibold text-gray-900 mb-3 text-center">
+              Are you sure?
             </h3>
-            <p className="text-base text-gray-600">
-              You have deactivated user successfully.
+
+            {/* Message */}
+            <p className="text-sm text-gray-600 mb-8 text-center leading-relaxed">
+              You are about to log out of the system. Do you want to continue?
             </p>
+
+            {/* Buttons */}
+            <div className="flex gap-3 w-full">
+              <button
+                onClick={() => setShowDeactivateMessage(false)}
+                className="flex-1 py-3 px-6 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+                disabled={isLoggingOut}
+              >
+                No
+              </button>
+              <button
+                onClick={handleLogout}
+                className="flex-1 py-3 px-6 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={isLoggingOut}
+              >
+                {isLoggingOut ? "Logging out..." : "Yes"}
+              </button>
+            </div>
           </div>
         </div>
       )}
- 
+
       <div
         className={`${
           isCollapsed ? "w-20" : "w-64"
@@ -198,7 +208,7 @@ const Sidebar = () => {
             }`}
           />
         </button>
- 
+
         {/* Logo */}
         <div className="p-4 flex items-center">
           {isCollapsed ? (
@@ -207,7 +217,7 @@ const Sidebar = () => {
             <img src={orelLogo} alt="OREL RMS Full" className="w-20 h-10" />
           )}
         </div>
- 
+
         {/* Search Bar */}
         <div className={`px-4 py-3 ${isCollapsed ? "hidden" : ""}`}>
           <div className="relative">
@@ -221,7 +231,7 @@ const Sidebar = () => {
             />
           </div>
         </div>
- 
+
         {/* Navigation Menu */}
         <nav className="flex-1 overflow-y-auto px-3">
           {/* Main Menu Items */}
@@ -247,9 +257,9 @@ const Sidebar = () => {
                 </Link>
               ))}
           </div>
- 
+
           {/* System Management Section */}
-          {systemMenuItems.length > 0 && (
+          {systemItems.length > 0 && (
             <div className="py-2 mt-2">
               <button
                 onClick={() => {
@@ -274,11 +284,11 @@ const Sidebar = () => {
                   </>
                 )}
               </button>
- 
+
               {isSystemOpen && !isCollapsed && (
                 <div className="mt-1 pl-4">
                   {filteredMenu
-                    .filter((item) => systemMenuItems.includes(item))
+                    .filter((item) => systemItems.includes(item))
                     .map((item) => (
                       <Link
                         key={item.path}
@@ -293,7 +303,7 @@ const Sidebar = () => {
               )}
             </div>
           )}
- 
+
           {/* No results found */}
           {filteredMenu.length === 0 && (
             <div className="px-4 py-6 text-gray-500 text-sm text-center">
@@ -301,7 +311,7 @@ const Sidebar = () => {
             </div>
           )}
         </nav>
- 
+
         {/* Profile Section */}
         <div className="mx-3 my-3 mt-auto relative" ref={profileRef}>
           <div className="border border-gray-200 rounded-lg">
@@ -312,20 +322,23 @@ const Sidebar = () => {
               }`}
             >
               <img
-                src="/avatar.png"
+                src={
+                  currentUser?.profile_picture_url ||
+                  "/assets/images/avatar.png"
+                }
                 alt="Profile"
                 className="h-10 w-10 rounded-full border-2 border-gray-200"
               />
               {!isCollapsed && (
                 <div className="ml-3 flex-1">
                   <p className="text-sm font-medium text-gray-700">
-                    Kithmina Adithya
+                    {currentUser?.name}
                   </p>
-                  <p className="text-xs text-gray-500">kithmina@orel.com</p>
+                  <p className="text-xs text-gray-500">{currentUser?.email}</p>
                 </div>
               )}
             </button>
- 
+
             {showProfileModal && (
               <>
                 {!isCollapsed ? (
@@ -339,7 +352,7 @@ const Sidebar = () => {
                       Settings
                     </Link>
                     <button
-                      onClick={handleLogout}
+                      onClick={handleConfirm}
                       className="flex items-center w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"
                     >
                       <LogOut className="h-4 w-4 mr-3" />
@@ -356,7 +369,7 @@ const Sidebar = () => {
                       <Settings className="h-5 w-5 text-gray-700" />
                     </Link>
                     <button
-                      onClick={handleLogout}
+                      onClick={handleConfirm}
                       className="flex items-center justify-center p-2 hover:bg-red-50 rounded-lg"
                     >
                       <LogOut className="h-5 w-5 text-red-600" />
@@ -371,5 +384,5 @@ const Sidebar = () => {
     </>
   );
 };
- 
+
 export default Sidebar;
