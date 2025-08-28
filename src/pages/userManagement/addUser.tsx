@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, Eye, EyeOff,Check,X } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff,Check} from 'lucide-react';
 import axios from 'axios';
 
 // Types for API responses
@@ -202,9 +202,6 @@ const AddUsersContent: React.FC = () => {
   
 
   // NEW FUNCTION ADDED:
-const closeNotification = () => {
-  setShowNotification(false);
-};
 
   const handleCancel = () => {
     setFormData({

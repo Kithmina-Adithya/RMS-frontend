@@ -14,7 +14,7 @@ import {
   UserX,
   ChevronDown,
 } from "lucide-react";
-import notFound from "../assets/images/userManagement/NotFound.png";
+import notFound from "../../assets/images/NotFound.png";
 
 type User = {
   id: number;

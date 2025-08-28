@@ -8,9 +8,9 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { authService } from "../services/auth";
 import type { JSX } from "react";
 
-import UserManagement from "../pages/userManagement.tsx";
-import AddUser from "../pages/addUser.tsx";
-import EditUser from "../pages/editUser.tsx";
+import UserManagement from "../pages/userManagement/userManagement.tsx";
+import AddUser from "../pages/userManagement/addUser.tsx";
+import EditUser from "../pages/userManagement/editUser.tsx";
 
 
 
