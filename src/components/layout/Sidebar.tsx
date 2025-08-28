@@ -19,18 +19,23 @@ import {
 import orelLogo from "../../assets/images/sidebar/rmsLogo.jpg";
 import smallLogo from "../../assets/images/sidebar/rmsMiniLogo.jpeg";
 import { authService } from "../../services/auth";
-
+ 
 // Define role types
 type UserRole = "admin" | "hr" | "department_head" | "department_user";
-
+ 
+const roleIdMapping: Record<number, UserRole> = {
+  1: "admin",
+  2: "hr",
+  3: "department_head",
+  4: "department_user"
+};
+ 
 // Define menu configuration based on roles
 const roleBasedMenuItems = {
   admin: [
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
     { icon: Users, label: "Users", path: "/users" },
     { icon: Building2, label: "Departments", path: "/departments" },
-    { icon: Briefcase, label: "Job Profile", path: "/job-profile" },
-    { icon: UserCircle, label: "Candidates", path: "/candidates" },
   ],
   hr: [
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
@@ -54,7 +59,7 @@ const roleBasedMenuItems = {
     { icon: UserCircle, label: "Candidates", path: "/candidates" },
   ],
 };
-
+ 
 const roleBasedSystemItems = {
   admin: [
     {
@@ -93,7 +98,7 @@ const roleBasedSystemItems = {
     { icon: FileText, label: "Reports & Analytics", path: "/system/reports" },
   ],
 };
-
+ 
 const Sidebar = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -102,20 +107,21 @@ const Sidebar = () => {
   const [showDeactivateMessage, setShowDeactivateMessage] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [searchTerm, setSearchTerm] = useState<string>("");
-
+ 
   // Get user role from auth service
-  const userRole =
-    (authService.getCurrentUser()?.role as UserRole) || "department_user";
-
+  const currentUser = authService.getCurrentUser();
+  const roleId = currentUser?.role_id;
+  const userRole: UserRole = roleId ? roleIdMapping[roleId] || "department_user" : "department_user";
+ 
   // Get menu items based on user role
   const menuItems = roleBasedMenuItems[userRole] || [];
   const systemMenuItems = roleBasedSystemItems[userRole] || [];
-
+ 
   // Filtered menu items based on search
   const filteredMenu = [...menuItems, ...systemMenuItems].filter((item) =>
     item.label.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
+ 
   const handleLogout = () => {
     setShowProfileModal(false);
     setShowDeactivateMessage(true);
@@ -125,7 +131,7 @@ const Sidebar = () => {
       navigate("/");
     }, 2000);
   };
-
+ 
   const profileRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -139,7 +145,7 @@ const Sidebar = () => {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
+ 
   return (
     <>
       {/* Deactivation Message */}
@@ -175,7 +181,7 @@ const Sidebar = () => {
           </div>
         </div>
       )}
-
+ 
       <div
         className={`${
           isCollapsed ? "w-20" : "w-64"
@@ -192,7 +198,7 @@ const Sidebar = () => {
             }`}
           />
         </button>
-
+ 
         {/* Logo */}
         <div className="p-4 flex items-center">
           {isCollapsed ? (
@@ -201,7 +207,7 @@ const Sidebar = () => {
             <img src={orelLogo} alt="OREL RMS Full" className="w-20 h-10" />
           )}
         </div>
-
+ 
         {/* Search Bar */}
         <div className={`px-4 py-3 ${isCollapsed ? "hidden" : ""}`}>
           <div className="relative">
@@ -215,7 +221,7 @@ const Sidebar = () => {
             />
           </div>
         </div>
-
+ 
         {/* Navigation Menu */}
         <nav className="flex-1 overflow-y-auto px-3">
           {/* Main Menu Items */}
@@ -241,7 +247,7 @@ const Sidebar = () => {
                 </Link>
               ))}
           </div>
-
+ 
           {/* System Management Section */}
           {systemMenuItems.length > 0 && (
             <div className="py-2 mt-2">
@@ -268,7 +274,7 @@ const Sidebar = () => {
                   </>
                 )}
               </button>
-
+ 
               {isSystemOpen && !isCollapsed && (
                 <div className="mt-1 pl-4">
                   {filteredMenu
@@ -287,7 +293,7 @@ const Sidebar = () => {
               )}
             </div>
           )}
-
+ 
           {/* No results found */}
           {filteredMenu.length === 0 && (
             <div className="px-4 py-6 text-gray-500 text-sm text-center">
@@ -295,7 +301,7 @@ const Sidebar = () => {
             </div>
           )}
         </nav>
-
+ 
         {/* Profile Section */}
         <div className="mx-3 my-3 mt-auto relative" ref={profileRef}>
           <div className="border border-gray-200 rounded-lg">
@@ -319,7 +325,7 @@ const Sidebar = () => {
                 </div>
               )}
             </button>
-
+ 
             {showProfileModal && (
               <>
                 {!isCollapsed ? (
@@ -365,5 +371,5 @@ const Sidebar = () => {
     </>
   );
 };
-
+ 
 export default Sidebar;

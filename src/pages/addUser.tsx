@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, Eye, EyeOff } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff,Check,X } from 'lucide-react';
+import axios from 'axios';
 
 // Types for API responses
 interface Role {
-  id: string;
-  name: string;
+  role_id: number;
+  role_name: string;
+  is_active: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 interface JobRole {
@@ -25,6 +29,7 @@ const AddUsersContent: React.FC = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [showNotification, setShowNotification] = useState(false);
   
   // States for dropdown data
   const [roles, setRoles] = useState<Role[]>([]);
@@ -36,12 +41,20 @@ const AddUsersContent: React.FC = () => {
   const fetchRoles = async () => {
     try {
       setLoadingRoles(true);
-      const response = await fetch('http://localhost:4000/api/v1/roles/active'); 
-      if (!response.ok) {
+
+      const token = localStorage.getItem('authToken');
+
+      const response = await axios.get('http://localhost:4000/api/v1/roles/active', {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      if (response.status !== 200) {
         throw new Error('Failed to fetch roles');
       }
-      const data = await response.json();
-      setRoles(data);
+      console.log('Roles fetched:', response.data.data);
+      setRoles(response.data.data || []);
     } catch (error) {
       console.error('Error fetching roles:', error);
       // You can set an error state here if needed
@@ -115,8 +128,13 @@ const AddUsersContent: React.FC = () => {
   const handleSave = () => {
     if (validateForm()) {
       console.log('Form submitted:', formData);
-      // Here you would typically send the data to your API
-      alert('User added successfully!');
+      
+      setShowNotification(true);
+    
+      // Auto-dismiss notification after 30 seconds
+      setTimeout(() => {
+        setShowNotification(false);
+      }, 3000);
       
       // Reset form
       setFormData({
@@ -129,6 +147,11 @@ const AddUsersContent: React.FC = () => {
       });
     }
   };
+
+  // NEW FUNCTION ADDED:
+const closeNotification = () => {
+  setShowNotification(false);
+};
 
   const handleCancel = () => {
     setFormData({
@@ -144,6 +167,24 @@ const AddUsersContent: React.FC = () => {
 
   return (
     <div className="flex-1 p-6 bg-gray-50 min-h-screen">
+      <div className={`fixed top-4 right-4 z-50 transform transition-all duration-500 ease-in-out ${
+      showNotification 
+        ? 'translate-x-0 opacity-100' 
+        : 'translate-x-full opacity-0 pointer-events-none'
+    }`}>
+      <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-4 flex items-center space-x-3 min-w-80">
+        <div className="flex-shrink-0">
+          <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+            <Check className="w-5 h-5 text-green-600" />
+          </div>
+        </div>
+        <div className="flex-1">
+          <p className="text-sm font-medium text-gray-900">
+            New user added successfully !
+          </p>
+        </div>
+      </div>
+    </div>
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Add Users</h1>
@@ -174,8 +215,8 @@ const AddUsersContent: React.FC = () => {
                   {loadingRoles ? 'Loading roles...' : 'Select Role'}
                 </option>
                 {roles.map(role => (
-                  <option key={role.id} value={role.id}>
-                    {role.name}
+                  <option key={role.role_id} value={role.role_id}>
+                    {role.role_name}
                   </option>
                 ))}
               </select>
