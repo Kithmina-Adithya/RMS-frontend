@@ -376,7 +376,7 @@ const UserManagement: React.FC = () => {
         {/* Filters */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6 flex flex-wrap items-center gap-4">
           {/* Search Bar */}
-          <div className="relative min-w-[360px] max-w-md">
+          <div className="relative min-w-[310px] max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
             <input
               type="text"
@@ -442,12 +442,13 @@ const UserManagement: React.FC = () => {
           </div>
 
           {/* Reset Button */}
-          <button
-            onClick={resetFilters}
-            className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-60"
-          >
-            <RotateCcw className="w-4 h-4" /> Reset
-          </button>
+  <button
+    onClick={resetFilters}
+    className="flex items-center gap-2 px-4 py-2 border border-gray-300 
+               rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
+  >
+    <RotateCcw className="w-4 h-4" /> Reset
+  </button>
         </div>
 
         {/* Table Container */}
