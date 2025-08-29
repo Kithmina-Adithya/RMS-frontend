@@ -26,6 +26,7 @@ interface JobRole {
   updated_at: string;
 }
 
+
 const AddUsersContent: React.FC = () => {
   const [formData, setFormData] = useState({
     role: '',
@@ -149,56 +150,66 @@ const AddUsersContent: React.FC = () => {
   const handleSave = async () => {
     if (validateForm()) {
       try {
-        const token = localStorage.getItem('authToken');
+        const token = localStorage.getItem("authToken");
+  
+        if (!token) {
+          alert("User not logged in");
+          return;
+        }
+  
+       
+        const storedUser = localStorage.getItem("user");
+        if (!storedUser) {
+          alert("No logged-in user found");
+          return;
+        }
+        const loggedInUser = JSON.parse(storedUser);
+        const performedByUserId = loggedInUser.id; 
+  
+        const payload = {
+          id: Number(formData.id),
+          name: formData.name,
+          email: formData.email,
+          password: formData.password,
+          role_id: Number(formData.role),
+          job_profile_id: Number(formData.jobRole),
+          is_active: true,
+          performedByUserId: performedByUserId,
+          profile_picture_url: "https://example.com/profile.jpg",
+        };
   
         const response = await axios.post(
-          'http://localhost:4000/api/v1/users',   
-          {
-            role_id: formData.role,
-            job_profile_id: formData.jobRole,
-            name: formData.name,
-            id: formData.id,  
-            email: formData.email,
-            password: formData.password
-          },
+          "http://localhost:4000/api/v1/users",
+          payload,
           {
             headers: {
               Authorization: `Bearer ${token}`,
-              'Content-Type': 'application/json'
-            }
+              "Content-Type": "application/json",
+            },
           }
         );
   
-        console.log('User created:', response.data);
+        console.log("User created:", response.data);
   
         setShowNotification(true);
-  
-        setTimeout(() => {
-          setShowNotification(false);
-        }, 3000);
+        setTimeout(() => setShowNotification(false), 3000);
   
         // Reset form
         setFormData({
-          role: '',
-          jobRole: '',
-          name: '',
-          id: '',
-          email: '',
-          password: ''
+          role: "",
+          jobRole: "",
+          name: "",
+          id: "",
+          email: "",
+          password: "",
         });
-  
       } catch (error: any) {
-        console.error('Error creating user:', error);
-  
-        // If backend sends validation errors
-        if (error.response?.data?.message) {
-          alert(error.response.data.message);
-        } else {
-          alert('Failed to create user. Please try again.');
-        }
+        console.error("Error creating user:", error);
+        alert(error.response?.data?.message || "Failed to create user. Please try again.");
       }
     }
   };
+  
   
 
   // NEW FUNCTION ADDED:
