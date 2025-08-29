@@ -19,6 +19,7 @@ import {
 import orelLogo from "../../assets/images/sidebar/rmsLogo.jpg";
 import smallLogo from "../../assets/images/sidebar/rmsMiniLogo.jpeg";
 import { authService } from "../../services/auth";
+import avatar from "../../assets/images/avatar.png";
 
 // Map backend feature names → Sidebar items
 const featureToMenuItem: Record<
@@ -323,8 +324,7 @@ const Sidebar = () => {
             >
               <img
                 src={
-                  currentUser?.profile_picture_url ||
-                  "/assets/images/avatar.png"
+                  /*  currentUser?.profile_picture_url||*/ avatar
                 }
                 alt="Profile"
                 className="h-10 w-10 rounded-full border-2 border-gray-200"
