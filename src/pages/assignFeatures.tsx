@@ -20,48 +20,73 @@ type Permissions = {
   };
 };
 
+// Map frontend keys → backend role IDs
+const roleIdMap: Record<RoleKey, number> = {
+  admin: 1,
+  hrHead: 2,
+  departmentHead: 3,
+  departmentUser: 4,
+};
+
 const AssignFeaturesContent: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [features, setFeatures] = useState<Feature[]>([]);
   const [filteredFeatures, setFilteredFeatures] = useState<Feature[]>([]);
   const [permissions, setPermissions] = useState<Permissions>({});
+  const [originalPermissions, setOriginalPermissions] = useState<Permissions>({});
+  const [hasChanges, setHasChanges] = useState<boolean>(false);
 
   const ITEMS_PER_PAGE = 20;
 
-  // Fetch features from backend
+  // Fetch all features + assigned features per role
   useEffect(() => {
-    const fetchFeatures = async () => {
+    const fetchData = async () => {
       try {
         const token = localStorage.getItem("authToken");
-        const response = await axios.get("http://localhost:4000/api/v1/features", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
 
-        const featureData: Feature[] = response.data.data;
+        // 1. Get all features
+        const featuresRes = await axios.get("http://localhost:4000/api/v1/features", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const featureData: Feature[] = featuresRes.data.data;
         setFeatures(featureData);
         setFilteredFeatures(featureData);
 
-        // Initialize permissions for each feature
+        // 2. Initialize permissions object
         const initialPermissions: Permissions = {};
         featureData.forEach(f => {
           initialPermissions[f.feature_id] = {
-            departmentHead: Math.random() > 0.5,
-            hrHead: Math.random() > 0.5,
-            admin: Math.random() > 0.3,
-            departmentUser: Math.random() > 0.7,
+            departmentHead: false,
+            hrHead: false,
+            admin: false,
+            departmentUser: false,
           };
         });
-        setPermissions(initialPermissions);
 
-      } catch (error: any) {
-        console.error("Error fetching features:", error);
+        // 3. Fetch assigned features for each role
+        for (const [roleKey, roleId] of Object.entries(roleIdMap)) {
+          const roleRes = await axios.get(
+            `http://localhost:4000/api/v1/features/role/${roleId}`,
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          const assigned: Feature[] = roleRes.data.data;
+
+          assigned.forEach(f => {
+            if (initialPermissions[f.feature_id]) {
+              initialPermissions[f.feature_id][roleKey as RoleKey] = true;
+            }
+          });
+        }
+
+        setPermissions(initialPermissions);
+        setOriginalPermissions(JSON.parse(JSON.stringify(initialPermissions)));
+      } catch (err) {
+        console.error("Error fetching features/roles:", err);
       }
     };
 
-    fetchFeatures();
+    fetchData();
   }, []);
 
   // Filter features when searching
@@ -79,6 +104,12 @@ const AssignFeaturesContent: React.FC = () => {
   const endIndex = startIndex + ITEMS_PER_PAGE;
   const currentFeatures = filteredFeatures.slice(startIndex, endIndex);
 
+  // Check if permissions have changed
+  const checkForChanges = (newPermissions: Permissions) => {
+    const changed = JSON.stringify(newPermissions) !== JSON.stringify(originalPermissions);
+    setHasChanges(changed);
+  };
+
   // Handle permission toggle
   const handlePermissionChange = (featureId: number, role: RoleKey) => {
     setPermissions(prev => {
@@ -90,14 +121,46 @@ const AssignFeaturesContent: React.FC = () => {
         },
       };
 
-      console.log(
-        `Permission changed: ${getRoleDisplayName(role)} ${
-          newPermissions[featureId][role] ? 'granted' : 'revoked'
-        } access to feature ${featureId}`
-      );
-
+      checkForChanges(newPermissions);
       return newPermissions;
     });
+  };
+
+  // Handle save changes
+  const handleSave = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+
+      // One request per role
+      const requests = Object.entries(roleIdMap).map(([roleKey, roleId]) => {
+        const featureIds = Object.keys(permissions)
+          .filter(fid => permissions[Number(fid)][roleKey as RoleKey])
+          .map(fid => Number(fid));
+
+          console.log('Saving for role:', roleKey, 'with features:', featureIds);
+
+        return axios.post(
+          "http://localhost:4000/api/v1/features/assign",
+          { roleId, featureIds },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+      });
+
+      await Promise.all(requests);
+
+      setOriginalPermissions(JSON.parse(JSON.stringify(permissions)));
+      setHasChanges(false);
+      alert("Features assigned successfully!");
+    } catch (error) {
+      console.error("Error saving changes:", error);
+      alert("Error saving changes. Please try again.");
+    }
+  };
+
+  // Handle cancel changes
+  const handleCancel = () => {
+    setPermissions(JSON.parse(JSON.stringify(originalPermissions)));
+    setHasChanges(false);
   };
 
   // Map role key → display name
@@ -174,6 +237,24 @@ const AssignFeaturesContent: React.FC = () => {
         </div>
       </div>
 
+      {/* Save/Cancel Buttons - Show only when there are changes */}
+      {hasChanges && (
+        <div className="mb-4 flex justify-end space-x-3">
+          <button
+            onClick={handleCancel}
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSave}
+            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          >
+            Save
+          </button>
+        </div>
+      )}
+
       {/* Permissions Table */}
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
@@ -227,7 +308,7 @@ const AssignFeaturesContent: React.FC = () => {
                         className="w-32 h-32 object-cover mb-4"
                       />
                       <h1 className="text-black font-bold text-xl">No Results Found</h1>
-                      <p className="text-black">We couldn’t find what you searched for. Try searching again.</p>
+                      <p className="text-black">We couldn't find what you searched for. Try searching again.</p>
                     </div>
                   </td>
                 </tr>
