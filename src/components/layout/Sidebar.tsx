@@ -26,19 +26,19 @@ const featureToMenuItem: Record<
   string,
   { icon: any; label: string; path: string }
 > = {
-  DASHBOARD: { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
-  USER_MANAGEMENT: { icon: Users, label: "Users", path: "/users" },
-  DEPARTMENT_MANAGEMENT: {
+  dashboard: { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
+  "user management": { icon: Users, label: "Users", path: "/users" },
+  "department management": {
     icon: Building2,
     label: "Departments",
     path: "/departments",
   },
-  JOB_PROFILE_MANAGEMENT: {
+  "job profile management": {
     icon: Briefcase,
     label: "Job Profile",
     path: "/job-profile",
   },
-  CANDIDATE_MANAGEMENT: {
+  "candidate management": {
     icon: UserCircle,
     label: "Candidates",
     path: "/candidates",
@@ -89,12 +89,12 @@ const Sidebar = () => {
 
   // Build main menu from allowed features
   const menuItems = allowedFeatures
-    .filter((f) => f !== "SYSTEM_MANAGEMENT") // system handled separately
+    .filter((f) => f !== "system management") // system handled separately
     .map((feature) => featureToMenuItem[feature])
     .filter(Boolean);
 
-  // If SYSTEM_MANAGEMENT is allowed → show system section
-  const systemItems = allowedFeatures.includes("SYSTEM_MANAGEMENT")
+  // If system management is allowed → show system section
+  const systemItems = allowedFeatures.includes("system management")
     ? systemMenuItems
     : [];
 

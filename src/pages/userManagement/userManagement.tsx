@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios"; // ✅ added axios
+import axios from "axios";
 
 import {
   Search,
@@ -29,6 +29,10 @@ type User = {
   status: "Active" | "Deactivate";
   avatar: string;
 };
+type Role = {
+  id: string;
+  role_name: string;
+};
 
 const UserManagement: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -47,15 +51,34 @@ const UserManagement: React.FC = () => {
 
   const ITEMS_PER_PAGE = 10;
 
-  const [roles] = useState<{ id: string; role_name: string }[]>([]);
-  
+  const [roles, setRoles] = useState<Role[]>([]);
+
   const [allUsers, setAllUsers] = useState<User[]>([]);
 
-
-  // Fetch users after roles & jobProfiles are loaded
+  // Fetch roles
   useEffect(() => {
-   
+    const fetchRoles = async () => {
+      try {
+        const token = localStorage.getItem("authToken");
+        if (!token) return;
 
+        const res = await axios.get("http://localhost:4000/api/v1/roles", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.data.success && Array.isArray(res.data.data)) {
+          setRoles(res.data.data);
+        }
+      } catch (err) {
+        console.error("Error fetching roles:", err);
+      }
+    };
+
+    fetchRoles();
+  }, []);
+
+  // Fetch users
+  useEffect(() => {
     const fetchUsers = async () => {
       try {
         const token = localStorage.getItem("authToken");
@@ -65,14 +88,16 @@ const UserManagement: React.FC = () => {
           headers: { Authorization: `Bearer ${token}` },
         });
 
+        console.log("Fetched users:", res.data);
+
         if (res.data.success && Array.isArray(res.data.data)) {
           const mappedUsers: User[] = res.data.data.map((u: any) => ({
             id: u.id,
             name: u.name,
             email: u.email,
-            role: u.role_id || "N/A",
-            jobRole: u.job_profile_id || "N/A",
-            department: u.department?.name || "N/A",
+            role: u.role_name || "N/A",
+            jobRole: u.job_profile_name || "N/A",
+            department: u.department_name || "N/A",
             status: u.is_active ? "Active" : "Deactivate",
             avatar: u.profile_picture_url || avatar,
           }));
@@ -158,6 +183,7 @@ const UserManagement: React.FC = () => {
         </button>
         <button
           onClick={() => {
+            1;
             setShowCustomizeModal(true);
             setActiveDropdown(null);
           }}
@@ -273,18 +299,22 @@ const UserManagement: React.FC = () => {
             </button>
             {openRoleDropdown && (
               <div className="absolute mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg z-20">
-                {roles.map((roles) => (
-                  <div
-                    key={roles.id}
-                    onClick={() => {
-                      setRoleFilter(roles.role_name);
-                      setOpenRoleDropdown(false);
-                    }}
-                    className="px-3 py-2 hover:bg-gray-100 cursor-pointer rounded-md"
-                  >
-                    {roles.role_name}
-                  </div>
-                ))}
+                {roles.length > 0 ? (
+                  roles.map((role) => (
+                    <div
+                      key={role.id}
+                      onClick={() => {
+                        setRoleFilter(role.role_name);
+                        setOpenRoleDropdown(false);
+                      }}
+                      className="px-3 py-2 hover:bg-gray-100 cursor-pointer rounded-md"
+                    >
+                      {role.role_name}
+                    </div>
+                  ))
+                ) : (
+                  <div className="px-3 py-2 text-gray-400">No roles found</div>
+                )}
               </div>
             )}
           </div>
@@ -344,16 +374,16 @@ const UserManagement: React.FC = () => {
                       <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 tracking-wider w-[120px]">
                         User Role
                       </th>
-                      <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 tracking-wider w-[180px]">
+                      <th className="px-6 py-4  text-sm font-medium text-gray-500 tracking-wider w-[180px]">
                         Job Role
                       </th>
-                      <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 tracking-wider w-[150px]">
+                      <th className="px-6 py-4  text-sm font-medium text-gray-500 tracking-wider w-[150px]">
                         Department
                       </th>
-                      <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 tracking-wider w-[120px]">
+                      <th className="px-6 py-4 text-sm font-medium text-gray-500 tracking-wider w-[120px]">
                         User Status
                       </th>
-                      <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 tracking-wider w-[80px]">
+                      <th className="px-6 py-4  text-sm font-medium text-gray-500 tracking-wider w-[80px]">
                         Actions
                       </th>
                     </tr>
@@ -392,26 +422,26 @@ const UserManagement: React.FC = () => {
                           </td>
 
                           {/* User Role */}
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 w-[120px]">
+                          <td className="px-6 py-4 text-left whitespace-nowrap text-sm text-gray-900 w-[120px]">
                             {user.role}
                           </td>
 
                           {/* Job Role */}
-                          <td className="px-6 py-4 whitespace-nowrap text-sm w-[180px]">
+                          <td className="px-6 py-4 text-center whitespace-nowrap text-sm w-[180px]">
                             <span className="inline-flex px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">
                               {user.jobRole}
                             </span>
                           </td>
 
                           {/* Department */}
-                          <td className="px-6 py-4 whitespace-nowrap text-sm w-[150px]">
+                          <td className="px-6 py-4 text-center whitespace-nowrap text-sm w-[150px]">
                             <span className="inline-flex px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">
                               {user.department}
                             </span>
                           </td>
 
                           {/* Status */}
-                          <td className="px-6 py-4 whitespace-nowrap w-[120px]">
+                          <td className="px-6 py-4 text-center whitespace-nowrap w-[120px]">
                             <span
                               className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
                                 user.status === "Active"
@@ -424,7 +454,7 @@ const UserManagement: React.FC = () => {
                           </td>
 
                           {/* Actions */}
-                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium w-[80px]">
+                          <td className="px-6 py-4 text-center whitespace-nowrap text-sm font-medium w-[80px]">
                             <div className="relative dropdown-container">
                               <button
                                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
