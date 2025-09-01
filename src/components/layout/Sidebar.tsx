@@ -112,11 +112,37 @@ const Sidebar = () => {
     setShowProfileModal(false);
 
     try {
-      // Use auth service logout method
+      // Get the current user to extract userId
+      const currentUser = authService.getCurrentUser();
+      const userId = currentUser?.id || currentUser?.user_id;
+
+      const token = localStorage.getItem("authToken");
+      if (!token) return;
+
+      if (userId) {
+        // Call the backend logout API
+        const response = await fetch(
+          `http://localhost:4000/api/v1/auth/logout/${userId}`,
+          {
+            method: "GET"
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Logout request failed");
+        }
+
+        const result = await response.json();
+        console.log("Successfully logged out from server:", result);
+      }
+
+      // Clear local auth data
       await authService.logout();
-      console.log("Successfully logged out");
+      console.log("Successfully cleared local session");
     } catch (error) {
       console.error("Logout failed:", error);
+      // Even if server logout fails, still clear local session
+      await authService.logout();
     } finally {
       // Reset component state
       setShowDeactivateMessage(false);
@@ -164,7 +190,7 @@ const Sidebar = () => {
 
             {/* Title */}
             <h3 className="text-xl font-semibold text-gray-900 mb-3 text-center">
-              Are you sure?
+              Are you sure ?
             </h3>
 
             {/* Message */}
@@ -323,9 +349,7 @@ const Sidebar = () => {
               }`}
             >
               <img
-                src={
-                  /*  currentUser?.profile_picture_url||*/ avatar
-                }
+                src={/*  currentUser?.profile_picture_url||*/ avatar}
                 alt="Profile"
                 className="h-10 w-10 rounded-full border-2 border-gray-200"
               />

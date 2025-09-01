@@ -322,11 +322,11 @@ const DepartmentManagement: React.FC = () => {
                 {currentDepartments.length > 0 ? (
                   currentDepartments.map((dept) => (
                     <tr key={dept.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4">{dept.name}</td>
+                      <td className="px-6 py-4 text-left">{dept.name}</td>
                       <td className="px-6 py-4">{dept.headName}</td>
-                      <td className="px-6 py-4">{dept.noOfJobProfiles}</td>
-                      <td className="px-6 py-4">{dept.noOfUsers}</td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-4 text-center">{dept.noOfJobProfiles}</td>
+                      <td className="px-6 py-4 text-center">{dept.noOfUsers}</td>
+                      <td className="px-6 py-4 text-center">
                         <span
                           className={`px-3 py-1 text-xs font-semibold rounded-full ${
                             dept.status === "Active"
