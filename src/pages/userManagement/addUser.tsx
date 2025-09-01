@@ -1,0 +1,423 @@
+import React, { useState, useEffect } from 'react';
+import { ChevronDown, Eye, EyeOff,Check} from 'lucide-react';
+import axios from 'axios';
+
+// Types for API responses
+interface Role {
+  role_id: number;
+  role_name: string;
+  is_active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface JobRole {
+  job_profile_id: number;
+  job_title: string;
+  designation: string;
+  department_id: number;
+  experience: string;
+  knowledge: string;
+  skills: string;
+  values: string;
+  is_approved: boolean;
+  approved_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+
+const AddUsersContent: React.FC = () => {
+  const [formData, setFormData] = useState({
+    role: '',
+    jobRole: '',
+    name: '',
+    id: '',
+    email: '',
+    password: ''
+  });
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [showNotification, setShowNotification] = useState(false);
+  
+  // States for dropdown data
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [jobRoles, setJobRoles] = useState<JobRole[]>([]);
+  const [loadingRoles, setLoadingRoles] = useState(true);
+  const [loadingJobRoles, setLoadingJobRoles] = useState(true);
+
+  // Fetch roles from API
+  const fetchRoles = async () => {
+    try {
+      setLoadingRoles(true);
+
+      const token = localStorage.getItem('authToken');
+
+      const response = await axios.get('http://localhost:4000/api/v1/roles/active', {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      if (response.status !== 200) {
+        throw new Error('Failed to fetch roles');
+      }
+      console.log('Roles fetched:', response.data.data);
+      setRoles(response.data.data || []);
+    } catch (error) {
+      console.error('Error fetching roles:', error);
+      // You can set an error state here if needed
+      setErrors(prev => ({ ...prev, roles: 'Failed to load roles' }));
+    } finally {
+      setLoadingRoles(false);
+    }
+  };
+
+  // Fetch job roles from API
+  const fetchJobRoles = async () => {
+    try {
+      setLoadingJobRoles(true);
+  
+      const token = localStorage.getItem('authToken');
+  
+      const response = await axios.get('http://localhost:4000/api/v1/job-profiles', {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+  
+      if (response.status !== 200) {
+        throw new Error('Failed to fetch job roles');
+      }
+  
+      // If backend returns { data: [...] }
+      console.log('Job Roles fetched:', response.data.data);
+      setJobRoles(response.data.data || []);
+  
+    } catch (error) {
+      console.error('Error fetching job roles:', error);
+      setErrors(prev => ({ ...prev, jobRoles: 'Failed to load job roles' }));
+    } finally {
+      setLoadingJobRoles(false);
+    }
+  };
+  
+
+  // Fetch data on component mount
+  useEffect(() => {
+    fetchRoles();
+    fetchJobRoles();
+  }, []);
+
+  const handleInputChange = (field: string, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+    
+    // Clear error when user starts typing
+    if (errors[field]) {
+      setErrors(prev => ({
+        ...prev,
+        [field]: ''
+      }));
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors: { [key: string]: string } = {};
+
+    if (!formData.role) newErrors.role = 'Role is required';
+    if (!formData.jobRole) newErrors.jobRole = 'Job Role is required';
+    if (!formData.name.trim()) newErrors.name = 'Name is required';
+    if (!formData.id.trim()) newErrors.id = 'ID is required';
+    if (!formData.email.trim()) {
+      newErrors.email = 'Email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = 'Please enter a valid email address';
+    }
+    if (!formData.password.trim()) {
+      newErrors.password = 'Password is required';
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSave = async () => {
+    if (validateForm()) {
+      try {
+        const token = localStorage.getItem("authToken");
+  
+        if (!token) {
+          alert("User not logged in");
+          return;
+        }
+  
+       
+        const storedUser = localStorage.getItem("user");
+        if (!storedUser) {
+          alert("No logged-in user found");
+          return;
+        }
+        const loggedInUser = JSON.parse(storedUser);
+        const performedByUserId = loggedInUser.id; 
+  
+        const payload = {
+          id: Number(formData.id),
+          name: formData.name,
+          email: formData.email,
+          password: formData.password,
+          role_id: Number(formData.role),
+          job_profile_id: Number(formData.jobRole),
+          is_active: true,
+          performedByUserId: performedByUserId,
+          profile_picture_url: "https://example.com/profile.jpg",
+        };
+  
+        const response = await axios.post(
+          "http://localhost:4000/api/v1/users",
+          payload,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+  
+        console.log("User created:", response.data);
+  
+        setShowNotification(true);
+        setTimeout(() => setShowNotification(false), 3000);
+  
+        // Reset form
+        setFormData({
+          role: "",
+          jobRole: "",
+          name: "",
+          id: "",
+          email: "",
+          password: "",
+        });
+      } catch (error: any) {
+        console.error("Error creating user:", error);
+        alert(error.response?.data?.message || "Failed to create user. Please try again.");
+      }
+    }
+  };
+  
+  
+
+  // NEW FUNCTION ADDED:
+
+  const handleCancel = () => {
+    setFormData({
+      role: '',
+      jobRole: '',
+      name: '',
+      id: '',
+      email: '',
+      password: ''
+    });
+    setErrors({});
+  };
+
+  return (
+    <div className="flex-1 p-6 bg-gray-50 min-h-screen">
+      <div className={`fixed top-4 right-4 z-50 transform transition-all duration-500 ease-in-out ${
+      showNotification 
+        ? 'translate-x-0 opacity-100' 
+        : 'translate-x-full opacity-0 pointer-events-none'
+    }`}>
+      <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-4 flex items-center space-x-3 min-w-80">
+        <div className="flex-shrink-0">
+          <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+            <Check className="w-5 h-5 text-green-600" />
+          </div>
+        </div>
+        <div className="flex-1">
+          <p className="text-sm font-medium text-gray-900">
+            New user added successfully !
+          </p>
+        </div>
+      </div>
+    </div>
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">Add Users</h1>
+        <p className="text-gray-600">
+          Seamlessly add new users to your platform. Simplify onboarding, assign roles, and ensure smooth access management for a secure and efficient system.
+        </p>
+      </div>
+
+      {/* Form */}
+      <div className="p-6 max-w-4xl">
+        <div className="grid grid-cols-1 gap-6">
+          
+          {/* Role Dropdown */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Role
+            </label>
+            <div className="relative">
+              <select
+                value={formData.role}
+                onChange={(e) => handleInputChange('role', e.target.value)}
+                disabled={loadingRoles}
+                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none bg-white ${
+                  errors.role ? 'border-red-500' : 'border-gray-300'
+                } ${loadingRoles ? 'opacity-50 cursor-not-allowed' : ''}`}
+              >
+                <option value="">
+                  {loadingRoles ? 'Loading roles...' : 'Select Role'}
+                </option>
+                {roles.map(role => (
+                  <option key={role.role_id} value={role.role_id}>
+                    {role.role_name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+            </div>
+            {errors.role && <p className="text-red-500 text-sm mt-1">{errors.role}</p>}
+            {errors.roles && <p className="text-red-500 text-sm mt-1">{errors.roles}</p>}
+          </div>
+
+          {/* Job Role Dropdown */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Job Profile
+            </label>
+            <div className="relative">
+              <select
+                value={formData.jobRole}
+                onChange={(e) => handleInputChange('jobRole', e.target.value)}
+                disabled={loadingJobRoles}
+                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none bg-white ${
+                  errors.jobRole ? 'border-red-500' : 'border-gray-300'
+                } ${loadingJobRoles ? 'opacity-50 cursor-not-allowed' : ''}`}
+              >
+                <option value="">
+                  {loadingJobRoles ? 'Loading job roles...' : 'Select Job Role'}
+                </option>
+                {jobRoles.map(jobRole => (
+                  <option key={jobRole.job_profile_id} value={jobRole.job_profile_id}>
+                  {jobRole.job_title}
+                </option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+            </div>
+            {errors.jobRole && <p className="text-red-500 text-sm mt-1">{errors.jobRole}</p>}
+            {errors.jobRoles && <p className="text-red-500 text-sm mt-1">{errors.jobRoles}</p>}
+          </div>
+
+          {/* Name Input */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Name
+            </label>
+            <input
+              type="text"
+              value={formData.name}
+              onChange={(e) => handleInputChange('name', e.target.value)}
+              placeholder="Enter user name"
+              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
+                errors.name ? 'border-red-500' : 'border-gray-300'
+              }`}
+            />
+            {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
+          </div>
+
+          {/* ID Input */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              ID
+            </label>
+            <input
+              type="text"
+              value={formData.id}
+              onChange={(e) => handleInputChange('id', e.target.value)}
+              placeholder="Enter user ID"
+              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
+                errors.id ? 'border-red-500' : 'border-gray-300'
+              }`}
+            />
+            {errors.id && <p className="text-red-500 text-sm mt-1">{errors.id}</p>}
+          </div>
+
+          {/* Email Input */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Email
+            </label>
+            <input
+              type="email"
+              value={formData.email}
+              onChange={(e) => handleInputChange('email', e.target.value)}
+              placeholder="Enter user email"
+              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
+                errors.email ? 'border-red-500' : 'border-gray-300'
+              }`}
+            />
+            {errors.email && <p className="text-red-500 text-sm mt-1">{errors.email}</p>}
+          </div>
+
+          {/* Password Input */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Password
+            </label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={formData.password}
+                onChange={(e) => handleInputChange('password', e.target.value)}
+                placeholder="*****************"
+                className={`w-full px-4 py-3 pr-12 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
+                  errors.password ? 'border-red-500' : 'border-gray-300'
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+              >
+                {showPassword ? (
+                  <Eye className="w-5 h-5" />
+                ) : (
+                  <EyeOff className="w-5 h-5" />
+                )}
+              </button>
+            </div>
+            {errors.password && <p className="text-red-500 text-sm mt-1">{errors.password}</p>}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
+            <button
+              type="button"
+              onClick={handleCancel}
+              className="px-6 py-2.5 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-gray-200 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 transition-colors"
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AddUsersContent;
