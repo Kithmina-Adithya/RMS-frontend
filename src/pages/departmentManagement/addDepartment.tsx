@@ -1,47 +1,126 @@
-import React, { useState } from "react";
-import {Search} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import {Search, Loader} from "lucide-react";
+import axios from "axios";
 
 interface AddDepartmentProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (department: { name: string; headName: string }) => void;
+  onSave: (department: { name: string; headId: number | null }) => Promise<void>; // Remove headName
+  editingDepartment?: Department | null;
+  isEditing?: boolean;
 }
+
+type Department = {
+  id: number;
+  name: string;
+  headName: string;
+  headId?: number | null;
+  noOfJobProfiles: string;
+  noOfUsers: number;
+  status: "Active" | "Deactivate";
+};
 
 const AddDepartment: React.FC<AddDepartmentProps> = ({
   isOpen,
   onClose,
   onSave,
+  editingDepartment,
+  isEditing = false,
 }) => {
-  const [formData, setFormData] = useState({ name: "", headName: "" });
+  const [formData, setFormData] = useState({ 
+    name: "", 
+    headId: null as number | null 
+  });
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Add these new state variables in AddDepartment component
+  const [users, setUsers] = useState<{ id: number; name: string }[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [userSearchTerm, setUserSearchTerm] = useState("");
+  const [selectedUser, setSelectedUser] = useState<{ id: number; name: string } | null>(null);
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (field: string, value: string | number) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
   };
 
+  // Add this function in AddDepartment component
+  const fetchUsers = async (searchTerm: string = "") => {
+    try {
+      setLoadingUsers(true);
+      const token = localStorage.getItem('authToken');
+      
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await axios.get('http://localhost:4000/api/v1/users', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        params: searchTerm ? { search: searchTerm } : {} // Add search param if API supports it
+      });
+
+      if (response.status !== 200) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = response.data;
+      
+      if (result.success && result.data) {
+        setUsers(result.data);
+      }
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      setUsers([]);
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
     if (!formData.name.trim()) newErrors.name = "Department Name is required";
-    if (!formData.headName.trim()) newErrors.headName = "Department Head Name is required";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (validateForm()) {
-      onSave(formData);
-      setFormData({ name: "", headName: "" });
-      setErrors({});
-      onClose();
-
-      // show toast AFTER closing
-      setSuccessMsg("Department Added Successfully !");
-      setTimeout(() => setSuccessMsg(""), 3000);
+      setIsSubmitting(true);
+      try {
+        await onSave(formData);
+        setFormData({ name: "", headId: null });
+        setSelectedUser(null);
+        setUserSearchTerm("");
+        setErrors({});
+        
+        // Set success message
+        setSuccessMsg(isEditing ? "Department updated successfully!" : "Department added successfully!");
+        
+        // Clear success message after 3 seconds
+        setTimeout(() => {
+          setSuccessMsg("");
+        }, 3000);
+        
+        onClose();
+      } catch (error) {
+        console.error('Error saving department:', error);
+        // Optionally show error message
+        setSuccessMsg("Error saving department. Please try again.");
+        setTimeout(() => {
+          setSuccessMsg("");
+        }, 3000);
+      } finally {
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -50,13 +129,62 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
   };
 
   const confirmCancel = () => {
-    setFormData({ name: "", headName: "" });
+    setFormData({ name: "", headId: null });
     setErrors({});
     setShowCancelConfirm(false);
     onClose();
-
-    
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      if (isEditing && editingDepartment) {
+        // Pre-fill form with existing department data
+        setFormData({
+          name: editingDepartment.name,
+          headId: editingDepartment.headId || null, // You'll need to add this to Department type
+        });
+        setSelectedUser(editingDepartment.headId ? { 
+          id: editingDepartment.headId, 
+          name: editingDepartment.headName 
+        } : null);
+        setUserSearchTerm(editingDepartment.headName);
+      } else {
+        // Reset form for new department
+        setFormData({
+          name: "",
+          headId: null,
+        });
+        setSelectedUser(null);
+        setUserSearchTerm("");
+      }
+      setErrors({});
+      setShowUserDropdown(false);
+    }
+  }, [isOpen, isEditing, editingDepartment]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      // Clear success message when modal closes
+      setSuccessMsg("");
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (!target.closest('.user-dropdown-container')) {
+        setShowUserDropdown(false);
+      }
+    };
+    
+    if (showUserDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showUserDropdown]);
 
   return (
     <>
@@ -67,7 +195,7 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
 
             {/* Title */}
             <h2 className="text-xl font-bold text-gray-900 mb-4">
-              Add Department
+              {isEditing ? "Edit Department" : "Add Department"}
             </h2>
 
             {/* Form */}
@@ -91,25 +219,80 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
                 )}
               </div>
 
-              {/* Department Code */}
+              {/* Department Head Name */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                 Department Head Name
+                  Department Head Name
                 </label>
                 <div className="relative">
-                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
-                <input
-                  type="text"
-                  value={formData.headName}
-                  onChange={(e) => handleInputChange("headName", e.target.value)}
-                  placeholder="Search Department Head Name"
-                  className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
-                    errors.headName ? "border-red-500" : "border-gray-300"
-                  }`}
-                />
-                {errors.headName && (
-                  <p className="text-red-500 text-sm mt-1">{errors.headName}</p>
-                )}
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <input
+                    type="text"
+                    value={selectedUser ? selectedUser.name : userSearchTerm}
+                    onChange={(e) => {
+                      setUserSearchTerm(e.target.value);
+                      setSelectedUser(null);
+                      setShowUserDropdown(true);
+                      
+                      // Debounce the API call
+                      const timeoutId = setTimeout(() => {
+                        fetchUsers(e.target.value);
+                      }, 300);
+                      
+                      return () => clearTimeout(timeoutId);
+                    }}
+                    onFocus={() => {
+                      setShowUserDropdown(true);
+                      if (users.length === 0) {
+                        fetchUsers();
+                      }
+                    }}
+                    placeholder="Search Department Head Name"
+                    className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
+                      errors.headName ? "border-red-500" : "border-gray-300"
+                    }`}
+                  />
+                  
+                  {/* User Dropdown */}
+                  {showUserDropdown && (
+                    <div className="relative user-dropdown-container">
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
+                        {loadingUsers ? (
+                          <div className="p-3 text-center text-gray-500">
+                            <Loader className="w-4 h-4 animate-spin inline mr-2" />
+                            Loading users...
+                          </div>
+                        ) : users.length > 0 ? (
+                          users
+                            .filter(user => 
+                              user.name.toLowerCase().includes(userSearchTerm.toLowerCase())
+                            )
+                            .map((user) => (
+                              <div
+                                key={user.id}
+                                onClick={() => {
+                                  setSelectedUser(user);
+                                  setUserSearchTerm(user.name);
+                                  setShowUserDropdown(false);
+                                  handleInputChange("headId", user.id);
+                                }}
+                                className="p-3 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
+                              >
+                                {user.name}
+                              </div>
+                            ))
+                        ) : (
+                          <div className="p-3 text-center text-gray-500">
+                            No users found
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {errors.headName && (
+                    <p className="text-red-500 text-sm mt-1">{errors.headName}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -124,9 +307,10 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
               </button>
               <button
                 onClick={handleSave}
-                className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500"
+                disabled={isSubmitting}
+                className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Save
+                {isSubmitting ? "Saving..." : (isEditing ? "Update" : "Save")}
               </button>
             </div>
           </div>

@@ -9,17 +9,36 @@ import {
   Edit,
   UserX,
   ChevronDown,
+  Loader
 } from "lucide-react";
 import notFound from "../../assets/images/NotFound.png";
 import AddDepartment from "./addDepartment";
+import axios  from "axios";
 
 type Department = {
   id: number;
   name: string;
   headName: string;
+  headId?: number | null;
   noOfJobProfiles: string;
   noOfUsers: number;
   status: "Active" | "Deactivate";
+};
+
+type ApiDepartment = {
+  department_id: number;
+  department_name: string;
+  department_head_name: string;
+  department_head_id?: number | null;
+  job_profiles_count: number;
+  users_count: number;
+  is_active: boolean;
+};
+
+type ApiResponse = {
+  success: boolean;
+  data: ApiDepartment[];
+  message?: string;
 };
 
 const DepartmentManagement: React.FC = () => {
@@ -29,6 +48,10 @@ const DepartmentManagement: React.FC = () => {
   const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
   const [successMessage, setSuccessMessage] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
 
   const [confirmAction, setConfirmAction] = useState<{
     department: Department | null;
@@ -37,20 +60,174 @@ const DepartmentManagement: React.FC = () => {
 
   const ITEMS_PER_PAGE = 10;
 
-  const [departments, setDepartments] = useState<Department[]>(
-    Array.from({ length: 25 }, (_, i) => ({
-      id: i + 1,
-      name: i === 0 ? "Software Development" : "AI / ML",
-      headName: "Kithmina Adithya",
-      noOfJobProfiles: "5",
-      noOfUsers: Math.floor(Math.random() * 200) + 10,
-      status: i % 3 === 0 ? "Deactivate" : "Active",
-    }))
-  );
+  // Get token from localStorage (or wherever you store it)
+  const getAuthToken = () => {
+    return localStorage.getItem('authToken');
+  };
+
+  // API call to fetch departments
+  const fetchDepartments = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const token = getAuthToken();
+      
+      if (!token) {
+        throw new Error('No authentication token found. Please log in again.');
+      }
+
+      const response = await axios.get('http://localhost:4000/api/v1/departments/list/all', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.status !== 200) {
+        if (response.status === 401) {
+          throw new Error('Authentication failed. Please log in again.');
+        }
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result: ApiResponse = response.data;
+      console.log('API Response:', result);
+
+      if (result.success && result.data) {
+        // Map API response to component's expected format
+        const mappedDepartments: Department[] = result.data.map((apiDept: ApiDepartment) => ({
+          id: apiDept.department_id,
+          name: apiDept.department_name,
+          headName: apiDept.department_head_name,
+          headId: apiDept.department_head_id,
+          noOfJobProfiles: apiDept.job_profiles_count.toString(),
+          noOfUsers: apiDept.users_count,
+          status: apiDept.is_active ? "Active" : "Deactivate"
+        }));
+        
+        setDepartments(mappedDepartments);
+      } else {
+        throw new Error(result.message || 'Failed to fetch departments');
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred';
+      setError(errorMessage);
+      console.error('Error fetching departments:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // API call to update department status
+  const updateDepartmentStatus = async (departmentId: number, newStatus: "Active" | "Deactivate") => {
+    try {
+      const token = getAuthToken();
+      
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      // Get the current department to preserve other data
+      const currentDept = departments.find(d => d.id === departmentId);
+
+      const response = await axios.put(
+        `http://localhost:4000/api/v1/departments/${departmentId}`,
+        { 
+          department_id: departmentId,
+          department_head_id: currentDept?.headId || null,
+          is_active: newStatus === "Active"
+        },
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (response.status !== 200) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = response.data;
+      
+      if (result.success) {
+        // Update local state
+        setDepartments((prev) =>
+          prev.map((d) =>
+            d.id === departmentId ? { ...d, status: newStatus } : d
+          )
+        );
+        
+        setSuccessMessage(
+          newStatus === "Deactivate"
+            ? "Department Deactivated Successfully!"
+            : "Department Activated Successfully!"
+        );
+      } else {
+        throw new Error(result.message || 'Failed to update department status');
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to update department';
+      setError(errorMessage);
+      console.error('Error updating department:', err);
+    }
+  };
+
+  // API call to update department details
+  const updateDepartmentDetails = async (departmentId: number, department: { name: string; headId: number | null }) => {
+    try {
+      const token = getAuthToken();
+      
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await axios.put(
+        `http://localhost:4000/api/v1/departments/${departmentId}`,
+        {
+          department_id: departmentId,
+          department_name: department.name,
+          department_head_id: department.headId
+        },
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (response.status !== 200) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = response.data;
+      
+      if (result.success) {
+        // Refresh the departments list to get updated data
+        await fetchDepartments();
+        setSuccessMessage("Department updated successfully!");
+        setTimeout(() => setSuccessMessage(""), 3000);
+      } else {
+        throw new Error(result.message || 'Failed to update department');
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to update department';
+      setError(errorMessage);
+      console.error('Error updating department:', err);
+    }
+  };
+
+  // Fetch departments on component mount
+  useEffect(() => {
+    fetchDepartments();
+  }, []);
 
   // Apply filters
   const filteredDepartments = departments.filter((dept) => {
-    const matchesSearch = dept.name
+    const matchesSearch = dept.name && dept.name
       .toLowerCase()
       .includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter ? dept.status === statusFilter : true;
@@ -70,6 +247,73 @@ const DepartmentManagement: React.FC = () => {
     setCurrentPage(1);
   };
 
+  // Retry function for error cases
+  const handleRetry = () => {
+    fetchDepartments();
+  };
+
+  // Handle save department (both add and edit)
+  const handleSaveDepartment = async (department: { name: string; headId: number | null }) => {
+      if (editingDepartment) {
+      // Update existing department
+      await updateDepartmentDetails(editingDepartment.id, department);
+    } else {
+      // Add new department
+      try {
+        const token = getAuthToken();
+        
+        if (!token) {
+          throw new Error('No authentication token found');
+        }
+
+        // show all the data that go to the API
+        console.log('Adding Department:', department);
+
+        const response = await axios.post('http://localhost:4000/api/v1/departments', {
+          department_name: department.name,
+          department_head_id: department.headId,
+          is_active: true
+        }, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (response.status !== 200 && response.status !== 201) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const result = response.data;
+        
+        if (result.success) {
+          // Refresh the departments list
+          await fetchDepartments();
+          setSuccessMessage("Department added successfully!");
+          setTimeout(() => setSuccessMessage(""), 3000);
+        } else {
+          throw new Error(result.message || 'Failed to add department');
+        }
+      } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : 'Failed to add department';
+        setError(errorMessage);
+        console.error('Error adding department:', err);
+      }
+    }
+  };
+
+  // Handle edit department
+  const handleEditDepartment = (department: Department) => {
+    setEditingDepartment(department);
+    setActiveDropdown(null);
+  };
+
+  // Handle close modal
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setEditingDepartment(null);
+  };
+
   // Confirmation Modal
   const ConfirmModal = () => {
     if (!confirmAction.department || !confirmAction.type) return null;
@@ -77,22 +321,16 @@ const DepartmentManagement: React.FC = () => {
     const { type } = confirmAction;
     const isDeactivating = type === "deactivate";
 
-    const handleConfirm = () => {
-      setDepartments((prev) =>
-        prev.map((d) =>
-          d.id === confirmAction.department!.id
-            ? { ...d, status: isDeactivating ? "Deactivate" : "Active" }
-            : d
-        )
-      );
-
+    const handleConfirm = async () => {
+      const newStatus = isDeactivating ? "Deactivate" : "Active";
+      await updateDepartmentStatus(confirmAction.department!.id, newStatus);
+      
+      setConfirmAction({ department: null, type: null });
       setSuccessMessage(
         isDeactivating
           ? "Department Deactivated Successfully!"
           : "Department Activated Successfully!"
       );
-
-      setConfirmAction({ department: null, type: null });
       setTimeout(() => setSuccessMessage(""), 3000);
     };
 
@@ -144,7 +382,7 @@ const DepartmentManagement: React.FC = () => {
       <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-lg shadow-lg p-2 min-w-[200px]">
         <button
           className="flex items-center gap-3 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded w-full text-left"
-          onClick={() => setActiveDropdown(null)}
+          onClick={() => handleEditDepartment(department)}
         >
           <Edit className="w-4 h-4" />
           Edit Department
@@ -186,11 +424,46 @@ const DepartmentManagement: React.FC = () => {
 
   const statuses: Department["status"][] = ["Active", "Deactivate"];
 
-  const handleSaveDepartment = (department: { name: string; headName: string }) => {
-    console.log("New Department:", department);
-    // 🔥 Call your API here to save department
-    // await fetch("/api/departments", { method: "POST", body: JSON.stringify(department) })
-  };
+  // Loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 p-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center justify-center h-64">
+            <div className="flex flex-col items-center">
+              <Loader className="w-8 h-8 text-blue-600 animate-spin mb-4" />
+              <p className="text-gray-600">Loading departments...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 p-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center justify-center h-64">
+            <div className="text-center">
+              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <span className="text-red-600 text-2xl">⚠</span>
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Error Loading Departments</h3>
+              <p className="text-gray-600 mb-4">{error}</p>
+              <button
+                onClick={handleRetry}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -236,10 +509,12 @@ const DepartmentManagement: React.FC = () => {
           </button>
 
           {/* Add Department Modal */}
-          <AddDepartment
-            isOpen={isModalOpen}
-            onClose={() => setIsModalOpen(false)}
+         <AddDepartment
+            isOpen={isModalOpen || !!editingDepartment}
+            onClose={handleCloseModal}
             onSave={handleSaveDepartment}
+            editingDepartment={editingDepartment}
+            isEditing={!!editingDepartment}
           />
         </div>
 
