@@ -36,6 +36,8 @@ const AssignFeaturesContent: React.FC = () => {
   const [permissions, setPermissions] = useState<Permissions>({});
   const [originalPermissions, setOriginalPermissions] = useState<Permissions>({});
   const [hasChanges, setHasChanges] = useState<boolean>(false);
+  const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
+  const [showNotification, setShowNotification] = useState<boolean>(false);
 
   const ITEMS_PER_PAGE = 20;
 
@@ -126,8 +128,13 @@ const AssignFeaturesContent: React.FC = () => {
     });
   };
 
-  // Handle save changes
-  const handleSave = async () => {
+  // Handle save button click - show confirmation modal
+  const handleSaveClick = () => {
+    setShowConfirmModal(true);
+  };
+
+  // Handle actual save after confirmation
+  const handleConfirmSave = async () => {
     try {
       const token = localStorage.getItem("authToken");
 
@@ -150,11 +157,27 @@ const AssignFeaturesContent: React.FC = () => {
 
       setOriginalPermissions(JSON.parse(JSON.stringify(permissions)));
       setHasChanges(false);
-      alert("Features assigned successfully!");
+      setShowConfirmModal(false);
+      
+      // Show success notification
+      setShowNotification(true);
+      
+      // Hide notification after 5 seconds
+      setTimeout(() => {
+        setShowNotification(false);
+      }, 5000);
     } catch (error) {
       console.error("Error saving changes:", error);
+      setShowConfirmModal(false);
+      
+      // Show error notification (you can add this if needed)
       alert("Error saving changes. Please try again.");
     }
+  };
+
+  // Handle cancel save
+  const handleCancelSave = () => {
+    setShowConfirmModal(false);
   };
 
   // Handle cancel changes
@@ -214,6 +237,26 @@ const AssignFeaturesContent: React.FC = () => {
   return (
     <div className="flex-1 p-6 bg-gray-50 min-h-screen">
       
+      {/* Success Notification */}
+      {showNotification && (
+        <div className="fixed top-4 left-0 right-0 z-50 flex justify-center">
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 rounded-r-lg shadow-lg flex items-center space-x-3 max-w-md">
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                </svg>
+              </div>
+            </div>
+            <div className="flex-1">
+              <p className="text-green-800 font-medium text-sm">
+                Permissions updated successfully!
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Assign Features</h1>
@@ -247,7 +290,7 @@ const AssignFeaturesContent: React.FC = () => {
             Cancel
           </button>
           <button
-            onClick={handleSave}
+            onClick={handleSaveClick}
             className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
           >
             Save
@@ -358,8 +401,47 @@ const AssignFeaturesContent: React.FC = () => {
             </div>
           </div>
         </div>
-
       </div>
+
+      {/* Confirmation Modal */}
+      {showConfirmModal && (
+        <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/20 z-50">
+          <div className="bg-white rounded-lg shadow-xl p-6 w-96 mx-4">
+            {/* Warning Icon */}
+            <div className="flex justify-center mb-4">
+              <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
+                <span className="text-yellow-600 text-2xl font-bold">!</span>
+              </div>
+            </div>
+            
+            {/* Modal Content */}
+            <div className="text-center mb-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                Are you sure?
+              </h3>
+              <p className="text-gray-600 text-sm">
+                Are you sure you want to assign these features to these roles? Access will be granted immediately upon confirmation.
+              </p>
+            </div>
+            
+            {/* Modal Buttons */}
+            <div className="flex gap-3">
+              <button
+                onClick={handleCancelSave}
+                className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              >
+                No
+              </button>
+              <button
+                onClick={handleConfirmSave}
+                className="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              >
+                Yes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -49,7 +49,7 @@ function AppRoutes() {
       <Route path="/departments" element={<Layout><DepartmentManagement/></Layout>} />
       <Route path="/users" element={<Layout><UserManagement/></Layout>} />
       <Route path="/users/addusers" element={<Layout><div><AddUser/></div></Layout>} />
-      <Route path="/users/editusers" element={<Layout><div><EditUser/></div></Layout>} />
+      <Route path="/users/editusers/:id" element={<Layout><EditUser/></Layout>} />
       <Route path="/job-profile" element={<Layout><div>Job Profile Content</div></Layout>} />
       <Route path="/candidates" element={<Layout><div>Candidates Content</div></Layout>} />
       <Route path="/system/assignfeatures" element={<Layout><AssignFeatures/></Layout>} />

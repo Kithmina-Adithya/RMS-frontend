@@ -1,156 +1,111 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronDown } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { ChevronDown } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import axios from "axios";
 
-// Types for API responses
 interface Role {
-  id: string;
-  name: string;
+  role_id: number;
+  role_name: string;
 }
 
 interface JobRole {
-  id: string;
-  title: string;
-  departmentId?: string;
+  job_profile_id: number;
+  job_title: string;
 }
 
 interface User {
-  id: string;
+  id: number;
   name: string;
   email: string;
-  roleId: string;
-  jobRoleId: string;
+  role_id: number;
+  job_profile_id: number;
+  phone?: string;
+  password?: string;
+  profile_picture_url?: string;
+  is_active?: boolean;
 }
 
-interface EditUsersContentProps {
-  userId?: string; // Pass this from your routing or parent component
-}
+const EditUsersContent: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
 
-const EditUsersContent: React.FC<EditUsersContentProps> = ({ userId }) => {
+  const user = location.state as User | undefined;
+
   const [formData, setFormData] = useState({
-    role: '',
-    jobRole: '',
-    name: ''
+    role: 0,
+    jobRole: 0,
+    name: "",
   });
 
-  const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [originalData, setOriginalData] = useState<User | null>(null);
-  
-  // States for dropdown data
   const [roles, setRoles] = useState<Role[]>([]);
   const [jobRoles, setJobRoles] = useState<JobRole[]>([]);
-  const [loadingRoles, setLoadingRoles] = useState(true);
-  const [loadingJobRoles, setLoadingJobRoles] = useState(true);
-  const [loadingUser, setLoadingUser] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
-  // Fetch user data by ID
-  const fetchUserData = async (id: string) => {
-    try {
-      setLoadingUser(true);
-      const response = await fetch(`/api/users/${id}`); 
-      if (!response.ok) {
-        throw new Error('Failed to fetch user data');
-      }
-      const userData: User = await response.json();
-      
-      setOriginalData(userData);
+  // Initialize form
+  useEffect(() => {
+    if (user) {
+      setOriginalData(user);
       setFormData({
-        role: userData.roleId,
-        jobRole: userData.jobRoleId,
-        name: userData.name
+        role: user.role_id,
+        jobRole: user.job_profile_id,
+        name: user.name,
       });
-    } catch (error) {
-      console.error('Error fetching user data:', error);
-      setErrors(prev => ({ ...prev, user: 'Failed to load user data' }));
-    } finally {
-      setLoadingUser(false);
     }
-  };
+  }, [user]);
 
-  // Fetch roles from API
+  // Fetch roles
   const fetchRoles = async () => {
     try {
-      setLoadingRoles(true);
-      const response = await fetch('http://localhost:4000/api/v1/roles/active');
-      if (!response.ok) {
-        throw new Error('Failed to fetch roles');
-      }
-      const data = await response.json();
-      setRoles(data);
-    } catch (error) {
-      console.error('Error fetching roles:', error);
-      setErrors(prev => ({ ...prev, roles: 'Failed to load roles' }));
-    } finally {
-      setLoadingRoles(false);
+      const token = localStorage.getItem("authToken");
+      const res = await axios.get(
+        "http://localhost:4000/api/v1/roles/active",
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (res.data.success) setRoles(res.data.data);
+    } catch (err) {
+      console.error("Error fetching roles:", err);
     }
   };
 
-  // Fetch job roles from API
+  // Fetch job roles
   const fetchJobRoles = async () => {
     try {
-      setLoadingJobRoles(true);
-      const response = await fetch('/api/job-roles');
-      if (!response.ok) {
-        throw new Error('Failed to fetch job roles');
-      }
-      const data = await response.json();
-      setJobRoles(data);
-    } catch (error) {
-      console.error('Error fetching job roles:', error);
-      setErrors(prev => ({ ...prev, jobRoles: 'Failed to load job roles' }));
-    } finally {
-      setLoadingJobRoles(false);
+      const token = localStorage.getItem("authToken");
+      const res = await axios.get("http://localhost:4000/api/v1/job-profiles", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.data.success) setJobRoles(res.data.data);
+    } catch (err) {
+      console.error("Error fetching job roles:", err);
     }
   };
 
-  // Fetch data on component mount
   useEffect(() => {
     fetchRoles();
     fetchJobRoles();
-    
-    // If userId is provided, fetch user data
-    if (userId) {
-      fetchUserData(userId);
-    } else {
-      // If no userId provided, you might want to get it from URL params
-      // For demo purposes, using a sample ID
-      const sampleUserId = "user123"; // Replace this with actual logic to get user ID
-      fetchUserData(sampleUserId);
-    }
-  }, [userId]);
+  }, []);
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-    
-    // Clear error when user starts typing
-    if (errors[field]) {
-      setErrors(prev => ({
-        ...prev,
-        [field]: ''
-      }));
-    }
+  const handleInputChange = (field: string, value: number | string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: "" }));
   };
 
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
-
-    if (!formData.role) newErrors.role = 'Role is required';
-    if (!formData.jobRole) newErrors.jobRole = 'Job Role is required';
-    if (!formData.name.trim()) newErrors.name = 'Name is required';
-
+    if (!formData.role) newErrors.role = "Role is required";
+    if (!formData.jobRole) newErrors.jobRole = "Job Role is required";
+    if (!formData.name.trim()) newErrors.name = "Name is required";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const hasChanges = () => {
     if (!originalData) return false;
-    
     return (
-      formData.role !== originalData.roleId ||
-      formData.jobRole !== originalData.jobRoleId ||
+      formData.role !== originalData.role_id ||
+      formData.jobRole !== originalData.job_profile_id ||
       formData.name !== originalData.name
     );
   };
@@ -159,101 +114,88 @@ const EditUsersContent: React.FC<EditUsersContentProps> = ({ userId }) => {
     if (validateForm() && originalData) {
       try {
         setSaving(true);
-        
-        const updateData = {
-          roleId: formData.role,
-          jobRoleId: formData.jobRole,
-          name: formData.name
-        };
-
-        const response = await fetch(`/api/users/${originalData.id}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(updateData)
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to update user');
+        const token = localStorage.getItem("authToken");
+        const storedUser = localStorage.getItem("user");
+        if (!storedUser) {
+          setErrors((prev) => ({ ...prev, save: "No logged-in user found" }));
+          return;
         }
+        const loggedInUser = JSON.parse(storedUser);
+        const performedByUserId = loggedInUser.id;
 
-        const updatedUser = await response.json();
-        setOriginalData(updatedUser);
+        // Full payload as required by API
+        const payload = {
+          id: originalData.id,
+          name: formData.name,
+          email: originalData.email,
+          password: originalData.password,  // now available
+          phone: originalData.phone,
+          profile_picture_url: originalData.profile_picture_url,
+          is_active: originalData.is_active,
+          role_id: formData.role,
+          job_profile_id: formData.jobRole,
+          performedByUserId,
+        };
         
-        console.log('User updated successfully:', updatedUser);
-        alert('User updated successfully!');
-        
-      } catch (error) {
-        console.error('Error updating user:', error);
-        setErrors(prev => ({ ...prev, save: 'Failed to update user' }));
+
+        const res = await axios.put(
+          `http://localhost:4000/api/v1/users/${originalData.id}`,
+          payload,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+
+        if (res.data.success) {
+          alert("User updated successfully!");
+          navigate("/users");
+        } else {
+          setErrors((prev) => ({
+            ...prev,
+            save: res.data.message || "Failed to update user",
+          }));
+        }
+      } catch (err) {
+        console.error("Error updating user:", err);
+        setErrors((prev) => ({ ...prev, save: "Failed to update user" }));
       } finally {
         setSaving(false);
       }
     }
   };
 
-  const handleCancel = () => {
-    if (originalData) {
-      setFormData({
-        role: originalData.roleId,
-        jobRole: originalData.jobRoleId,
-        name: originalData.name
-      });
-      setErrors({});
-    }
-  };
+  const handleCancel = () => navigate("/users");
 
-  if (loadingUser) {
+  if (!user) {
     return (
-      <div className="flex-1 p-6 bg-gray-50 min-h-screen">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-            <p className="mt-4 text-gray-600">Loading user data...</p>
-          </div>
-        </div>
+      <div className="flex-1 p-6 bg-gray-50 min-h-screen flex items-center justify-center">
+        <p className="text-gray-600">No user data found. Please go back.</p>
       </div>
     );
   }
 
   return (
     <div className="flex-1 p-6 bg-gray-50 min-h-screen">
-      {/* Header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Edit Users</h1>
-        <p className="text-gray-600">
-          Seamlessly edit user information on your platform. Update roles, personal details, and ensure smooth access management for a secure and efficient system.
-        </p>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">Edit User</h1>
+        <p className="text-gray-600">Update user details below.</p>
       </div>
 
-      {errors.user && (
-        <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
-          <p className="text-red-600">{errors.user}</p>
-        </div>
-      )}
-
-      {/* Form */}
       <div className="p-6 max-w-4xl">
         <div className="grid grid-cols-1 gap-6">
-          
-          {/* Email Field (Read-only) */}
+          {/* Email (read-only) */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Email
             </label>
             <input
               type="email"
-              value={originalData?.email || ''}
+              value={originalData?.email || ""}
               readOnly
               disabled
               className="w-full px-4 py-3 border border-gray-200 rounded-lg bg-gray-50 text-gray-600 cursor-not-allowed"
-              placeholder={loadingUser ? "Loading email..." : "Email will be displayed here"}
             />
-            <p className="text-xs text-gray-500 mt-1">Email cannot be modified from this form</p>
           </div>
 
-          {/* Name Input */}
+          {/* Name */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Name
@@ -261,16 +203,17 @@ const EditUsersContent: React.FC<EditUsersContentProps> = ({ userId }) => {
             <input
               type="text"
               value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              placeholder="Enter user name"
+              onChange={(e) => handleInputChange("name", e.target.value)}
               className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
-                errors.name ? 'border-red-500' : 'border-gray-300'
+                errors.name ? "border-red-500" : "border-gray-300"
               }`}
             />
-            {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
+            {errors.name && (
+              <p className="text-red-500 text-sm mt-1">{errors.name}</p>
+            )}
           </div>
-          
-          {/* Role Dropdown */}
+
+          {/* Role */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Role
@@ -278,28 +221,28 @@ const EditUsersContent: React.FC<EditUsersContentProps> = ({ userId }) => {
             <div className="relative">
               <select
                 value={formData.role}
-                onChange={(e) => handleInputChange('role', e.target.value)}
-                disabled={loadingRoles}
+                onChange={(e) =>
+                  handleInputChange("role", Number(e.target.value))
+                }
                 className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none bg-white ${
-                  errors.role ? 'border-red-500' : 'border-gray-300'
-                } ${loadingRoles ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  errors.role ? "border-red-500" : "border-gray-300"
+                }`}
               >
-                <option value="">
-                  {loadingRoles ? 'Loading roles...' : 'Select Role'}
-                </option>
-                {roles.map(role => (
-                  <option key={role.id} value={role.id}>
-                    {role.name}
+                <option value={0}>Select Role</option>
+                {roles.map((role) => (
+                  <option key={role.role_id} value={role.role_id}>
+                    {role.role_name}
                   </option>
                 ))}
               </select>
               <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
             </div>
-            {errors.role && <p className="text-red-500 text-sm mt-1">{errors.role}</p>}
-            {errors.roles && <p className="text-red-500 text-sm mt-1">{errors.roles}</p>}
+            {errors.role && (
+              <p className="text-red-500 text-sm mt-1">{errors.role}</p>
+            )}
           </div>
 
-          {/* Job Role Dropdown */}
+          {/* Job Role */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Job Role
@@ -307,38 +250,39 @@ const EditUsersContent: React.FC<EditUsersContentProps> = ({ userId }) => {
             <div className="relative">
               <select
                 value={formData.jobRole}
-                onChange={(e) => handleInputChange('jobRole', e.target.value)}
-                disabled={loadingJobRoles}
+                onChange={(e) =>
+                  handleInputChange("jobRole", Number(e.target.value))
+                }
                 className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none bg-white ${
-                  errors.jobRole ? 'border-red-500' : 'border-gray-300'
-                } ${loadingJobRoles ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  errors.jobRole ? "border-red-500" : "border-gray-300"
+                }`}
               >
-                <option value="">
-                  {loadingJobRoles ? 'Loading job roles...' : 'Select Job Role'}
-                </option>
-                {jobRoles.map(jobRole => (
-                  <option key={jobRole.id} value={jobRole.id}>
-                    {jobRole.title}
+                <option value={0}>Select Job Role</option>
+                {jobRoles.map((job) => (
+                  <option key={job.job_profile_id} value={job.job_profile_id}>
+                    {job.job_title}
                   </option>
                 ))}
               </select>
               <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
             </div>
-            {errors.jobRole && <p className="text-red-500 text-sm mt-1">{errors.jobRole}</p>}
-            {errors.jobRoles && <p className="text-red-500 text-sm mt-1">{errors.jobRoles}</p>}
+            {errors.jobRole && (
+              <p className="text-red-500 text-sm mt-1">{errors.jobRole}</p>
+            )}
           </div>
 
-          {/* Action Buttons */}
+          {/* Actions */}
           <div className="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
             {errors.save && (
-              <p className="text-red-500 text-sm mr-auto self-center">{errors.save}</p>
+              <p className="text-red-500 text-sm mr-auto self-center">
+                {errors.save}
+              </p>
             )}
-            
+
             <button
               type="button"
               onClick={handleCancel}
-              disabled={saving}
-              className="px-6 py-2.5 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-6 py-2.5 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-gray-200 transition-colors"
             >
               Cancel
             </button>
@@ -351,7 +295,7 @@ const EditUsersContent: React.FC<EditUsersContentProps> = ({ userId }) => {
               {saving && (
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
               )}
-              {saving ? 'Saving...' : 'Save'}
+              {saving ? "Saving..." : "Save"}
             </button>
           </div>
         </div>
