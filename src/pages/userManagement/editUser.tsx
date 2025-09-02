@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 
@@ -238,6 +237,39 @@ const EditUsersContent: React.FC<EditUsersContentProps> = ({ userId }) => {
       <div className="p-6 max-w-4xl">
         <div className="grid grid-cols-1 gap-6">
           
+          {/* Email Field (Read-only) */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Email
+            </label>
+            <input
+              type="email"
+              value={originalData?.email || ''}
+              readOnly
+              disabled
+              className="w-full px-4 py-3 border border-gray-200 rounded-lg bg-gray-50 text-gray-600 cursor-not-allowed"
+              placeholder={loadingUser ? "Loading email..." : "Email will be displayed here"}
+            />
+            <p className="text-xs text-gray-500 mt-1">Email cannot be modified from this form</p>
+          </div>
+
+          {/* Name Input */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Name
+            </label>
+            <input
+              type="text"
+              value={formData.name}
+              onChange={(e) => handleInputChange('name', e.target.value)}
+              placeholder="Enter user name"
+              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
+                errors.name ? 'border-red-500' : 'border-gray-300'
+              }`}
+            />
+            {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
+          </div>
+          
           {/* Role Dropdown */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -294,23 +326,6 @@ const EditUsersContent: React.FC<EditUsersContentProps> = ({ userId }) => {
             </div>
             {errors.jobRole && <p className="text-red-500 text-sm mt-1">{errors.jobRole}</p>}
             {errors.jobRoles && <p className="text-red-500 text-sm mt-1">{errors.jobRoles}</p>}
-          </div>
-
-          {/* Name Input */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Name
-            </label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-              placeholder="Enter user name"
-              className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
-                errors.name ? 'border-red-500' : 'border-gray-300'
-              }`}
-            />
-            {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
           </div>
 
           {/* Action Buttons */}
