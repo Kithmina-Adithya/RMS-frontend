@@ -13,34 +13,24 @@ const SignIn: React.FC = () => {
   const [errors, setErrors] = useState({ email: "", password: "" });
   const [apiError, setApiError] = useState("");
   const [isInvalidCredentials, setIsInvalidCredentials] = useState(false);
+  const [isInactiveUser, setIsInactiveUser] = useState(false);
   const navigate = useNavigate();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
 
-    if (errors[name as keyof typeof errors]) {
-      setErrors((prev) => ({
-        ...prev,
-        [name]: "",
-      }));
-    }
-    if (apiError) {
-      setApiError("");
-    }
-    if (isInvalidCredentials) {
-      setIsInvalidCredentials(false);
-    }
+    if (errors[name as keyof typeof errors])
+      setErrors((prev) => ({ ...prev, [name]: "" }));
+    if (apiError) setApiError("");
+    if (isInvalidCredentials) setIsInvalidCredentials(false);
+    if (isInactiveUser) setIsInactiveUser(false);
   };
 
   const validateForm = () => {
     const newErrors = { email: "", password: "" };
     let isValid = true;
 
-    // Email validation
     if (!formData.email.trim()) {
       newErrors.email = "Please fill out an email address";
       isValid = false;
@@ -49,7 +39,6 @@ const SignIn: React.FC = () => {
       isValid = false;
     }
 
-    // Password validation
     if (!formData.password.trim()) {
       newErrors.password = "Please fill out Password";
       isValid = false;
@@ -60,86 +49,78 @@ const SignIn: React.FC = () => {
   };
 
   const handleSubmit = async () => {
-    // Clear any previous API errors
     setApiError("");
     setIsInvalidCredentials(false);
+    setIsInactiveUser(false);
 
-    // Validate form first
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     setIsLoading(true);
 
     try {
-      // Make API call using Axios
       const response = await axios.post(
         "http://localhost:4000/api/v1/auth/login",
-        {
-          email: formData.email,
-          password: formData.password,
-        }
+        formData
       );
 
-      // Handle successful response
-      console.log("Login successful:", response.data);
-      console.log("Token:", response.data.data.token);
+      const user = response.data?.data?.user;
+      const token = response.data?.data?.token;
 
-      if (response.data.data.user) {
-        localStorage.setItem("user", JSON.stringify(response.data.data.user));
+      if (!user || user.is_active === false) {
+        // User not found OR inactive
+        setIsInactiveUser(true);
+        return;
       }
 
-      // Store authentication token
-      if (response.data.data.token) {
-        localStorage.setItem("authToken", response.data.data.token);
-      }
-
-      // Store user information
-      if (response.data.data.user) {
-        localStorage.setItem("user", JSON.stringify(response.data.data.user));
-      }
-
+      // Successful login
+      localStorage.setItem("user", JSON.stringify(user));
+      if (token) localStorage.setItem("authToken", token);
       navigate("/dashboard");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Login error:", error);
 
-      // Handle different types of errors
       if (axios.isAxiosError(error)) {
-        // Server responded with error status
-        if (error.response) {
-          if (error.response.status === 401 || error.response.status === 403) {
-            setIsInvalidCredentials(true);
-          } else {
-            const errorMessage = error.response.data?.message || "Login failed";
-            setApiError(errorMessage);
-          }
-        }
-        // Other axios errors
-        else {
-          setApiError("An unexpected error occurred. Please try again.");
+        const status = error.response?.status;
+        const message = error.response?.data?.message || "Login failed";
+
+        if (status === 401) {
+          setIsInvalidCredentials(true);
+        } else if (status === 403 || status === 404) {
+          setIsInactiveUser(true);
+        } else {
+          setApiError(message);
         }
       } else {
-        // Non-axios errors
         setApiError("An unexpected error occurred. Please try again.");
       }
     } finally {
       setIsLoading(false);
     }
   };
+
   return (
     <div className="signin-container">
-      {/* Logo */}
       <img src={orelLogo} alt="OREL RMS" className="h-10 w-20" />
-      {/* Left Side - Form */}
+
       <div className="signin-left">
         <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md">
-          {/* Conditional Title and Message */}
+          {/* Conditional Messages */}
           {isInvalidCredentials ? (
             <>
               <h1 className="text-2xl font-bold text-gray-800 mb-2">Oops !</h1>
               <p className="text-gray-600 text-sm mb-6">
                 The email or password you entered is not correct. Please try
                 again.
+              </p>
+            </>
+          ) : isInactiveUser ? (
+            <>
+              <h1 className="text-2xl font-bold text-gray-800 mb-2">
+                Access Denied
+              </h1>
+              <p className="text-red-600 text-sm mb-6">
+                User not found in the system. Please contact your administrator
+                for access.
               </p>
             </>
           ) : (
@@ -153,8 +134,8 @@ const SignIn: React.FC = () => {
             </>
           )}
 
-          {/* General API Error Display (for non-authentication errors) */}
-          {apiError && !isInvalidCredentials && (
+          {/* API Errors */}
+          {apiError && !isInvalidCredentials && !isInactiveUser && (
             <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
               {apiError}
             </div>
@@ -172,12 +153,11 @@ const SignIn: React.FC = () => {
               id="email"
               name="email"
               type="email"
-              required
               value={formData.email}
               onChange={handleInputChange}
               placeholder="user@orel.com"
               className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors ${
-                errors.email || isInvalidCredentials
+                errors.email || isInvalidCredentials || isInactiveUser
                   ? "border-red-500 focus:ring-red-500 focus:border-red-500"
                   : "border-gray-300"
               }`}
@@ -200,12 +180,11 @@ const SignIn: React.FC = () => {
                 id="password"
                 name="password"
                 type={showPassword ? "text" : "password"}
-                required
                 value={formData.password}
                 onChange={handleInputChange}
                 placeholder="••••••••••••"
                 className={`w-full px-4 py-3 pr-12 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors ${
-                  errors.password || isInvalidCredentials
+                  errors.password || isInvalidCredentials || isInactiveUser
                     ? "border-red-500 focus:ring-red-500 focus:border-red-500"
                     : "border-gray-300"
                 }`}
@@ -227,14 +206,13 @@ const SignIn: React.FC = () => {
             )}
           </div>
 
-          {/* Invalid Credentials Error Message */}
           {isInvalidCredentials && (
             <div className="mb-4">
               <p className="text-red-500 text-sm">Invalid Email or Password</p>
             </div>
           )}
 
-          {/* Remember Me & Forgot Password */}
+          {/* Forgot Password */}
           <div className="flex items-center justify-end mb-6">
             <button
               type="button"
@@ -245,7 +223,7 @@ const SignIn: React.FC = () => {
             </button>
           </div>
 
-          {/* Sign In Button */}
+          {/* Sign In */}
           <button
             type="button"
             onClick={handleSubmit}
@@ -257,7 +235,7 @@ const SignIn: React.FC = () => {
         </div>
       </div>
 
-      {/* Right Side - Image */}
+      {/* Right Side Image */}
       <div className="signin-right">
         <img
           src={greetingPic}
