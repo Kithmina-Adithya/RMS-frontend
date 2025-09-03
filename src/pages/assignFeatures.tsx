@@ -8,14 +8,14 @@ type RoleKey = 'departmentHead' | 'hrHead' | 'admin' | 'departmentUser';
 
 // Define feature type (from backend)
 type Feature = {
-  feature_id: number;
+  feature_id: string;
   feature_name: string;
   is_active: boolean;
 };
 
 // Define permissions type for each feature
 type Permissions = {
-  [featureId: number]: {
+  [featureId: string]: {
     [key in RoleKey]: boolean;
   };
 };
@@ -113,7 +113,7 @@ const AssignFeaturesContent: React.FC = () => {
   };
 
   // Handle permission toggle
-  const handlePermissionChange = (featureId: number, role: RoleKey) => {
+  const handlePermissionChange = (featureId: string, role: RoleKey) => {
     setPermissions(prev => {
       const newPermissions: Permissions = {
         ...prev,
@@ -141,17 +141,21 @@ const AssignFeaturesContent: React.FC = () => {
       // One request per role
       const requests = Object.entries(roleIdMap).map(([roleKey, roleId]) => {
         const featureIds = Object.keys(permissions)
-          .filter(fid => permissions[Number(fid)][roleKey as RoleKey])
-          .map(fid => Number(fid));
+        .filter(fid => permissions[fid]?.[roleKey as RoleKey])
+        .map(fid => fid);
+
+        if (featureIds.length === 0) {
+          return null;
+        }
 
           console.log('Saving for role:', roleKey, 'with features:', featureIds);
 
         return axios.post(
-          "http://localhost:4000/api/v1/features/assign",
+          "http://localhost:4000/api/v1/features/assign/role",
           { roleId, featureIds },
           { headers: { Authorization: `Bearer ${token}` } }
         );
-      });
+      }).filter(Boolean);;
 
       await Promise.all(requests);
 
