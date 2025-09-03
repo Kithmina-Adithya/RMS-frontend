@@ -13,11 +13,13 @@ import {
   Settings,
   UserX,
   ChevronDown,
+  LockKeyhole,
 } from "lucide-react";
 import notFound from "../../assets/images/NotFound.png";
 import avatar from "../../assets/images/avatar.png";
 import CustomizeFeatures from "./customizeFeatures";
 import ActivateDeactivateUser from "./activateDeactivateUser";
+import { authService } from "../../services/auth";
 
 type User = {
   id: number;
@@ -26,7 +28,7 @@ type User = {
   role: string;
   jobRole: string;
   department: string;
-  status: "Active" | "Deactivate";
+  status: "Active" | "Deactive";
   avatar: string;
 };
 type Role = {
@@ -55,8 +57,22 @@ const UserManagement: React.FC = () => {
 
   const [allUsers, setAllUsers] = useState<User[]>([]);
 
+  // Get logged-in user and feature permissions
+  const currentUser = authService.getCurrentUser();
+  const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
+
+  // Define feature permissions
+  const hasViewUsers = allowedFeatureIds.includes("UM001"); // Can view users table
+  const hasAddUsers = allowedFeatureIds.includes("UM002"); // Can add new users
+  const hasEditUsers = allowedFeatureIds.includes("UM003"); // Can edit users
+  const hasActiveDeactiveUsers = allowedFeatureIds.includes("UM004"); // Can delete/deactivate users
+  const hasCustomizeFeatures = allowedFeatureIds.includes("UM005"); // Can customize user features
+  const hasResetPasswordFeatures = allowedFeatureIds.includes("UM006"); // Can reset user passwords
+
   // Fetch roles
   useEffect(() => {
+    if (!hasViewUsers) return;
+
     const fetchRoles = async () => {
       try {
         const token = localStorage.getItem("authToken");
@@ -75,10 +91,12 @@ const UserManagement: React.FC = () => {
     };
 
     fetchRoles();
-  }, []);
+  }, [hasViewUsers]);
 
   // Fetch users
   useEffect(() => {
+    if (!hasViewUsers) return;
+
     const fetchUsers = async () => {
       try {
         const token = localStorage.getItem("authToken");
@@ -89,18 +107,22 @@ const UserManagement: React.FC = () => {
         });
 
         console.log("Fetched users:", res.data);
-
         if (res.data.success && Array.isArray(res.data.data)) {
-          const mappedUsers: User[] = res.data.data.map((u: any) => ({
-            id: u.id,
-            name: u.name,
-            email: u.email,
-            role: u.role_name || "N/A",
-            jobRole: u.job_profile_name || "N/A",
-            department: u.department_name || "N/A",
-            status: u.is_active ? "Active" : "Deactivate",
-            avatar: u.profile_picture_url || avatar,
-          }));
+          const mappedUsers: User[] = res.data.data
+            .filter((u: any) => {
+              // Filter out the logged-in user
+              return u.id !== currentUser?.id && u.email !== currentUser?.email;
+            })
+            .map((u: any) => ({
+              id: u.id,
+              name: u.name,
+              email: u.email,
+              role: u.role_name || "N/A",
+              jobRole: u.job_profile_name || "N/A",
+              department: u.department_name || "N/A",
+              status: u.is_active ? "Active" : "Deactive",
+              avatar: u.profile_picture_url || avatar,
+            }));
 
           setAllUsers(mappedUsers);
         }
@@ -110,7 +132,7 @@ const UserManagement: React.FC = () => {
     };
 
     fetchUsers();
-  }, []);
+  }, [hasViewUsers]);
 
   // Apply filters
   const filteredUsers = allUsers.filter((user) => {
@@ -139,7 +161,7 @@ const UserManagement: React.FC = () => {
   // Handle user status update from ActivateDeactivateUser component
   const handleUserStatusUpdate = (
     userId: number,
-    newStatus: "Active" | "Deactivate"
+    newStatus: "Active" | "Deactive"
   ) => {
     setAllUsers((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, status: newStatus } : u))
@@ -168,45 +190,102 @@ const UserManagement: React.FC = () => {
   // ActionMenu
   const ActionMenu = ({ user }: { user: User }) => {
     const isActive = user.status === "Active";
+    const isDeactivated = user.status === "Deactive";
 
     return (
-      <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-lg shadow-lg p-2 min-w-[180px]">
-        <button
-          className="flex items-center gap-3 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded w-full text-left"
-          onClick={() => {
-            navigate(`/users/editusers/${user.id}`, { state: user });
-            setActiveDropdown(null);
-          }}
-        >
-          <Edit className="w-4 h-4" />
-          Edit User
-        </button>
-        <button
-          onClick={() => {
-            1;
-            setShowCustomizeModal(true);
-            setActiveDropdown(null);
-          }}
-          className="flex items-center gap-3 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded w-full text-left"
-        >
-          <Settings className="w-4 h-4" />
-          Customize Features
-        </button>
-        <button
-          className={`flex items-center gap-3 px-3 py-2 text-sm rounded w-full text-left ${
-            isActive
-              ? "text-red-600 hover:bg-red-50"
-              : "text-green-600 hover:bg-green-50"
-          }`}
-          onClick={() => {
-            setSelectedUserId(user.id);
-            setShowActivateDeactivateModal(true);
-            setActiveDropdown(null);
-          }}
-        >
-          <UserX className="w-4 h-4" />
-          {isActive ? "Deactivate" : "Activate"}
-        </button>
+      <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-300 rounded-lg shadow-lg p-2 min-w-[180px] flex flex-col gap-1">
+        {hasEditUsers && (
+          <button
+            className={`flex items-center gap-3 px-3 py-2 text-sm rounded w-full border border-gray-200 rounded-lg px-3 py-1 hover:bg-gray-100 ${
+              isDeactivated
+                ? "text-gray-400 cursor-not-allowed bg-gray-50"
+                : "text-gray-700 hover:bg-gray-50"
+            }`}
+            onClick={() => {
+              if (!isDeactivated) {
+                navigate(`/users/editusers/${user.id}`, { state: user });
+                setActiveDropdown(null);
+              }
+            }}
+            disabled={isDeactivated}
+            title={isDeactivated ? "Cannot edit deactivated user" : ""}
+          >
+            <Edit className="w-4 h-4" />
+            Edit User
+          </button>
+        )}
+        {hasResetPasswordFeatures && (
+          <button
+            className={`flex items-center gap-3 px-3 py-2 text-sm rounded w-full border border-gray-200 rounded-lg px-3 py-1 hover:bg-gray-100 ${
+              isDeactivated
+                ? "text-gray-400 cursor-not-allowed bg-gray-50"
+                : "text-gray-700 hover:bg-gray-50"
+            }`}
+            onClick={() => {
+              if (!isDeactivated) {
+                navigate(`/users/resetpassword/${user.id}`, { state: user });
+                setActiveDropdown(null);
+              }
+            }}
+            disabled={isDeactivated}
+            title={
+              isDeactivated ? "Cannot reset password for deactivated user" : ""
+            }
+          >
+            <LockKeyhole className="w-4 h-4" />
+            Reset Password
+          </button>
+        )}
+        {hasCustomizeFeatures && (
+          <button
+            onClick={() => {
+              if (!isDeactivated) {
+                setShowCustomizeModal(true);
+                setActiveDropdown(null);
+              }
+            }}
+            className={`flex items-center gap-3 px-3 py-2 text-sm rounded w-full border border-gray-200 rounded-lg px-3 py-1 hover:bg-gray-100 ${
+              isDeactivated
+                ? "text-gray-400 cursor-not-allowed bg-gray-50"
+                : "text-gray-700 hover:bg-gray-50"
+            }`}
+            disabled={isDeactivated}
+            title={
+              isDeactivated
+                ? "Cannot customize features for deactivated user"
+                : ""
+            }
+          >
+            <Settings className="w-4 h-4" />
+            Customize Features
+          </button>
+        )}
+        {hasActiveDeactiveUsers && (
+          <button
+            className={`flex items-center gap-3 px-3 py-2 text-sm rounded w-full   ${
+              isActive
+                ? "text-red-500 hover:bg-red-50 border border-red-200 rounded-lg px-3 py-1"
+                : "text-blue-500  bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-3 py-1"
+            }`}
+            onClick={() => {
+              setSelectedUserId(user.id);
+              setShowActivateDeactivateModal(true);
+              setActiveDropdown(null);
+            }}
+          >
+            <UserX className="w-4 h-4" />
+            {isActive ? "Deactive" : "Active"}
+          </button>
+        )}
+        {/* Show message if user has no permissions for any actions */}
+        {!hasEditUsers &&
+          !hasResetPasswordFeatures &&
+          !hasCustomizeFeatures &&
+          !hasActiveDeactiveUsers && (
+            <div className="px-0 py-0 text-sm text-gray-500 text-center ">
+              Access Denied
+            </div>
+          )}
       </div>
     );
   };
@@ -230,26 +309,21 @@ const UserManagement: React.FC = () => {
     };
   }, []);
 
-  const statuses: User["status"][] = ["Active", "Deactivate"];
+  const statuses: User["status"][] = ["Active", "Deactive"];
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Success Message - Updated styling to match UI design */}
+
       {successMessage && (
-        <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-50">
-          <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-4 flex items-center gap-3 min-w-[300px]">
-            <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
-              <svg
-                className="w-4 h-4 text-green-600"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
+        <div className="fixed top-0 left-0 right-0 z-50 flex ">
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 rounded-r-lg shadow-lg flex items-center space-x-3 ">
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-green-100 border border-gray-900 rounded-full flex items-center justify-center">
+                <svg className="w-4 h-4 text-gray-900 font-medium" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                </svg>
+              </div>
             </div>
             <span className="text-gray-900 font-medium">{successMessage}</span>
           </div>
@@ -266,12 +340,14 @@ const UserManagement: React.FC = () => {
               access to maintain a secure and organized system.
             </p>
           </div>
-          <button
-            onClick={() => navigate("/users/addusers")}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700 transition-colors"
-          >
-            <Plus className="w-4 h-4" /> Add User
-          </button>
+          {hasAddUsers && (
+            <button
+              onClick={() => navigate("/users/addusers")}
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700 transition-colors"
+            >
+              <Plus className="w-4 h-4" /> Add User
+            </button>
+          )}
         </div>
 
         {/* Filters */}
@@ -445,8 +521,8 @@ const UserManagement: React.FC = () => {
                             <span
                               className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
                                 user.status === "Active"
-                                  ? "bg-green-100 text-green-800"
-                                  : "bg-red-100 text-red-800"
+                                  ? "bg-green-50 text-green-500"
+                                  : "bg-red-50 text-red-500"
                               }`}
                             >
                               {user.status}
@@ -502,66 +578,70 @@ const UserManagement: React.FC = () => {
             </div>
           </div>
 
-          {/* Pagination - remains the same */}
-          <div className="bg-white px-6 py-4 flex items-center justify-between border-t border-gray-200">
-            <div className="flex-1 flex justify-between items-center">
-              <button
-                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                disabled={currentPage === 1}
-                className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronLeft className="w-4 h-4 mr-1" />
-                Previous
-              </button>
+          {/* Pagination */}
+          {hasViewUsers && (
+            <div className="bg-white px-6 py-4 flex items-center justify-between border-t border-gray-200">
+              <div className="flex-1 flex justify-between items-center">
+                <button
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.max(prev - 1, 1))
+                  }
+                  disabled={currentPage === 1}
+                  className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4 mr-1" />
+                  Previous
+                </button>
 
-              <div className="hidden md:flex items-center">
-                <div className="flex gap-1">
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    let pageNum;
-                    if (totalPages <= 5) {
-                      pageNum = i + 1;
-                    } else if (currentPage <= 3) {
-                      pageNum = i + 1;
-                    } else if (currentPage >= totalPages - 2) {
-                      pageNum = totalPages - 4 + i;
-                    } else {
-                      pageNum = currentPage - 2 + i;
-                    }
+                <div className="hidden md:flex items-center">
+                  <div className="flex gap-1">
+                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                      let pageNum;
+                      if (totalPages <= 5) {
+                        pageNum = i + 1;
+                      } else if (currentPage <= 3) {
+                        pageNum = i + 1;
+                      } else if (currentPage >= totalPages - 2) {
+                        pageNum = totalPages - 4 + i;
+                      } else {
+                        pageNum = currentPage - 2 + i;
+                      }
 
-                    return (
-                      <button
-                        key={pageNum}
-                        onClick={() => setCurrentPage(pageNum)}
-                        className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                          currentPage === pageNum
-                            ? "bg-blue-600 text-white"
-                            : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
+                      return (
+                        <button
+                          key={pageNum}
+                          onClick={() => setCurrentPage(pageNum)}
+                          className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                            currentPage === pageNum
+                              ? "bg-blue-600 text-white"
+                              : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {totalPages > 5 && currentPage < totalPages - 2 && (
+                    <span className="px-3 py-2 text-sm text-gray-500">
+                      ... {totalPages}
+                    </span>
+                  )}
                 </div>
-                {totalPages > 5 && currentPage < totalPages - 2 && (
-                  <span className="px-3 py-2 text-sm text-gray-500">
-                    ... {totalPages}
-                  </span>
-                )}
-              </div>
 
-              <button
-                onClick={() =>
-                  setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                }
-                disabled={currentPage === totalPages}
-                className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                Next
-                <ChevronRight className="w-4 h-4 ml-1" />
-              </button>
+                <button
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                  }
+                  disabled={currentPage === totalPages}
+                  className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next
+                  <ChevronRight className="w-4 h-4 ml-1" />
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 

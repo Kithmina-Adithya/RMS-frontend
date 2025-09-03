@@ -8,7 +8,7 @@ type User = {
   role: string;
   jobRole: string;
   department: string;
-  status: "Active" | "Deactivate"; // frontend-friendly
+  status: "Active" | "Deactive"; 
   avatar: string;
 };
 
@@ -18,7 +18,7 @@ interface ActivateDeactivateUserProps {
   onClose: () => void;
   onUserStatusUpdate: (
     userId: number,
-    newStatus: "Active" | "Deactivate"
+    newStatus: "Active" | "Deactive"
   ) => void;
 }
 
@@ -51,7 +51,7 @@ const ActivateDeactivateUser: React.FC<ActivateDeactivateUserProps> = ({
     const loggedUser = JSON.parse(loggedUserString);
     const performedByUserId = loggedUser.id; 
 
-    const newStatus = isDeactivating ? "Deactivate" : "Active";
+    const newStatus = isDeactivating ? "Deactive" : "Active";
     const is_active = newStatus === "Active";
 
     const response = await axios.put(
