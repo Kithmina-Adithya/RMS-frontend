@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronDown, Eye, EyeOff,Check} from 'lucide-react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 
 // Types for API responses
 interface Role {
@@ -40,6 +41,7 @@ const AddUsersContent: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [showNotification, setShowNotification] = useState(false);
+  const navigate = useNavigate();
   
   // States for dropdown data
   const [roles, setRoles] = useState<Role[]>([]);
@@ -192,8 +194,11 @@ const AddUsersContent: React.FC = () => {
         console.log("User created:", response.data);
   
         setShowNotification(true);
-        setTimeout(() => setShowNotification(false), 3000);
-  
+        setTimeout(() => {
+          setShowNotification(false);
+          navigate('/users'); 
+        }, 1500);
+
         // Reset form
         setFormData({
           role: "",
