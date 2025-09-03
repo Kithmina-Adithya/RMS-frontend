@@ -127,11 +127,6 @@ const EditUsersContent: React.FC = () => {
         const payload = {
           id: originalData.id,
           name: formData.name,
-          email: originalData.email,
-          password: originalData.password,  // now available
-          phone: originalData.phone,
-          profile_picture_url: originalData.profile_picture_url,
-          is_active: originalData.is_active,
           role_id: formData.role,
           job_profile_id: formData.jobRole,
           performedByUserId,

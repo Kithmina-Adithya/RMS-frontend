@@ -229,6 +229,7 @@ const AddUsersContent: React.FC = () => {
       password: ''
     });
     setErrors({});
+    navigate('/users');
   };
 
   return (
