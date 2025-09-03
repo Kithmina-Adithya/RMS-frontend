@@ -436,8 +436,8 @@ const UserManagement: React.FC = () => {
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
           {/* Single scrollable container for both header and body */}
           <div className="overflow-x-auto">
-            <div className="min-w-[950px]">
-              {" "}
+            <div className="min-w-[1100px]">
+              
               {/* Ensure minimum width for all columns */}
               {/* Sticky Header */}
               <div className="bg-gray-50 border-b border-gray-200 sticky top-0 z-10">
@@ -464,11 +464,7 @@ const UserManagement: React.FC = () => {
                       </th>
                     </tr>
                   </thead>
-                </table>
-              </div>
-              {/* Scrollable Body */}
-              <div className="overflow-y-auto max-h-[500px]">
-                <table className="w-full">
+
                   <tbody className="bg-white divide-y divide-gray-200">
                     {currentUsers.length > 0 ? (
                       currentUsers.map((user) => (
