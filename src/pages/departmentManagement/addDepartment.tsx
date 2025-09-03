@@ -17,7 +17,7 @@ type Department = {
   headId?: number | null;
   noOfJobProfiles: string;
   noOfUsers: number;
-  status: "Active" | "Deactivate";
+  status: "Active" | "Deactive";
 };
 
 const AddDepartment: React.FC<AddDepartmentProps> = ({
@@ -32,7 +32,6 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
     headId: null as number | null 
   });
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -124,16 +123,8 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
     }
   };
 
-  const handleCancelClick = () => {
-    setShowCancelConfirm(true);
-  };
 
-  const confirmCancel = () => {
-    setFormData({ name: "", headId: null });
-    setErrors({});
-    setShowCancelConfirm(false);
-    onClose();
-  };
+  
 
   useEffect(() => {
     if (isOpen) {
@@ -300,7 +291,7 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
             {/* Action Buttons */}
             <div className="flex justify-end space-x-4 mt-6">
               <button
-                onClick={handleCancelClick}
+                onClick={onClose}
                 className="px-5 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-gray-200"
               >
                 Cancel
@@ -317,50 +308,16 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
         </div>
       )}
 
-      {/* Cancel Confirmation Modal */}
-      {showCancelConfirm && (
-        <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/20 z-50">
-        <div className="bg-white p-6 rounded-xl shadow-lg w-96">
-          <div className="flex flex-col items-center">
-            <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mb-4">
-              <span className="text-yellow-500 text-2xl font-semibold">!</span>
-            </div>
-            <h3 className="text-lg font-semibold mb-2 text-gray-900">
-              Are you sure?
-            </h3>
-            
-            <p className="text-gray-600 text-center text-sm mb-6">
-              Are you sure you want to cancel? All unsaved data will be lost.
-            </p>
-            <div className="flex gap-3 w-full">
-              <button
-                onClick={() => setShowCancelConfirm(false)}
-                className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
-              >
-                No
-              </button>
-              <button
-                onClick={confirmCancel}
-                className="flex-1 px-4 py-2 rounded-lg text-white font-medium transition-colors bg-red-600 hover:bg-red-700 focus:ring-2 focus:ring-red-500"
-              >
-                Yes
-              </button>
-            </div>
-          </div>
-        </div> 
-        </div>
-      )}
-
       {/* Success Toast stays outside modal lifecycle */}
-      
-
       {successMsg && (
-        <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-50">
-          <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-4 flex items-center gap-3 min-w-[300px]">
-            <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
-              <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
+        <div className="fixed top-0 left-0 right-0 z-50 flex ">
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 rounded-r-lg shadow-lg flex items-center space-x-3 ">
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-green-100 border border-gray-900 rounded-full flex items-center justify-center">
+                <svg className="w-4 h-4 text-gray-900 font-medium" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                </svg>
+              </div>
             </div>
             <span className="text-gray-900 font-medium">{successMsg}</span>
           </div>
