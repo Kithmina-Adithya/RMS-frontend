@@ -77,7 +77,7 @@ const DepartmentManagement: React.FC = () => {
 
   // API call to fetch departments
   const fetchDepartments = async () => {
-    try {  
+    try {
       const token = getAuthToken();
 
       if (!token) {
@@ -123,9 +123,8 @@ const DepartmentManagement: React.FC = () => {
         throw new Error(result.message || "Failed to fetch departments");
       }
     } catch (err) {
-      
       console.error("Error fetching departments:", err);
-    } 
+    }
   };
 
   // API call to update department status
@@ -257,7 +256,6 @@ const DepartmentManagement: React.FC = () => {
     setStatusFilter("");
     setCurrentPage(1);
   };
-
 
   // Handle save department (both add and edit)
   const handleSaveDepartment = async (department: {
@@ -393,10 +391,10 @@ const DepartmentManagement: React.FC = () => {
     const isDeactivated = department.status === "Deactive";
 
     return (
-      <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-lg shadow-lg p-2 min-w-[200px]">
+      <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-300 rounded-lg shadow-lg p-2 min-w-[180px] flex flex-col gap-1">
         {hasEditDepartments && (
           <button
-            className={`flex items-center gap-3 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded w-full text-left ${
+            className={`flex items-center gap-3 px-3 py-2 text-sm rounded w-full border border-gray-200 rounded-lg px-3 py-1 hover:bg-gray-100 ${
               isDeactivated
                 ? "text-gray-400 cursor-not-allowed bg-gray-50"
                 : "text-gray-700 hover:bg-gray-50"
@@ -602,10 +600,10 @@ const DepartmentManagement: React.FC = () => {
                       </td>
                       <td className="px-6 py-4 text-center">
                         <span
-                          className={`px-3 py-1 text-xs font-semibold rounded-full ${
+                          className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
                             dept.status === "Active"
-                              ? "bg-green-100 text-green-800"
-                              : "bg-red-100 text-red-800"
+                              ? "bg-green-50 text-green-500"
+                              : "bg-red-50 text-red-500"
                           }`}
                         >
                           {dept.status}
@@ -659,41 +657,41 @@ const DepartmentManagement: React.FC = () => {
 
         {/* Pagination */}
         {hasViewDepartments && (
-        <div className="bg-white px-6 py-4 flex items-center justify-between border-t border-gray-200">
-          <button
-            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-            disabled={currentPage === 1}
-            className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <ChevronLeft className="w-4 h-4 mr-1" />
-            Previous
-          </button>
-          <div className="hidden md:flex items-center">
-            {Array.from({ length: totalPages }, (_, i) => (
-              <button
-                key={i + 1}
-                onClick={() => setCurrentPage(i + 1)}
-                className={`px-3 py-2 text-sm font-medium rounded-lg ${
-                  currentPage === i + 1
-                    ? "bg-blue-600 text-white"
-                    : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                }`}
-              >
-                {i + 1}
-              </button>
-            ))}
+          <div className="bg-white px-6 py-4 flex items-center justify-between border-t border-gray-200">
+            <button
+              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+              disabled={currentPage === 1}
+              className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-4 h-4 mr-1" />
+              Previous
+            </button>
+            <div className="hidden md:flex items-center">
+              {Array.from({ length: totalPages }, (_, i) => (
+                <button
+                  key={i + 1}
+                  onClick={() => setCurrentPage(i + 1)}
+                  className={`px-3 py-2 text-sm font-medium rounded-lg ${
+                    currentPage === i + 1
+                      ? "bg-blue-600 text-white"
+                      : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                  }`}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() =>
+                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+              }
+              disabled={currentPage === totalPages}
+              className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Next
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </button>
           </div>
-          <button
-            onClick={() =>
-              setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-            }
-            disabled={currentPage === totalPages}
-            className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Next
-            <ChevronRight className="w-4 h-4 ml-1" />
-          </button>
-        </div>
         )}
       </div>
 
