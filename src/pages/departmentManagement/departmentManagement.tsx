@@ -566,22 +566,22 @@ const DepartmentManagement: React.FC = () => {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-4 text-left font-medium text-gray-500 ">
+                  <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 ">
                     Department Name
                   </th>
-                  <th className="px-6 py-4 text-left font-medium text-gray-500 ">
+                  <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 ">
                     Department Head Name
                   </th>
-                  <th className="px-6 py-4 text-left font-medium text-gray-500 ">
+                  <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 ">
                     No of Job Profiles
                   </th>
-                  <th className="px-6 py-4 text-left font-medium text-gray-500 ">
+                  <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 ">
                     No of Users
                   </th>
-                  <th className="px-6 py-4 text-left font-medium text-gray-500 ">
+                  <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 ">
                     Department Status
                   </th>
-                  <th className="px-6 py-4 text-left font-medium text-gray-500 ">
+                  <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 ">
                     Actions
                   </th>
                 </tr>
