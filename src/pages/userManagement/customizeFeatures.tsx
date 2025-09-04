@@ -258,10 +258,42 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
     <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/20 z-50">
       <div className="bg-white rounded-lg p-6 w-[500px] mx-4 mb-10 gap-y-8 flex flex-col relative">
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-red-700 text-sm">{error}</p>
+          <div
+            className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
+            style={{ animation: "slideInOut 3s forwards" }}
+          >
+            <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
+              <div className="flex-shrink-0">
+                <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                  <svg
+                    className="w-4 h-4 text-white"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11h2v4h-2V7zm0 6h2v2h-2v-2z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <div className="flex-1">
+                <p className="text-red-700 text-sm">{error}</p>
+              </div>
+            </div>
           </div>
         )}
+
+        {/* Animation CSS */}
+        <style>{`
+      @keyframes slideInOut {
+        0% { transform: translateY(-100%); opacity: 0; }
+        10% { transform: translateY(0); opacity: 1; }
+        90% { transform: translateY(0); opacity: 1; }
+        100% { transform: translateY(-100%); opacity: 0; }
+      }
+    `}</style>
 
         {/* Search with Autocomplete */}
         <div className="mb-6 relative" ref={searchRef}>
@@ -330,37 +362,37 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
         {/* Selected Features */}
         <div className="mb-20 max-h-80 overflow-y-auto ">
           <div className="grid grid-cols-2 gap-x-10 gap-y-10">
-            {checkedFeatures.length > 0 ? (
-              checkedFeatures.map((feature, index) => (
-                <div
-                  key={feature.id || index}
-                  className="flex items-center justify-between py-2 px-3 group border-b border-gray-200"
-                >
-                  <span className="text-sm text-gray-700 font-medium">
-                    {feature.feature_name}
-                  </span>
-                  <button
-                    onClick={() => handleFeatureToggle(feature.id)}
-                    className="w-5 h-5 rounded bg-blue-500 flex items-center justify-center hover:bg-blue-600 transition-colors"
+            {checkedFeatures.length > 0
+              ? checkedFeatures.map((feature, index) => (
+                  <div
+                    key={feature.id || index}
+                    className="flex items-center justify-between py-2 px-3 group border-b border-gray-200"
                   >
-                    <svg
-                      className="w-3 h-3 text-white"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
+                    <span className="text-sm text-gray-700 font-medium">
+                      {feature.feature_name}
+                    </span>
+                    <button
+                      onClick={() => handleFeatureToggle(feature.id)}
+                      className="w-5 h-5 rounded bg-blue-500 flex items-center justify-center hover:bg-blue-600 transition-colors"
                     >
-                      <path
-                        fillRule="evenodd"
-                        d="M16.707 5.293a1 1 0 010 1.414l-8 
+                      <svg
+                        className="w-3 h-3 text-white"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M16.707 5.293a1 1 0 010 1.414l-8 
                            8a1 1 0 01-1.414 0l-4-4a1 
                            1 0 011.414-1.414L8 12.586l7.293-7.293a1 
                            1 0 011.414 0z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  </button>
-                </div>
-              ))
-            ) : null}
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                ))
+              : null}
           </div>
         </div>
 

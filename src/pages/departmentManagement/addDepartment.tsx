@@ -247,7 +247,7 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
                   {/* User Dropdown */}
                   {showUserDropdown && (
                     <div className="relative user-dropdown-container">
-                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg z-50 max-h-48 overflow-y-auto">
                         {loadingUsers ? (
                           <div className="p-3 text-center text-gray-500">
                             <Loader className="w-4 h-4 animate-spin inline mr-2" />
@@ -267,7 +267,7 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
                                   setShowUserDropdown(false);
                                   handleInputChange("headId", user.id);
                                 }}
-                                className="p-3 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
+                                className="p-3 hover:bg-gray-100 cursor-pointer"
                               >
                                 {user.name}
                               </div>
