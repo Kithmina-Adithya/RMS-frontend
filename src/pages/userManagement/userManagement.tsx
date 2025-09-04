@@ -60,6 +60,7 @@ const UserManagement: React.FC = () => {
   // Get logged-in user and feature permissions
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
   // Define feature permissions
   const hasViewUsers = allowedFeatureIds.includes("UM001"); // Can view users table
@@ -180,7 +181,7 @@ const UserManagement: React.FC = () => {
 
   // Handle customize features save
   const handleCustomizeFeaturesSave = () => {
-    setSuccessMessage("Features customized successfully!");
+    setSuccessMessage("Custom permission updated successfully !");
     setShowCustomizeModal(false);
 
     // Remove message after 3 seconds
@@ -240,6 +241,7 @@ const UserManagement: React.FC = () => {
           <button
             onClick={() => {
               if (!isDeactivated) {
+                setSelectedUser(user);
                 setShowCustomizeModal(true);
                 setActiveDropdown(null);
               }
@@ -316,12 +318,20 @@ const UserManagement: React.FC = () => {
       {/* Success Message - Updated styling to match UI design */}
 
       {successMessage && (
-        <div className="fixed top-0 left-0 right-0 z-50 flex ">
-          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 rounded-r-lg shadow-lg flex items-center space-x-3 ">
+        <div className="fixed top-0 left-0 right-0 z-50">
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full">
             <div className="flex-shrink-0">
-              <div className="w-6 h-6 bg-green-100 border border-gray-900 rounded-full flex items-center justify-center">
-                <svg className="w-4 h-4 text-gray-900 font-medium" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                <svg
+                  className="w-4 h-4 text-gray-900 font-medium"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                    clipRule="evenodd"
+                  />
                 </svg>
               </div>
             </div>
@@ -437,12 +447,11 @@ const UserManagement: React.FC = () => {
           {/* Single scrollable container for both header and body */}
           <div className="overflow-x-auto">
             <div className="min-w-[1100px]">
-              
               {/* Ensure minimum width for all columns */}
-              {/* Sticky Header */}
+
               <div className="bg-gray-50 border-b border-gray-200 sticky top-0 z-10">
-                <table className="w-full">
-                  <thead>
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
                     <tr>
                       <th className="px-6 py-4 text-left text-sm font-medium text-gray-500 tracking-wider w-[300px]">
                         User Information
@@ -642,12 +651,13 @@ const UserManagement: React.FC = () => {
       </div>
 
       {/* Customize Modal */}
-      {showCustomizeModal && (
+      {showCustomizeModal && selectedUser ? (
         <CustomizeFeatures
+          userId={selectedUser.id} // ✅ safe, TS knows it's not null
           onClose={() => setShowCustomizeModal(false)}
           onSave={handleCustomizeFeaturesSave}
         />
-      )}
+      ) : null}
 
       {/* Activate/Deactivate Modal */}
       {showActivateDeactivateModal && selectedUserId && (
