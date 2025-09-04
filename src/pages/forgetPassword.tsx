@@ -24,9 +24,14 @@ const SignIn: React.FC = () => {
             You have to contact system admin to reset your password.
           </p>
           
-          {/* Admin Email */}
-          <p className="text-gray-600 text-sm mb-8">
-            [admin@orel.com]
+            {/* Admin Email (clickable) */}
+            <p className="text-gray-600 text-sm mb-8">
+            <a
+              href="mailto:admin@orel.com"
+              className="text-blue-600 hover:underline"
+            >
+              admin@orel.com
+            </a>
           </p>
           
           {/* Back to Sign In Button */}

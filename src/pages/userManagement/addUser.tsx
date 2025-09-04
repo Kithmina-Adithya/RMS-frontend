@@ -42,6 +42,8 @@ const AddUsersContent: React.FC = () => {
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [showNotification, setShowNotification] = useState(false);
   const navigate = useNavigate();
+  const [errorNotification, setErrorNotification] = useState<string | null>(null);
+
   
   // States for dropdown data
   const [roles, setRoles] = useState<Role[]>([]);
@@ -210,7 +212,11 @@ const AddUsersContent: React.FC = () => {
         });
       } catch (error: any) {
         console.error("Error creating user:", error);
-        alert(error.response?.data?.message || "Failed to create user. Please try again.");
+  const message =
+    error.response?.data?.message || "Failed to create user. Please try again.";
+
+  setErrorNotification(message); // show in red notification
+  setTimeout(() => setErrorNotification(null), 3000);
       }
     }
   };
@@ -234,24 +240,78 @@ const AddUsersContent: React.FC = () => {
 
   return (
     <div className="flex-1 p-6 bg-gray-50 min-h-screen">
-      <div className={`fixed top-4 right-4 z-50 transform transition-all duration-500 ease-in-out ${
-      showNotification 
-        ? 'translate-x-0 opacity-100' 
-        : 'translate-x-full opacity-0 pointer-events-none'
-    }`}>
-      <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-4 flex items-center space-x-3 min-w-80">
-        <div className="flex-shrink-0">
-          <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-            <Check className="w-5 h-5 text-green-600" />
-          </div>
-        </div>
-        <div className="flex-1">
-          <p className="text-sm font-medium text-gray-900">
-            New user added successfully !
-          </p>
+      {/* Success Notification */}
+{showNotification && (
+  <div
+    className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
+    style={{ animation: "slideInOut 3s forwards" }}
+  >
+    <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
+      <div className="flex-shrink-0">
+        <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+          <svg
+            className="w-4 h-4 text-white"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+          >
+            <path
+              fillRule="evenodd"
+              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+              clipRule="evenodd"
+            />
+          </svg>
         </div>
       </div>
+      <div className="flex-1">
+        <p className="text-green-800 font-medium text-sm">
+          Add new user successfully!
+        </p>
+      </div>
     </div>
+  </div>
+)}
+
+{/* Animation CSS */}
+<style>{`
+  @keyframes slideInOut {
+    0% { transform: translateY(-100%); opacity: 0; }
+    10% { transform: translateY(0); opacity: 1; }
+    90% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(-100%); opacity: 0; }
+  }
+`}</style>
+
+{errorNotification && (
+  <div
+    className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
+    style={{ animation: "slideInOut 3s forwards" }}
+  >
+    <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
+      <div className="flex-shrink-0">
+        <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+          <svg
+            className="w-4 h-4 text-white"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+          >
+            <path
+              fillRule="evenodd"
+              d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11h2v4h-2V7zm0 6h2v2h-2v-2z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </div>
+      </div>
+      <div className="flex-1">
+        <p className="text-red-800 font-medium text-sm">
+          {errorNotification}
+        </p>
+      </div>
+    </div>
+  </div>
+)}
+
+
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Add Users</h1>
