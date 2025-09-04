@@ -319,7 +319,9 @@ const UserManagement: React.FC = () => {
 
       {successMessage && (
         <div className="fixed top-0 left-0 right-0 z-50">
-          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full">
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
+          style={{ animation: "slideInOut 3s forwards" }}
+          >
             <div className="flex-shrink-0">
               <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
                 <svg
@@ -339,6 +341,16 @@ const UserManagement: React.FC = () => {
           </div>
         </div>
       )}
+
+       {/* Animation CSS */}
+    <style>{`
+      @keyframes slideInOut {
+        0% { transform: translateY(-100%); opacity: 0; }
+        10% { transform: translateY(0); opacity: 1; }
+        90% { transform: translateY(0); opacity: 1; }
+        100% { transform: translateY(-100%); opacity: 0; }
+      }
+    `}</style>
 
       <div className="max-w-7xl mx-auto">
         {/* Header */}
