@@ -60,6 +60,7 @@ const UserManagement: React.FC = () => {
   // Get logged-in user and feature permissions
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
   // Define feature permissions
   const hasViewUsers = allowedFeatureIds.includes("UM001"); // Can view users table
@@ -180,7 +181,7 @@ const UserManagement: React.FC = () => {
 
   // Handle customize features save
   const handleCustomizeFeaturesSave = () => {
-    setSuccessMessage("Features customized successfully!");
+    setSuccessMessage("Custom permission updated successfully !");
     setShowCustomizeModal(false);
 
     // Remove message after 3 seconds
@@ -240,6 +241,7 @@ const UserManagement: React.FC = () => {
           <button
             onClick={() => {
               if (!isDeactivated) {
+                setSelectedUser(user);
                 setShowCustomizeModal(true);
                 setActiveDropdown(null);
               }
@@ -446,7 +448,7 @@ const UserManagement: React.FC = () => {
           <div className="overflow-x-auto">
             <div className="min-w-[1100px]">
               {/* Ensure minimum width for all columns */}
-             
+
               <div className="bg-gray-50 border-b border-gray-200 sticky top-0 z-10">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
@@ -649,12 +651,13 @@ const UserManagement: React.FC = () => {
       </div>
 
       {/* Customize Modal */}
-      {showCustomizeModal && (
+      {showCustomizeModal && selectedUser ? (
         <CustomizeFeatures
+          userId={selectedUser.id} // ✅ safe, TS knows it's not null
           onClose={() => setShowCustomizeModal(false)}
           onSave={handleCustomizeFeaturesSave}
         />
-      )}
+      ) : null}
 
       {/* Activate/Deactivate Modal */}
       {showActivateDeactivateModal && selectedUserId && (
