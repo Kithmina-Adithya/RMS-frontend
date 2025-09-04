@@ -458,12 +458,12 @@ const DepartmentManagement: React.FC = () => {
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Success Message */}
       {successMessage && (
-        <div className="fixed top-0 left-0 right-0 z-50 flex ">
-          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 rounded-r-lg shadow-lg flex items-center space-x-3 ">
+        <div className="fixed top-0 left-0 right-0 z-50">
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full">
             <div className="flex-shrink-0">
-              <div className="w-6 h-6 bg-green-100 border border-gray-900 rounded-full flex items-center justify-center">
+              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
                 <svg
-                  className="w-4 h-4 text-gray-900 font-medium"
+                  className="w-4 h-4 text-white"
                   fill="currentColor"
                   viewBox="0 0 20 20"
                 >

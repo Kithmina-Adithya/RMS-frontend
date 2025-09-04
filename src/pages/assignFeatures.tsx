@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import { Search, ChevronDown } from 'lucide-react';
-import notFound from '../assets/images/assignFeatures/NotFound.png';
+import React, { useState, useEffect } from "react";
+import axios from "axios";
+import { Search, ChevronDown } from "lucide-react";
+import notFound from "../assets/images/assignFeatures/NotFound.png";
 
 // Define role keys
-type RoleKey = 'departmentHead' | 'hrHead' | 'admin' | 'departmentUser';
+type RoleKey = "departmentHead" | "hrHead" | "admin" | "departmentUser";
 
 // Define feature type (from backend)
 type Feature = {
@@ -29,12 +29,14 @@ const roleIdMap: Record<RoleKey, number> = {
 };
 
 const AssignFeaturesContent: React.FC = () => {
-  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [searchTerm, setSearchTerm] = useState<string>("");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [features, setFeatures] = useState<Feature[]>([]);
   const [filteredFeatures, setFilteredFeatures] = useState<Feature[]>([]);
   const [permissions, setPermissions] = useState<Permissions>({});
-  const [originalPermissions, setOriginalPermissions] = useState<Permissions>({});
+  const [originalPermissions, setOriginalPermissions] = useState<Permissions>(
+    {}
+  );
   const [hasChanges, setHasChanges] = useState<boolean>(false);
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
   const [showNotification, setShowNotification] = useState<boolean>(false);
@@ -48,16 +50,19 @@ const AssignFeaturesContent: React.FC = () => {
         const token = localStorage.getItem("authToken");
 
         // 1. Get all features
-        const featuresRes = await axios.get("http://localhost:4000/api/v1/features", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const featuresRes = await axios.get(
+          "http://localhost:4000/api/v1/features",
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
         const featureData: Feature[] = featuresRes.data.data;
         setFeatures(featureData);
         setFilteredFeatures(featureData);
 
         // 2. Initialize permissions object
         const initialPermissions: Permissions = {};
-        featureData.forEach(f => {
+        featureData.forEach((f) => {
           initialPermissions[f.feature_id] = {
             departmentHead: false,
             hrHead: false,
@@ -74,7 +79,7 @@ const AssignFeaturesContent: React.FC = () => {
           );
           const assigned: Feature[] = roleRes.data.data;
 
-          assigned.forEach(f => {
+          assigned.forEach((f) => {
             if (initialPermissions[f.feature_id]) {
               initialPermissions[f.feature_id][roleKey as RoleKey] = true;
             }
@@ -93,7 +98,7 @@ const AssignFeaturesContent: React.FC = () => {
 
   // Filter features when searching
   useEffect(() => {
-    const filtered = features.filter(f =>
+    const filtered = features.filter((f) =>
       f.feature_name.toLowerCase().includes(searchTerm.toLowerCase())
     );
     setFilteredFeatures(filtered);
@@ -108,13 +113,14 @@ const AssignFeaturesContent: React.FC = () => {
 
   // Check if permissions have changed
   const checkForChanges = (newPermissions: Permissions) => {
-    const changed = JSON.stringify(newPermissions) !== JSON.stringify(originalPermissions);
+    const changed =
+      JSON.stringify(newPermissions) !== JSON.stringify(originalPermissions);
     setHasChanges(changed);
   };
 
   // Handle permission toggle
   const handlePermissionChange = (featureId: string, role: RoleKey) => {
-    setPermissions(prev => {
+    setPermissions((prev) => {
       const newPermissions: Permissions = {
         ...prev,
         [featureId]: {
@@ -139,41 +145,48 @@ const AssignFeaturesContent: React.FC = () => {
       const token = localStorage.getItem("authToken");
 
       // One request per role
-      const requests = Object.entries(roleIdMap).map(([roleKey, roleId]) => {
-        const featureIds = Object.keys(permissions)
-        .filter(fid => permissions[fid]?.[roleKey as RoleKey])
-        .map(fid => fid);
+      const requests = Object.entries(roleIdMap)
+        .map(([roleKey, roleId]) => {
+          const featureIds = Object.keys(permissions)
+            .filter((fid) => permissions[fid]?.[roleKey as RoleKey])
+            .map((fid) => fid);
 
-        if (featureIds.length === 0) {
-          return null;
-        }
+          if (featureIds.length === 0) {
+            return null;
+          }
 
-          console.log('Saving for role:', roleKey, 'with features:', featureIds);
+          console.log(
+            "Saving for role:",
+            roleKey,
+            "with features:",
+            featureIds
+          );
 
-        return axios.post(
-          "http://localhost:4000/api/v1/features/assign/role",
-          { roleId, featureIds },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-      }).filter(Boolean);;
+          return axios.post(
+            "http://localhost:4000/api/v1/features/assign/role",
+            { roleId, featureIds },
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+        })
+        .filter(Boolean);
 
       await Promise.all(requests);
 
       setOriginalPermissions(JSON.parse(JSON.stringify(permissions)));
       setHasChanges(false);
       setShowConfirmModal(false);
-      
+
       // Show success notification
       setShowNotification(true);
-      
-      // Hide notification after 5 seconds
+
+      // Hide notification after 3 seconds
       setTimeout(() => {
         setShowNotification(false);
-      }, 5000);
+      }, 3000);
     } catch (error) {
       console.error("Error saving changes:", error);
       setShowConfirmModal(false);
-      
+
       // Show error notification (you can add this if needed)
       alert("Error saving changes. Please try again.");
     }
@@ -190,17 +203,6 @@ const AssignFeaturesContent: React.FC = () => {
     setHasChanges(false);
   };
 
-  // Map role key → display name
-  const getRoleDisplayName = (roleKey: RoleKey): string => {
-    const roleMap: Record<RoleKey, string> = {
-      departmentHead: 'Department Head',
-      hrHead: 'HR Head',
-      admin: 'Admin',
-      departmentUser: 'Department User',
-    };
-    return roleMap[roleKey];
-  };
-
   // Generate page numbers for pagination
   const getPageNumbers = (): (number | string)[] => {
     const pages: (number | string)[] = [];
@@ -213,17 +215,17 @@ const AssignFeaturesContent: React.FC = () => {
     } else {
       if (currentPage <= 3) {
         for (let i = 1; i <= 4; i++) pages.push(i);
-        pages.push('...');
+        pages.push("...");
         pages.push(totalPages);
       } else if (currentPage >= totalPages - 2) {
         pages.push(1);
-        pages.push('...');
+        pages.push("...");
         for (let i = totalPages - 3; i <= totalPages; i++) pages.push(i);
       } else {
         pages.push(1);
-        pages.push('...');
+        pages.push("...");
         for (let i = currentPage - 1; i <= currentPage + 1; i++) pages.push(i);
-        pages.push('...');
+        pages.push("...");
         pages.push(totalPages);
       }
     }
@@ -232,49 +234,50 @@ const AssignFeaturesContent: React.FC = () => {
   };
 
   const roles: { key: RoleKey; label: string }[] = [
-    { key: 'departmentHead', label: 'Department Head' },
-    { key: 'hrHead', label: 'HR Head' },
-    { key: 'admin', label: 'Admin' },
-    { key: 'departmentUser', label: 'Department User' },
+    { key: "departmentHead", label: "Department Head" },
+    { key: "hrHead", label: "HR Head" },
+    { key: "admin", label: "Admin" },
+    { key: "departmentUser", label: "Department User" },
   ];
 
   return (
     <div className="flex-1 p-6 bg-gray-50 min-h-screen">
-      
       {/* Success Notification */}
       {showNotification && (
-  <div className="fixed top-0 left-0 right-0 z-50">
-    <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full">
-      <div className="flex-shrink-0">
-        <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-          <svg
-            className="w-4 h-4 text-white"
-            fill="currentColor"
-            viewBox="0 0 20 20"
-          >
-            <path
-              fillRule="evenodd"
-              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-              clipRule="evenodd"
-            />
-          </svg>
+        <div className="fixed top-0 left-0 right-0 z-50">
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full">
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                <svg
+                  className="w-4 h-4 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+            <div className="flex-1">
+              <p className="text-green-800 font-medium text-sm">
+                Permissions updated successfully!
+              </p>
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="flex-1">
-        <p className="text-green-800 font-medium text-sm">
-          Permissions updated successfully!
-        </p>
-      </div>
-    </div>
-  </div>
-)}
+      )}
 
-      
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Assign Features</h1>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          Assign Features
+        </h1>
         <p className="text-gray-600">
-          Manage feature access for each role dynamically fetched from the database.
+          Manage feature access for each role dynamically fetched from the
+          database.
         </p>
       </div>
 
@@ -320,8 +323,11 @@ const AssignFeaturesContent: React.FC = () => {
                 <th className="px-6 py-4 text-left text-sm font-medium text-gray-700">
                   Feature List
                 </th>
-                {roles.map(role => (
-                  <th key={role.key} className="px-6 py-4 w-1/6 text-center text-sm font-medium text-gray-700">
+                {roles.map((role) => (
+                  <th
+                    key={role.key}
+                    className="px-6 py-4 w-1/6 text-center text-sm font-medium text-gray-700"
+                  >
                     {role.label}
                   </th>
                 ))}
@@ -329,7 +335,7 @@ const AssignFeaturesContent: React.FC = () => {
             </thead>
           </table>
         </div>
-        
+
         {/* Scrollable Table Body */}
         <div className="overflow-auto max-h-96">
           <table className="w-full">
@@ -340,13 +346,24 @@ const AssignFeaturesContent: React.FC = () => {
                     <td className="px-6 py-4 text-sm text-gray-900 w-1/3">
                       {feature.feature_name}
                     </td>
-                    {roles.map(role => (
-                      <td key={role.key} className="px-6 py-4 text-center w-1/6">
+                    {roles.map((role) => (
+                      <td
+                        key={role.key}
+                        className="px-6 py-4 text-center w-1/6"
+                      >
                         <label className="inline-flex items-center cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={permissions[feature.feature_id]?.[role.key] || false}
-                            onChange={() => handlePermissionChange(feature.feature_id, role.key)}
+                            checked={
+                              permissions[feature.feature_id]?.[role.key] ||
+                              false
+                            }
+                            onChange={() =>
+                              handlePermissionChange(
+                                feature.feature_id,
+                                role.key
+                              )
+                            }
                             className="w-5 h-5 accent-blue-600 border-2 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
                           />
                         </label>
@@ -356,46 +373,56 @@ const AssignFeaturesContent: React.FC = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
+                  <td
+                    colSpan={5}
+                    className="px-6 py-8 text-center text-gray-500"
+                  >
                     <div className="flex flex-col items-center justify-center">
                       <img
                         src={notFound}
                         alt="Background"
                         className="w-32 h-32 object-cover mb-4"
                       />
-                      <h1 className="text-black font-bold text-xl">No Results Found</h1>
-                      <p className="text-black">We couldn't find what you searched for. Try searching again.</p>
+                      <h1 className="text-black font-bold text-xl">
+                        No Results Found
+                      </h1>
+                      <p className="text-black">
+                        We couldn't find what you searched for. Try searching
+                        again.
+                      </p>
                     </div>
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
-          
+
           {/* Pagination */}
           <div className="px-6 py-4 border-t border-gray-200">
             <div className="flex items-center justify-between">
               <button
-                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                 disabled={currentPage === 1}
                 className="flex items-center px-3 py-2 text-sm text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="mr-2">←</span>
                 Previous
               </button>
-              
+
               <div className="flex items-center space-x-2">
                 {getPageNumbers().map((page, index) => (
                   <button
                     key={index}
-                    onClick={() => typeof page === 'number' && setCurrentPage(page)}
-                    disabled={page === '...'}
+                    onClick={() =>
+                      typeof page === "number" && setCurrentPage(page)
+                    }
+                    disabled={page === "..."}
                     className={`px-3 py-2 text-sm rounded ${
                       currentPage === page
-                        ? 'bg-blue-600 text-white'
-                        : page === '...'
-                        ? 'text-gray-400 cursor-default'
-                        : 'text-gray-600 hover:text-gray-900'
+                        ? "bg-blue-600 text-white"
+                        : page === "..."
+                        ? "text-gray-400 cursor-default"
+                        : "text-gray-600 hover:text-gray-900"
                     }`}
                   >
                     {page}
@@ -404,7 +431,9 @@ const AssignFeaturesContent: React.FC = () => {
               </div>
 
               <button
-                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                onClick={() =>
+                  setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                }
                 disabled={currentPage === totalPages}
                 className="flex items-center px-3 py-2 text-sm text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -426,17 +455,18 @@ const AssignFeaturesContent: React.FC = () => {
                 <span className="text-yellow-600 text-2xl font-bold">!</span>
               </div>
             </div>
-            
+
             {/* Modal Content */}
             <div className="text-center mb-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
                 Are you sure?
               </h3>
               <p className="text-gray-600 text-sm">
-                Are you sure you want to assign these features to these roles? Access will be granted immediately upon confirmation.
+                Are you sure you want to assign these features to these roles?
+                Access will be granted immediately upon confirmation.
               </p>
             </div>
-            
+
             {/* Modal Buttons */}
             <div className="flex gap-3">
               <button
