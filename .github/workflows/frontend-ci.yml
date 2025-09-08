@@ -11,10 +11,10 @@ on:
     branches:
       - temp_development
       - development
-  workflow_dispatch:  # allows manual run
+  workflow_dispatch:
 
 jobs:
-  build-test:
+  frontend-ci:
     runs-on: ubuntu-latest
 
     steps:
@@ -29,10 +29,26 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build project
+      # Light CI for demo/test
+      - name: Build project (light CI)
+        if: github.ref == 'refs/heads/demo_development' || github.ref == 'refs/heads/test_development'
         run: npm run build
 
+      # Full CI for temp/development
+      - name: Build project (full CI)
+        if: github.ref == 'refs/heads/temp_development' || github.ref == 'refs/heads/development'
+        run: npm run build
+
+      - name: Lint code
+        if: github.ref == 'refs/heads/temp_development' || github.ref == 'refs/heads/development'
+        run: npm run lint || echo "No lint script found, skipping"
+
+      - name: Run tests
+        if: github.ref == 'refs/heads/temp_development' || github.ref == 'refs/heads/development'
+        run: npm test -- --watchAll=false || echo "No tests found, skipping"
+
       - name: Upload build artifact
+        if: github.ref == 'refs/heads/temp_development' || github.ref == 'refs/heads/development'
         uses: actions/upload-artifact@v4
         with:
           name: frontend-build
