@@ -217,40 +217,67 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
   };
 
   // Save features
-  const handleSave = async () => {
-    if (!userId) return;
+  // Save features
+const handleSave = async () => {
+  if (!userId) return;
+  
 
-    setLoading(true);
-    setError(null);
+  setLoading(true);
+  setError(null);
 
-    try {
-      const token = localStorage.getItem("authToken");
-      if (!token) {
-        setError("No authentication token found");
-        return;
-      }
-
-      // Only send checked features
-      const selectedFeatureIds = features
-        .filter((f) => f.checked)
-        .map((f) => f.id);
-
-      // Your API should overwrite existing features with these
-      await axios.post(
-        `http://localhost:4000/api/v1/features/assign/user`,
-        { userId, featureIds: selectedFeatureIds },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      onSave(); // refresh parent component
-      onClose();
-    } catch (err: any) {
-      console.error("Error saving features:", err);
-      setError(err.response?.data?.message || "Failed to save features");
-    } finally {
-      setLoading(false);
+  try {
+    const token = localStorage.getItem("authToken");
+    
+    if (!token) {
+      setError("No authentication token found");
+      return;
     }
-  };
+
+    // Get logged-in user (performer)
+    const storedUser = localStorage.getItem("user");
+
+    if(!storedUser){
+      setError("No logged-in user found");
+      return;
+    }
+    const loggedInUser = storedUser ? JSON.parse(storedUser) : null;
+
+    if (!loggedInUser?.id) {
+      setError("Could not determine performedByUserId");
+      return;
+    }
+
+    // Only send checked features
+    const selectedFeatureIds = features
+      .filter((f) => f.checked)
+      .map((f) => f.id);
+
+      const payload = {
+        userId,
+        featureIds: selectedFeatureIds,
+        performedByUserId: loggedInUser.id, 
+      };
+
+    // Send API request
+    console.log("Assigning features payload:", payload);
+
+    await axios.post(
+      "http://localhost:4000/api/v1/features/assign/user",
+      payload,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+
+
+    onSave(); // refresh parent
+    onClose();
+  } catch (err: any) {
+    console.error("Error saving features:", err);
+    setError(err.response?.data?.message || "Failed to save features");
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   const checkedFeatures = features.filter((f) => f.checked);
 
