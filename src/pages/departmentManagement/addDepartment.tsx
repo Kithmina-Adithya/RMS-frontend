@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {Search, Loader} from "lucide-react";
+import {Search, Loader, X} from "lucide-react";
 import axios from "axios";
 
 interface AddDepartmentProps {
@@ -123,8 +123,20 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
     }
   };
 
+  // Handle "Not Assigned" selection
+  const handleNotAssignedSelection = () => {
+    setSelectedUser(null);
+    setUserSearchTerm("Not Assigned");
+    setShowUserDropdown(false);
+    setFormData((prev) => ({ ...prev, headId: null }));
+  };
 
-  
+  // Handle clearing the selection
+  const handleClearSelection = () => {
+    setSelectedUser(null);
+    setUserSearchTerm("");
+    setFormData((prev) => ({ ...prev, headId: null }));
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -138,7 +150,7 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
           id: editingDepartment.headId, 
           name: editingDepartment.headName 
         } : null);
-        setUserSearchTerm(editingDepartment.headName);
+        setUserSearchTerm(editingDepartment.headName || "Not Assigned");
       } else {
         // Reset form for new department
         setFormData({
@@ -216,38 +228,63 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
                   Department Head Name
                 </label>
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
-                  <input
-                    type="text"
-                    value={selectedUser ? selectedUser.name : userSearchTerm}
-                    onChange={(e) => {
-                      setUserSearchTerm(e.target.value);
-                      setSelectedUser(null);
-                      setShowUserDropdown(true);
-                      
-                      // Debounce the API call
-                      const timeoutId = setTimeout(() => {
-                        fetchUsers(e.target.value);
-                      }, 300);
-                      
-                      return () => clearTimeout(timeoutId);
-                    }}
-                    onFocus={() => {
-                      setShowUserDropdown(true);
-                      if (users.length === 0) {
-                        fetchUsers();
-                      }
-                    }}
-                    placeholder="Search Department Head Name"
-                    className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
-                      errors.headName ? "border-red-500" : "border-gray-300"
-                    }`}
-                  />
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <input
+                      type="text"
+                      value={userSearchTerm}
+                      onChange={(e) => {
+                        setUserSearchTerm(e.target.value);
+                        setSelectedUser(null);
+                        setShowUserDropdown(true);
+                        
+                        // Clear "Not Assigned" when user starts typing
+                        if (e.target.value !== "Not Assigned") {
+                          setFormData((prev) => ({ ...prev, headId: null }));
+                        }
+                        
+                        // Debounce the API call
+                        const timeoutId = setTimeout(() => {
+                          fetchUsers(e.target.value);
+                        }, 300);
+                        
+                        return () => clearTimeout(timeoutId);
+                      }}
+                      onFocus={() => {
+                        setShowUserDropdown(true);
+                        if (users.length === 0) {
+                          fetchUsers();
+                        }
+                      }}
+                      placeholder="Search Department Head Name"
+                      className={`w-full pl-10 pr-10 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
+                        errors.headName ? "border-red-500" : "border-gray-300"
+                      }`}
+                    />
+                    {/* Clear button */}
+                    {(userSearchTerm || selectedUser) && (
+                      <button
+                        type="button"
+                        onClick={handleClearSelection}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                   
                   {/* User Dropdown */}
                   {showUserDropdown && (
                     <div className="relative user-dropdown-container">
                       <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg z-50 max-h-48 overflow-y-auto">
+                        {/* Not Assigned Option */}
+                        <div
+                          onClick={handleNotAssignedSelection}
+                          className="p-3 hover:bg-gray-100 cursor-pointer border-b border-gray-100 text-gray-500 italic"
+                        >
+                          Not Assigned
+                        </div>
+                        
                         {loadingUsers ? (
                           <div className="p-3 text-center text-gray-500">
                             <Loader className="w-4 h-4 animate-spin inline mr-2" />
@@ -256,7 +293,8 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
                         ) : users.length > 0 ? (
                           users
                             .filter(user => 
-                              user.name.toLowerCase().includes(userSearchTerm.toLowerCase())
+                              user.name.toLowerCase().includes(userSearchTerm.toLowerCase()) &&
+                              userSearchTerm !== "Not Assigned"
                             )
                             .map((user) => (
                               <div
@@ -265,18 +303,18 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
                                   setSelectedUser(user);
                                   setUserSearchTerm(user.name);
                                   setShowUserDropdown(false);
-                                  handleInputChange("headId", user.id);
+                                  setFormData((prev) => ({ ...prev, headId: user.id }));
                                 }}
                                 className="p-3 hover:bg-gray-100 cursor-pointer"
                               >
                                 {user.name}
                               </div>
                             ))
-                        ) : (
+                        ) : userSearchTerm !== "Not Assigned" ? (
                           <div className="p-3 text-center text-gray-500">
                             No users found
                           </div>
-                        )}
+                        ) : null}
                       </div>
                     </div>
                   )}
