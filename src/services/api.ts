@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Create axios instance with base configuration
 const api = axios.create({
-  baseURL: 'http://localhost:4000/api/v1/', 
+  baseURL: 'http://localhost:4001/api/v1/', 
   timeout: 10000, 
   headers: {
     'Content-Type': 'application/json',

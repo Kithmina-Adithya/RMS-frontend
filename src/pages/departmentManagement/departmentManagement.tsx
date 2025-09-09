@@ -85,7 +85,7 @@ const DepartmentManagement: React.FC = () => {
       }
 
       const response = await axios.get(
-        "http://localhost:4000/api/v1/departments/list/all",
+        "http://localhost:4001/api/v1/departments/list/all",
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -147,7 +147,7 @@ const DepartmentManagement: React.FC = () => {
       const performedByUserId = currentUser?.user_id || currentUser?.id;
 
       const response = await axios.put(
-        `http://localhost:4000/api/v1/departments/${departmentId}`,
+        `http://localhost:4001/api/v1/departments/${departmentId}`,
         {
           department_id: departmentId,
           department_head_id: currentDept?.headId || null,
@@ -208,7 +208,7 @@ const DepartmentManagement: React.FC = () => {
       console.log("Updating Department:", { departmentId, ...department });
 
       const response = await axios.put(
-        `http://localhost:4000/api/v1/departments/${departmentId}`,
+        `http://localhost:4001/api/v1/departments/${departmentId}`,
         {
           department_id: departmentId,
           department_name: department.name,
@@ -294,7 +294,7 @@ const DepartmentManagement: React.FC = () => {
         console.log("Adding Department:", department);
 
         const response = await axios.post(
-          "http://localhost:4000/api/v1/departments",
+          "http://localhost:4001/api/v1/departments",
           {
             department_name: department.name,
             department_head_id: department.headId,

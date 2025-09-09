@@ -55,7 +55,7 @@ const ActivateDeactivateUser: React.FC<ActivateDeactivateUserProps> = ({
     const is_active = newStatus === "Active";
 
     const response = await axios.put(
-      `http://localhost:4000/api/v1/users/${user.id}`,
+      `http://localhost:4001/api/v1/users/${user.id}`,
       {
         id: user.id,
         is_active,

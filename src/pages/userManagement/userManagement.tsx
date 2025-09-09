@@ -79,7 +79,7 @@ const UserManagement: React.FC = () => {
         const token = localStorage.getItem("authToken");
         if (!token) return;
 
-        const res = await axios.get("http://localhost:4000/api/v1/roles", {
+        const res = await axios.get("http://localhost:4001/api/v1/roles", {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -103,7 +103,7 @@ const UserManagement: React.FC = () => {
         const token = localStorage.getItem("authToken");
         if (!token) return;
 
-        const res = await axios.get("http://localhost:4000/api/v1/users", {
+        const res = await axios.get("http://localhost:4001/api/v1/users", {
           headers: { Authorization: `Bearer ${token}` },
         });
 

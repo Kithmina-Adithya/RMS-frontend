@@ -51,7 +51,7 @@ const AssignFeaturesContent: React.FC = () => {
 
         // 1. Get all features
         const featuresRes = await axios.get(
-          "http://localhost:4000/api/v1/features",
+          "http://localhost:4001/api/v1/features",
           {
             headers: { Authorization: `Bearer ${token}` },
           }
@@ -74,7 +74,7 @@ const AssignFeaturesContent: React.FC = () => {
         // 3. Fetch assigned features for each role
         for (const [roleKey, roleId] of Object.entries(roleIdMap)) {
           const roleRes = await axios.get(
-            `http://localhost:4000/api/v1/features/role/${roleId}`,
+            `http://localhost:4001/api/v1/features/role/${roleId}`,
             { headers: { Authorization: `Bearer ${token}` } }
           );
           const assigned: Feature[] = roleRes.data.data;
@@ -202,7 +202,7 @@ const AssignFeaturesContent: React.FC = () => {
 
           try {
             const response = await axios.post(
-              "http://localhost:4000/api/v1/features/assign/role",
+              "http://localhost:4001/api/v1/features/assign/role",
               payload,
               { headers: { Authorization: `Bearer ${token}` } }
             );

@@ -58,7 +58,7 @@ const AddUsersContent: React.FC = () => {
 
       const token = localStorage.getItem('authToken');
 
-      const response = await axios.get('http://localhost:4000/api/v1/roles/active', {
+      const response = await axios.get('http://localhost:4001/api/v1/roles/active', {
         headers: {
           Authorization: `Bearer ${token}`
         }
@@ -85,7 +85,7 @@ const AddUsersContent: React.FC = () => {
   
       const token = localStorage.getItem('authToken');
   
-      const response = await axios.get('http://localhost:4000/api/v1/job-profiles', {
+      const response = await axios.get('http://localhost:4001/api/v1/job-profiles', {
         headers: {
           Authorization: `Bearer ${token}`
         }
@@ -183,7 +183,7 @@ const AddUsersContent: React.FC = () => {
         };
   
         const response = await axios.post(
-          "http://localhost:4000/api/v1/users",
+          "http://localhost:4001/api/v1/users",
           payload,
           {
             headers: {

@@ -63,7 +63,7 @@ const EditUsersContent: React.FC = () => {
     try {
       const token = localStorage.getItem("authToken");
       const res = await axios.get(
-        "http://localhost:4000/api/v1/roles/active",
+        "http://localhost:4001/api/v1/roles/active",
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.data.success) setRoles(res.data.data);
@@ -76,7 +76,7 @@ const EditUsersContent: React.FC = () => {
   const fetchJobRoles = async () => {
     try {
       const token = localStorage.getItem("authToken");
-      const res = await axios.get("http://localhost:4000/api/v1/job-profiles", {
+      const res = await axios.get("http://localhost:4001/api/v1/job-profiles", {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.data.success) setJobRoles(res.data.data);
@@ -143,7 +143,7 @@ const EditUsersContent: React.FC = () => {
         console.log("Payload for update:", payload);
  
         const res = await axios.put(
-          `http://localhost:4000/api/v1/users/${originalData.id}`,
+          `http://localhost:4001/api/v1/users/${originalData.id}`,
           payload,
           { headers: { Authorization: `Bearer ${token}` } }
         );

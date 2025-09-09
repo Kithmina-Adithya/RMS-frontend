@@ -48,7 +48,7 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
 
         // Fetch all available features
         const allRes = await axios.get(
-          `http://localhost:4000/api/v1/features`,
+          `http://localhost:4001/api/v1/features`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -58,7 +58,7 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
 
         // Fetch selected user's features
         const userRes = await axios.get(
-          `http://localhost:4000/api/v1/features/user/${userId}`,
+          `http://localhost:4001/api/v1/features/user/${userId}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -101,7 +101,7 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
 
       // Search backend for features matching the query
       const response = await axios.get(
-        `http://localhost:4000/api/v1/features/search?q=${encodeURIComponent(
+        `http://localhost:4001/api/v1/features/search?q=${encodeURIComponent(
           query
         )}`,
         { headers: { Authorization: `Bearer ${token}` } }
@@ -262,7 +262,7 @@ const handleSave = async () => {
     console.log("Assigning features payload:", payload);
 
     await axios.post(
-      "http://localhost:4000/api/v1/features/assign/user",
+      "http://localhost:4001/api/v1/features/assign/user",
       payload,
       { headers: { Authorization: `Bearer ${token}` } }
     );

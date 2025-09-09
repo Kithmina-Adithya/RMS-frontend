@@ -101,7 +101,7 @@ const Sidebar = () => {
 
       if (userId && token) {
         const response = await fetch(
-          `http://localhost:4000/api/v1/auth/logout/${userId}`,
+          `http://localhost:4001/api/v1/auth/logout/${userId}`,
           { method: "GET" }
         );
         if (!response.ok) throw new Error("Logout request failed");
