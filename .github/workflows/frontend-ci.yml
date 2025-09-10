@@ -24,18 +24,18 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: '20' # >=20 since vite/react-router require it
+          node-version: '18'
 
       - name: Install dependencies
         run: npm install
 
       - name: Build project (light CI)
         if: github.ref == 'refs/heads/demo_development' || github.ref == 'refs/heads/test_development'
-        run: vite build # skip strict TS check
+        run: npm run build
 
       - name: Build project (full CI)
         if: github.ref == 'refs/heads/temp_development' || github.ref == 'refs/heads/development'
-        run: vite build # skip strict TS check
+        run: npm run build
 
       - name: Lint code
         if: github.ref == 'refs/heads/temp_development' || github.ref == 'refs/heads/development'
@@ -50,7 +50,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: frontend-build
-          path: dist
+          path: build
 
       - name: Log in to Docker Hub
         uses: docker/login-action@v2
