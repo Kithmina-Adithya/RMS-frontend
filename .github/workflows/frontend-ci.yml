@@ -29,12 +29,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      # Light CI for demo/test
       - name: Build project (light CI)
         if: github.ref == 'refs/heads/demo_development' || github.ref == 'refs/heads/test_development'
         run: npm run build
 
-      # Full CI for temp/development
       - name: Build project (full CI)
         if: github.ref == 'refs/heads/temp_development' || github.ref == 'refs/heads/development'
         run: npm run build
@@ -53,3 +51,18 @@ jobs:
         with:
           name: frontend-build
           path: build
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build Docker image
+        run: |
+          docker build -t adithya743/rms-frontend:latest -t adithya743/rms-frontend:${{ github.sha }} .
+
+      - name: Push Docker image
+        run: |
+          docker push adithya743/rms-frontend:latest
+          docker push adithya743/rms-frontend:${{ github.sha }}
