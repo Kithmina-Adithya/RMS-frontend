@@ -51,7 +51,7 @@ const AssignFeaturesContent: React.FC = () => {
 
         // 1. Get all features
         const featuresRes = await axios.get(
-          "http://localhost:4000/api/v1/features",
+          "http://localhost:4001/api/v1/features",
           {
             headers: { Authorization: `Bearer ${token}` },
           }
@@ -74,7 +74,7 @@ const AssignFeaturesContent: React.FC = () => {
         // 3. Fetch assigned features for each role
         for (const [roleKey, roleId] of Object.entries(roleIdMap)) {
           const roleRes = await axios.get(
-            `http://localhost:4000/api/v1/features/role/${roleId}`,
+            `http://localhost:4001/api/v1/features/role/${roleId}`,
             { headers: { Authorization: `Bearer ${token}` } }
           );
           const assigned: Feature[] = roleRes.data.data;
@@ -144,31 +144,76 @@ const AssignFeaturesContent: React.FC = () => {
     try {
       const token = localStorage.getItem("authToken");
 
-      // One request per role
-      const requests = Object.entries(roleIdMap)
-        .map(([roleKey, roleId]) => {
+      // Get the current logged-in user ID
+      let performedByUserId = null;
+
+      try {
+        // Try different common ways to get logged user ID
+        performedByUserId =
+          localStorage.getItem("userId") ||
+          localStorage.getItem("currentUserId") ||
+          localStorage.getItem("user_id");
+
+        // If not found directly, try from user object
+        if (!performedByUserId) {
+          const userStr =
+            localStorage.getItem("user") || localStorage.getItem("currentUser");
+          if (userStr) {
+            const user = JSON.parse(userStr);
+            performedByUserId = user.id || user.user_id || user.userId;
+          }
+        }
+
+        // If still not found, try from auth token (JWT)
+        if (!performedByUserId && token) {
+          try {
+            const tokenPayload = JSON.parse(atob(token.split(".")[1]));
+            performedByUserId =
+              tokenPayload.userId ||
+              tokenPayload.user_id ||
+              tokenPayload.id ||
+              tokenPayload.sub;
+          } catch (jwtError) {
+            console.log("Could not parse JWT token:", jwtError);
+          }
+        }
+
+        console.log("Found performedByUserId:", performedByUserId);
+      } catch (error) {
+        console.error("Error getting user ID:", error);
+      }
+
+      console.log("performedByUserId:", performedByUserId);
+
+      // One request per role - including roles with no features (empty array)
+      const requests = Object.entries(roleIdMap).map(
+        async ([roleKey, roleId]) => {
           const featureIds = Object.keys(permissions)
             .filter((fid) => permissions[fid]?.[roleKey as RoleKey])
             .map((fid) => fid);
 
-          if (featureIds.length === 0) {
-            return null;
+          const payload = {
+            roleId,
+            featureIds: featureIds.length > 0 ? featureIds : [], // Send empty array instead of null
+            ...(performedByUserId && { performedByUserId }), // Only include if it exists
+          };
+
+          console.log("Sending payload for role:", roleKey, payload);
+
+          try {
+            const response = await axios.post(
+              "http://localhost:4001/api/v1/features/assign/role",
+              payload,
+              { headers: { Authorization: `Bearer ${token}` } }
+            );
+            console.log(`Success for role ${roleKey}:`, response.data);
+            return response;
+          } catch (error) {
+            console.error(`Error for role ${roleKey}:`, error);
+            throw error;
           }
-
-          console.log(
-            "Saving for role:",
-            roleKey,
-            "with features:",
-            featureIds
-          );
-
-          return axios.post(
-            "http://localhost:4000/api/v1/features/assign/role",
-            { roleId, featureIds },
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
-        })
-        .filter(Boolean);
+        }
+      );
 
       await Promise.all(requests);
 
@@ -187,7 +232,7 @@ const AssignFeaturesContent: React.FC = () => {
       console.error("Error saving changes:", error);
       setShowConfirmModal(false);
 
-      // Show error notification (you can add this if needed)
+      // Show error notification
       alert("Error saving changes. Please try again.");
     }
   };
@@ -244,40 +289,39 @@ const AssignFeaturesContent: React.FC = () => {
     <div className="flex-1 p-6 bg-gray-50 min-h-screen">
       {/* Success Notification */}
       {showNotification && (
-
-  <>
-    <div
-      className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
-      style={{
-        animation: "slideInOut 3s forwards"
-      }}
-    >
-      <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded">
-        <div className="flex-shrink-0">
-          <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-            <svg
-              className="w-4 h-4 text-white"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fillRule="evenodd"
-                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                clipRule="evenodd"
-              />
-            </svg>
+        <>
+          <div
+            className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
+            style={{
+              animation: "slideInOut 3s forwards",
+            }}
+          >
+            <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded">
+              <div className="flex-shrink-0">
+                <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                  <svg
+                    className="w-4 h-4 text-white"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <div className="flex-1">
+                <p className="text-green-800 font-medium text-sm">
+                  Permissions updated successfully!
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="flex-1">
-          <p className="text-green-800 font-medium text-sm">
-            Permissions updated successfully!
-          </p>
-        </div>
-      </div>
-    </div>
 
-    {/* Animation CSS */}
-    <style>{`
+          {/* Animation CSS */}
+          <style>{`
       @keyframes slideInOut {
         0% {
           transform: translateY(-100%);
@@ -297,9 +341,9 @@ const AssignFeaturesContent: React.FC = () => {
         }
       }
     `}</style>
-  </>
-)}
-      
+        </>
+      )}
+
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">
@@ -331,13 +375,13 @@ const AssignFeaturesContent: React.FC = () => {
         <div className="mb-4 flex justify-end space-x-3">
           <button
             onClick={handleCancel}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-gray-200 transition-colors"
           >
             Cancel
           </button>
           <button
             onClick={handleSaveClick}
-            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 transition-colors"
           >
             Save
           </button>
@@ -501,13 +545,13 @@ const AssignFeaturesContent: React.FC = () => {
             <div className="flex gap-3">
               <button
                 onClick={handleCancelSave}
-                className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200"
               >
                 No
               </button>
               <button
                 onClick={handleConfirmSave}
-                className="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 Yes
               </button>

@@ -28,14 +28,33 @@ const featureGroups: Record<
 > = {
   Dashboard: { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
   Users: { icon: Users, label: "Users", path: "/users", prefix: "UM" },
-  Departments: { icon: Building2, label: "Departments", path: "/departments", prefix: "DM" },
-  JobProfiles: { icon: Briefcase, label: "Job Profiles", path: "/job-profile", prefix: "JP" },
-  Candidates: { icon: UserCircle, label: "Candidates", path: "/candidates", prefix: "CA" },
+  Departments: {
+    icon: Building2,
+    label: "Departments",
+    path: "/departments",
+    prefix: "DM",
+  },
+  JobProfiles: {
+    icon: Briefcase,
+    label: "Job Profiles",
+    path: "/job-profile",
+    prefix: "JP",
+  },
+  Candidates: {
+    icon: UserCircle,
+    label: "Candidates",
+    path: "/candidates",
+    prefix: "CA",
+  },
 };
 
 // System management menu (handled separately)
 const systemMenuItems = [
-  { icon: CheckSquare, label: "Assign Features", path: "/system/assignfeatures" },
+  {
+    icon: CheckSquare,
+    label: "Assign Features",
+    path: "/system/assignfeatures",
+  },
   { icon: Activity, label: "Activity Logs", path: "/system/logs" },
   { icon: FileText, label: "Reports & Analytics", path: "/system/reports" },
 ];
@@ -55,10 +74,11 @@ const Sidebar = () => {
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
 
   // Build menu dynamically using prefixes
-const menuItems = Object.values(featureGroups).filter(
-  (group) =>
-    !group.prefix || allowedFeatureIds.some((id) => id.startsWith(group.prefix!))
-);
+  const menuItems = Object.values(featureGroups).filter(
+    (group) =>
+      !group.prefix ||
+      allowedFeatureIds.some((id) => id.startsWith(group.prefix!))
+  );
 
   // System management check
   const systemItems = allowedFeatureIds.some((id) => id.startsWith("SM"))
@@ -81,7 +101,7 @@ const menuItems = Object.values(featureGroups).filter(
 
       if (userId && token) {
         const response = await fetch(
-          `http://localhost:4000/api/v1/auth/logout/${userId}`,
+          `http://localhost:4001/api/v1/auth/logout/${userId}`,
           { method: "GET" }
         );
         if (!response.ok) throw new Error("Logout request failed");
@@ -100,7 +120,10 @@ const menuItems = Object.values(featureGroups).filter(
   const profileRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target as Node)
+      ) {
         setShowProfileModal(false);
       }
     };
@@ -143,13 +166,21 @@ const menuItems = Object.values(featureGroups).filter(
         </div>
       )}
 
-      <div className={`${isCollapsed ? "w-20" : "w-64"} min-h-screen bg-white flex flex-col relative transition-all duration-300 shadow-md`}>
+      <div
+        className={`${
+          isCollapsed ? "w-20" : "w-64"
+        } min-h-screen bg-white flex flex-col relative transition-all duration-300 shadow-md`}
+      >
         {/* Collapse Button */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
           className="absolute -right-3 top-4 bg-white rounded-full p-2 border border-gray-200 shadow-md z-50"
         >
-          <ChevronLeft className={`h-4 w-4 text-gray-600 transform transition-transform duration-300 ${isCollapsed ? "rotate-180" : ""}`} />
+          <ChevronLeft
+            className={`h-4 w-4 text-gray-600 transform transition-transform duration-300 ${
+              isCollapsed ? "rotate-180" : ""
+            }`}
+          />
         </button>
 
         {/* Logo */}
@@ -185,15 +216,23 @@ const menuItems = Object.values(featureGroups).filter(
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`flex items-center ${isCollapsed ? "px-3 justify-center" : "px-4"} py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl mt-1 ${
-                    location.pathname === item.path ? "bg-gray-50 text-blue-600" : ""
+                  className={`flex items-center ${
+                    isCollapsed ? "px-3 justify-center" : "px-4"
+                  } py-2.5 text-gray-700 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${
+                    location.pathname === item.path
+                      ? "text-blue-700 bg-blue-50 border-l-4 border-red-500 rounded-lg"
+                      : ""
                   }`}
                 >
                   <item.icon className="h-5 w-5 min-w-[20px]" />
-                  {!isCollapsed && <span className="text-sm ml-3">{item.label}</span>}
+                  {!isCollapsed && (
+                    <span className="text-sm ml-3">{item.label}</span>
+                  )}
                 </Link>
               ))}
           </div>
+          <br />
+          <div className="border-t border-gray-300" />
 
           {/* System Management */}
           {systemItems.length > 0 && (
@@ -203,13 +242,19 @@ const menuItems = Object.values(featureGroups).filter(
                   if (isCollapsed) setIsCollapsed(false);
                   setIsSystemOpen(!isSystemOpen);
                 }}
-                className={`w-full flex items-center ${isCollapsed ? "px-3 justify-center" : "px-4"} py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl`}
+                className={`w-full flex items-center ${
+                  isCollapsed ? "px-3 justify-center" : "px-4"
+                } py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl`}
               >
                 <SlidersHorizontal className="h-5 w-5 min-w-[20px]" />
                 {!isCollapsed && (
                   <>
                     <span className="text-sm ml-3">System Management</span>
-                    <ChevronDown className={`ml-auto h-4 w-4 transform transition-transform ${isSystemOpen ? "rotate-180" : ""}`} />
+                    <ChevronDown
+                      className={`ml-auto h-4 w-4 transform transition-transform ${
+                        isSystemOpen ? "rotate-180" : ""
+                      }`}
+                    />
                   </>
                 )}
               </button>
@@ -222,7 +267,11 @@ const menuItems = Object.values(featureGroups).filter(
                       <Link
                         key={item.path}
                         to={item.path}
-                        className="flex items-center px-4 py-2 text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-xl"
+                        className={`flex items-center px-4 py-2 text-sm text-gray-500 hover:bg-blue-50 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${
+                          location.pathname === item.path
+                            ? "text-blue-700 bg-blue-50 border-l-4 border-red-500 rounded-lg"
+                            : ""
+                        }`}
                       >
                         <item.icon className="h-4 w-4 mr-3" />
                         {item.label}
@@ -246,7 +295,9 @@ const menuItems = Object.values(featureGroups).filter(
           <div className="border border-gray-200 rounded-lg">
             <button
               onClick={() => setShowProfileModal(!showProfileModal)}
-              className={`w-full p-1 flex items-center ${isCollapsed ? "justify-center" : ""}`}
+              className={`w-full p-1 flex items-center ${
+                isCollapsed ? "justify-center" : ""
+              }`}
             >
               <img
                 src={currentUser?.profile_picture_url || avatar}
@@ -255,7 +306,9 @@ const menuItems = Object.values(featureGroups).filter(
               />
               {!isCollapsed && (
                 <div className="ml-3 flex-1">
-                  <p className="text-sm font-medium text-gray-700">{currentUser?.name}</p>
+                  <p className="text-sm font-medium text-gray-700">
+                    {currentUser?.name}
+                  </p>
                   <p className="text-xs text-gray-500">{currentUser?.email}</p>
                 </div>
               )}

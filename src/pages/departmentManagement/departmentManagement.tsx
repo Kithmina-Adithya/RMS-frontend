@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Search,
   Plus,
@@ -76,7 +76,7 @@ const DepartmentManagement: React.FC = () => {
   };
 
   // API call to fetch departments
-  const fetchDepartments = async () => {
+  const fetchDepartments = useCallback(async () => {
     try {
       const token = getAuthToken();
 
@@ -85,7 +85,7 @@ const DepartmentManagement: React.FC = () => {
       }
 
       const response = await axios.get(
-        "http://localhost:4000/api/v1/departments/list/all",
+        "http://localhost:4001/api/v1/departments/list/all",
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -110,7 +110,7 @@ const DepartmentManagement: React.FC = () => {
           (apiDept: ApiDepartment) => ({
             id: apiDept.department_id,
             name: apiDept.department_name,
-            headName: apiDept.department_head_name,
+            headName: apiDept.department_head_name || "Not Assigned",
             headId: apiDept.department_head_id,
             noOfJobProfiles: apiDept.job_profiles_count.toString(),
             noOfUsers: apiDept.users_count,
@@ -125,7 +125,7 @@ const DepartmentManagement: React.FC = () => {
     } catch (err) {
       console.error("Error fetching departments:", err);
     }
-  };
+  }, []); // Empty dependency array since getAuthToken is stable
 
   // API call to update department status
   const updateDepartmentStatus = async (
@@ -142,12 +142,17 @@ const DepartmentManagement: React.FC = () => {
       // Get the current department to preserve other data
       const currentDept = departments.find((d) => d.id === departmentId);
 
+      // Get current user ID
+      const currentUser = authService.getCurrentUser();
+      const performedByUserId = currentUser?.user_id || currentUser?.id;
+
       const response = await axios.put(
-        `http://localhost:4000/api/v1/departments/${departmentId}`,
+        `http://localhost:4001/api/v1/departments/${departmentId}`,
         {
           department_id: departmentId,
           department_head_id: currentDept?.headId || null,
           is_active: newStatus === "Active",
+          performedByUserId: performedByUserId,
         },
         {
           headers: {
@@ -196,12 +201,19 @@ const DepartmentManagement: React.FC = () => {
         throw new Error("No authentication token found");
       }
 
+      // Get current user ID
+      const currentUser = authService.getCurrentUser();
+      const performedByUserId = currentUser?.user_id || currentUser?.id;
+
+      console.log("Updating Department:", { departmentId, ...department });
+
       const response = await axios.put(
-        `http://localhost:4000/api/v1/departments/${departmentId}`,
+        `http://localhost:4001/api/v1/departments/${departmentId}`,
         {
           department_id: departmentId,
           department_name: department.name,
           department_head_id: department.headId,
+          performedByUserId: performedByUserId,
         },
         {
           headers: {
@@ -234,7 +246,7 @@ const DepartmentManagement: React.FC = () => {
   useEffect(() => {
     if (!hasViewDepartments) return;
     fetchDepartments();
-  }, [hasViewDepartments]);
+  }, [hasViewDepartments, fetchDepartments]);
 
   // Apply filters
   const filteredDepartments = departments.filter((dept) => {
@@ -274,15 +286,20 @@ const DepartmentManagement: React.FC = () => {
           throw new Error("No authentication token found");
         }
 
+        // Get current user ID
+        const currentUser = authService.getCurrentUser();
+        const performedByUserId = currentUser?.user_id || currentUser?.id;
+
         // show all the data that go to the API
         console.log("Adding Department:", department);
 
         const response = await axios.post(
-          "http://localhost:4000/api/v1/departments",
+          "http://localhost:4001/api/v1/departments",
           {
             department_name: department.name,
             department_head_id: department.headId,
             is_active: true,
+            performedByUserId: performedByUserId,
           },
           {
             headers: {
