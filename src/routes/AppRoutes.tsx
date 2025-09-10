@@ -12,6 +12,7 @@ import UserManagement from "../pages/userManagement/userManagement.tsx";
 import DepartmentManagement from "../pages/departmentManagement/departmentManagement.tsx";
 import AddUser from "../pages/userManagement/addUser.tsx";
 import EditUser from "../pages/userManagement/editUser.tsx";
+import JobProfileManagement from "../pages/jobProfileManagement/jobProfileManagement.tsx";
 
 
 
@@ -50,7 +51,7 @@ function AppRoutes() {
       <Route path="/users" element={<Layout><UserManagement/></Layout>} />
       <Route path="/users/addusers" element={<Layout><div><AddUser/></div></Layout>} />
       <Route path="/users/editusers/:id" element={<Layout><EditUser/></Layout>} />
-      <Route path="/job-profile" element={<Layout><div>Job Profile Content</div></Layout>} />
+      <Route path="/job-profile" element={<Layout><JobProfileManagement/></Layout>} />
       <Route path="/candidates" element={<Layout><div>Candidates Content</div></Layout>} />
       <Route path="/system/assignfeatures" element={<Layout><AssignFeatures/></Layout>} />
 
