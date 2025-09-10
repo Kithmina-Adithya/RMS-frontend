@@ -20,6 +20,7 @@ import orelLogo from "../../assets/images/sidebar/rmsLogo.jpg";
 import smallLogo from "../../assets/images/sidebar/rmsMiniLogo.jpeg";
 import { authService } from "../../services/auth";
 import avatar from "../../assets/images/avatar.png";
+import api from "../../services/api";
 
 // Feature groups mapping (by prefix)
 const featureGroups: Record<
@@ -100,11 +101,7 @@ const Sidebar = () => {
       const token = localStorage.getItem("authToken");
 
       if (userId && token) {
-        const response = await fetch(
-          `http://localhost:4001/api/v1/auth/logout/${userId}`,
-          { method: "GET" }
-        );
-        if (!response.ok) throw new Error("Logout request failed");
+        await api.get(`/auth/logout/${userId}`);
       }
       await authService.logout();
     } catch (error) {

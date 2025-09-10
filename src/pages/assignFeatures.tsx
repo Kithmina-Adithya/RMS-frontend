@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { Search, ChevronDown } from "lucide-react";
 import notFound from "../assets/images/assignFeatures/NotFound.png";
+import api from "../services/api";
 
 // Define role keys
 type RoleKey = "departmentHead" | "hrHead" | "admin" | "departmentUser";
@@ -50,8 +51,8 @@ const AssignFeaturesContent: React.FC = () => {
         const token = localStorage.getItem("authToken");
 
         // 1. Get all features
-        const featuresRes = await axios.get(
-          "http://localhost:4001/api/v1/features",
+        const featuresRes = await api.get(
+          "/features",
           {
             headers: { Authorization: `Bearer ${token}` },
           }
@@ -73,8 +74,8 @@ const AssignFeaturesContent: React.FC = () => {
 
         // 3. Fetch assigned features for each role
         for (const [roleKey, roleId] of Object.entries(roleIdMap)) {
-          const roleRes = await axios.get(
-            `http://localhost:4001/api/v1/features/role/${roleId}`,
+          const roleRes = await api.get(
+            `/features/role/${roleId}`,
             { headers: { Authorization: `Bearer ${token}` } }
           );
           const assigned: Feature[] = roleRes.data.data;
@@ -201,8 +202,8 @@ const AssignFeaturesContent: React.FC = () => {
           console.log("Sending payload for role:", roleKey, payload);
 
           try {
-            const response = await axios.post(
-              "http://localhost:4001/api/v1/features/assign/role",
+            const response = await api.post(
+              "/features/assign/role",
               payload,
               { headers: { Authorization: `Bearer ${token}` } }
             );

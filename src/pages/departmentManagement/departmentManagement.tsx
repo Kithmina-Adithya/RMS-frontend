@@ -14,6 +14,7 @@ import notFound from "../../assets/images/NotFound.png";
 import AddDepartment from "./addDepartment";
 import axios from "axios";
 import { authService } from "../../services/auth";
+import api from "../../services/api";
 
 type Department = {
   id: number;
@@ -84,8 +85,8 @@ const DepartmentManagement: React.FC = () => {
         throw new Error("No authentication token found. Please log in again.");
       }
 
-      const response = await axios.get(
-        "http://localhost:4001/api/v1/departments/list/all",
+      const response = await api.get(
+        "/departments/list/all",
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -146,8 +147,8 @@ const DepartmentManagement: React.FC = () => {
       const currentUser = authService.getCurrentUser();
       const performedByUserId = currentUser?.user_id || currentUser?.id;
 
-      const response = await axios.put(
-        `http://localhost:4001/api/v1/departments/${departmentId}`,
+      const response = await api.put(
+        `/departments/${departmentId}`,
         {
           department_id: departmentId,
           department_head_id: currentDept?.headId || null,
@@ -207,8 +208,8 @@ const DepartmentManagement: React.FC = () => {
 
       console.log("Updating Department:", { departmentId, ...department });
 
-      const response = await axios.put(
-        `http://localhost:4001/api/v1/departments/${departmentId}`,
+      const response = await api.put(
+        `/departments/${departmentId}`,
         {
           department_id: departmentId,
           department_name: department.name,
@@ -293,8 +294,8 @@ const DepartmentManagement: React.FC = () => {
         // show all the data that go to the API
         console.log("Adding Department:", department);
 
-        const response = await axios.post(
-          "http://localhost:4001/api/v1/departments",
+        const response = await api.post(
+          "/departments",
           {
             department_name: department.name,
             department_head_id: department.headId,

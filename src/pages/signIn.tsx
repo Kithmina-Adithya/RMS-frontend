@@ -5,10 +5,11 @@ import axios from "axios";
 import greetingPic from "../assets/images/signInPage/greeting.jpg";
 import orelLogo from "../assets/images/signInPage/rmsLogo.jpg";
 import { useNavigate } from "react-router-dom";
+import api from "../services/api";
 
 const SignIn: React.FC = () => {
-  const [formData, setFormData] = useState({ email: "", password: "" });
-  const [showPassword, setShowPassword] = useState(false);
+  const [formData, setFormData] = useState({ email: "", password: "" }); // Form state management
+  const [showPassword, setShowPassword] = useState(false);// User login credentials
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
   const [apiError, setApiError] = useState("");
@@ -16,6 +17,7 @@ const SignIn: React.FC = () => {
   const [isInactiveUser, setIsInactiveUser] = useState(false);
   const navigate = useNavigate();
 
+  // Handle input changes and clear relevant error states
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -27,6 +29,7 @@ const SignIn: React.FC = () => {
     if (isInactiveUser) setIsInactiveUser(false);
   };
 
+  // Validate form inputs before submission
   const validateForm = () => {
     const newErrors = { email: "", password: "" };
     let isValid = true;
@@ -48,6 +51,7 @@ const SignIn: React.FC = () => {
     return isValid;
   };
 
+  // Handle form submission and authentication process
   const handleSubmit = async () => {
     setApiError("");
     setIsInvalidCredentials(false);
@@ -58,8 +62,8 @@ const SignIn: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const response = await axios.post(
-        "http://localhost:4001/api/v1/auth/login",
+      const response = await api.post(
+        "/auth/login",
         formData
       );
 

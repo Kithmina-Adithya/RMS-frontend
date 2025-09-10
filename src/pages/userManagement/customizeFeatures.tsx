@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Search } from "lucide-react";
 import axios from "axios";
+import api from "../../services/api";
 
 interface CustomizeFeaturesProps {
   userId: number | null; // Selected user ID
@@ -47,8 +48,8 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
         }
 
         // Fetch all available features
-        const allRes = await axios.get(
-          `http://localhost:4001/api/v1/features`,
+        const allRes = await api.get(
+          `/features`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -57,8 +58,8 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
           : [];
 
         // Fetch selected user's features
-        const userRes = await axios.get(
-          `http://localhost:4001/api/v1/features/user/${userId}`,
+        const userRes = await api.get(
+          `/features/user/${userId}`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
@@ -100,8 +101,8 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
       if (!token) return;
 
       // Search backend for features matching the query
-      const response = await axios.get(
-        `http://localhost:4001/api/v1/features/search?q=${encodeURIComponent(
+      const response = await api.get(
+        `/features/search?q=${encodeURIComponent(
           query
         )}`,
         { headers: { Authorization: `Bearer ${token}` } }
@@ -261,8 +262,8 @@ const handleSave = async () => {
     // Send API request
     console.log("Assigning features payload:", payload);
 
-    await axios.post(
-      "http://localhost:4001/api/v1/features/assign/user",
+    await api.post(
+      "/features/assign/user",
       payload,
       { headers: { Authorization: `Bearer ${token}` } }
     );

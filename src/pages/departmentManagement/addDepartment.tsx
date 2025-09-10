@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {Search, Loader, X} from "lucide-react";
 import axios from "axios";
+import api from "../../services/api";
 
 interface AddDepartmentProps {
   isOpen: boolean;
@@ -59,7 +60,7 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
         throw new Error('No authentication token found');
       }
 
-      const response = await axios.get('http://localhost:4001/api/v1/users', {
+      const response = await api.get('/users', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
