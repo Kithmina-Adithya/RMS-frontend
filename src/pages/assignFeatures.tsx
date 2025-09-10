@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
 import { Search, ChevronDown } from "lucide-react";
 import notFound from "../assets/images/assignFeatures/NotFound.png";
 import api from "../services/api";

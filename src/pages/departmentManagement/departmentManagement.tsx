@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import notFound from "../../assets/images/NotFound.png";
 import AddDepartment from "./addDepartment";
-import axios from "axios";
 import { authService } from "../../services/auth";
 import api from "../../services/api";
 

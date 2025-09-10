@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronDown, Eye, EyeOff} from 'lucide-react';
-import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 

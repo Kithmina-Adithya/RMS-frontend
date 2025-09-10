@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import {Search, Loader, X} from "lucide-react";
-import axios from "axios";
 import api from "../../services/api";
 
 interface AddDepartmentProps {

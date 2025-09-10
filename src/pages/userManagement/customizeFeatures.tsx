@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Search } from "lucide-react";
-import axios from "axios";
 import api from "../../services/api";
 
 interface CustomizeFeaturesProps {
