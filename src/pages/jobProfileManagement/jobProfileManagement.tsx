@@ -43,10 +43,9 @@ const JobProfileManagement = () => {
   const hasViewActiveVacancies = allowedFeatureIds.includes("JP005"); // Can view active vacancies
   const hasAddVacancy = allowedFeatureIds.includes("JP006"); // Can add new vacancy
   const hasEditVacancy = allowedFeatureIds.includes("JP007"); // Can edit vacancy
-  const hasActivateRejectPendingJobProfiles =
-    allowedFeatureIds.includes("JP008"); // Can activate/reject pending job profiles
+  //const hasActivateRejectPendingJobProfiles =allowedFeatureIds.includes("JP008"); // Can activate/reject pending job profiles
   const hasDeactivateJobProfile = allowedFeatureIds.includes("JP009"); // Can deactivate job profile
-  const hasActivateJobProfile = allowedFeatureIds.includes("JP010"); // Can activate job profile
+  //const hasActivateJobProfile = allowedFeatureIds.includes("JP010"); // Can activate job profile
   const hasViewInactiveVacancies = allowedFeatureIds.includes("JP011"); // Can view inactive vacancies
 
   // Sample data
