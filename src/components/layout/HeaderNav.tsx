@@ -12,7 +12,7 @@ const HeaderNav = () => {
     "/users/addusers": "Add Users",
     "/users/editusers": "Edit User",
     "/departments": "Department Management",
-    "/job-profile": "Job Profile Management",
+    "/job-profile": "Job Profile",
     "/candidates": "Candidate Management",
     "/maintenance": "System Maintenance",
     "/system/assignfeatures": "Assign Features",
