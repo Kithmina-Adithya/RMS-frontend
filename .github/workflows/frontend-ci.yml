@@ -29,13 +29,15 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      # Build project (light CI for demo/test)
       - name: Build project (light CI)
         if: github.ref == 'refs/heads/demo_development' || github.ref == 'refs/heads/test_development'
-        run: npm run build
+        run: tsc --noUnusedLocals false --noUnusedParameters false && npm run build
 
+      # Build project (full CI for temp/development)
       - name: Build project (full CI)
         if: github.ref == 'refs/heads/temp_development' || github.ref == 'refs/heads/development'
-        run: npm run build
+        run: tsc --noUnusedLocals false --noUnusedParameters false && npm run build
 
       - name: Lint code
         if: github.ref == 'refs/heads/temp_development' || github.ref == 'refs/heads/development'
