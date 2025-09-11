@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState,useEffect } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import "../styles/signIn.css";
 import axios from "axios";
@@ -16,6 +16,19 @@ const SignIn: React.FC = () => {
   const [isInvalidCredentials, setIsInvalidCredentials] = useState(false);
   const [isInactiveUser, setIsInactiveUser] = useState(false);
   const navigate = useNavigate();
+
+  //Add Enter key event listener
+  useEffect(()=>{
+    const handleKeyPress = (event: KeyboardEvent) => {
+      if(event.key === 'Enter'){
+        handleSubmit();
+      }
+    };
+    document.addEventListener('keydown',handleKeyPress);
+    return () => {
+      document.removeEventListener('keydown',handleKeyPress);
+    };
+  },[formData]);
 
   // Handle input changes and clear relevant error states
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -229,7 +242,7 @@ const SignIn: React.FC = () => {
 
           {/* Sign In */}
           <button
-            type="button"
+            type="submit"
             onClick={handleSubmit}
             disabled={isLoading}
             className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
