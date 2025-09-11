@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Search, ChevronDown } from "lucide-react";
 import notFound from "../assets/images/assignFeatures/NotFound.png";
 import api from "../services/api";
+import { useUnsavedChangesContext } from "../components/UnsavedChangesContext";
 
 // Define role keys
 type RoleKey = "departmentHead" | "hrHead" | "admin" | "departmentUser";
@@ -40,6 +41,24 @@ const AssignFeaturesContent: React.FC = () => {
   const [hasChanges, setHasChanges] = useState<boolean>(false);
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
   const [showNotification, setShowNotification] = useState<boolean>(false);
+
+  // Unsaved changes context
+  const { setHasUnsavedChanges, showModal, setShowModal, pendingNavigation, setPendingNavigation } = useUnsavedChangesContext();
+  useEffect(() => {
+    setHasUnsavedChanges(hasChanges);
+  }, [hasChanges, setHasUnsavedChanges]);
+
+  const handleStay = () => {
+    setShowModal(false);
+    setPendingNavigation(null);
+  };
+  const handleLeave = () => {
+    setShowModal(false);
+    if (pendingNavigation) {
+      pendingNavigation();
+    }
+    setPendingNavigation(null);
+  };
 
   const ITEMS_PER_PAGE = 20;
 

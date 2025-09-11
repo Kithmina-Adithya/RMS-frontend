@@ -5,7 +5,7 @@ const HeaderNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Map of routes to display titles
+  //Map of routes to display titles
   const routeTitles: { [key: string]: string } = {
     "/dashboard": "Dashboard",
     "/users": "Users",
