@@ -49,6 +49,7 @@ const DepartmentManagement: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [errorMessage, setErrorMessage] = useState("");
   const [editingDepartment, setEditingDepartment] = useState<Department | null>(
     null
   );
@@ -184,61 +185,23 @@ const DepartmentManagement: React.FC = () => {
       } else {
         throw new Error(result.message || "Failed to update department status");
       }
-    } catch (err) {
+    } catch (err: unknown) {
       console.error("Error updating department:", err);
-    }
-  };
-
-  // API call to update department details
-  const updateDepartmentDetails = async (
-    departmentId: number,
-    department: { name: string; headId: number | null }
-  ) => {
-    try {
-      const token = getAuthToken();
-
-      if (!token) {
-        throw new Error("No authentication token found");
-      }
-
-      // Get current user ID
-      const currentUser = authService.getCurrentUser();
-      const performedByUserId = currentUser?.user_id || currentUser?.id;
-
-      console.log("Updating Department:", { departmentId, ...department });
-
-      const response = await api.put(
-        `/departments/${departmentId}`,
-        {
-          department_id: departmentId,
-          department_name: department.name,
-          department_head_id: department.headId,
-          performedByUserId: performedByUserId,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
+      // Handle axios errors for adding departments
+      if (err && typeof err === 'object' && 'response' in err) {
+        const axiosErr = err as { response?: { data?: { message?: string } } };
+        if (axiosErr.response?.data?.message) {
+          setErrorMessage(axiosErr.response.data.message);
+        } else {
+          setErrorMessage("Failed to update department status. Please try again.");
         }
-      );
-
-      if (response.status !== 200) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const result = response.data;
-
-      if (result.success) {
-        // Refresh the departments list to get updated data
-        await fetchDepartments();
-        setSuccessMessage("Department updated successfully!");
-        setTimeout(() => setSuccessMessage(""), 3000);
+      } else if (err instanceof Error && err.message) {
+        setErrorMessage(err.message);
       } else {
-        throw new Error(result.message || "Failed to update department");
+        setErrorMessage("Failed to update department status. Please try again.");
       }
-    } catch (err) {
-      console.error("Error updating department:", err);
+        
+      setTimeout(() => setErrorMessage(""), 5000);
     }
   };
 
@@ -267,66 +230,6 @@ const DepartmentManagement: React.FC = () => {
     setSearchTerm("");
     setStatusFilter("");
     setCurrentPage(1);
-  };
-
-  // Handle save department (both add and edit)
-  const handleSaveDepartment = async (department: {
-    name: string;
-    headId: number | null;
-  }) => {
-    if (editingDepartment) {
-      // Update existing department
-      await updateDepartmentDetails(editingDepartment.id, department);
-    } else {
-      // Add new department
-      try {
-        const token = getAuthToken();
-
-        if (!token) {
-          throw new Error("No authentication token found");
-        }
-
-        // Get current user ID
-        const currentUser = authService.getCurrentUser();
-        const performedByUserId = currentUser?.user_id || currentUser?.id;
-
-        // show all the data that go to the API
-        console.log("Adding Department:", department);
-
-        const response = await api.post(
-          "/departments",
-          {
-            department_name: department.name,
-            department_head_id: department.headId,
-            is_active: true,
-            performedByUserId: performedByUserId,
-          },
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        if (response.status !== 200 && response.status !== 201) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const result = response.data;
-
-        if (result.success) {
-          // Refresh the departments list
-          await fetchDepartments();
-          setSuccessMessage("Department added successfully!");
-          setTimeout(() => setSuccessMessage(""), 3000);
-        } else {
-          throw new Error(result.message || "Failed to add department");
-        }
-      } catch (err) {
-        console.error("Error adding department:", err);
-      }
-    }
   };
 
   // Handle edit department
@@ -359,6 +262,11 @@ const DepartmentManagement: React.FC = () => {
           : "Department Activated Successfully!"
       );
       setTimeout(() => setSuccessMessage(""), 3000);
+
+      // refresh the page after status change
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
     };
 
     return (
@@ -497,6 +405,30 @@ const DepartmentManagement: React.FC = () => {
         </div>
       )}
 
+      {/* Error Message */}
+      {errorMessage && (
+        <div className="fixed top-0 left-0 right-0 z-50">
+          <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full">
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                <svg
+                  className="w-4 h-4 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+            <span className="text-gray-900 font-medium">{errorMessage}</span>
+          </div>
+        </div>
+      )}
+
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="flex items-start justify-between mb-6">
@@ -522,7 +454,7 @@ const DepartmentManagement: React.FC = () => {
           <AddDepartment
             isOpen={isModalOpen || !!editingDepartment}
             onClose={handleCloseModal}
-            onSave={handleSaveDepartment}
+            onRefresh={fetchDepartments}
             editingDepartment={editingDepartment}
             isEditing={!!editingDepartment}
           />
