@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../../services/api";
  
 interface Role {
   role_id: number;
@@ -62,8 +62,8 @@ const EditUsersContent: React.FC = () => {
   const fetchRoles = async () => {
     try {
       const token = localStorage.getItem("authToken");
-      const res = await axios.get(
-        "http://localhost:4001/api/v1/roles/active",
+      const res = await api.get(
+        "/roles/active",
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.data.success) setRoles(res.data.data);
@@ -76,7 +76,7 @@ const EditUsersContent: React.FC = () => {
   const fetchJobRoles = async () => {
     try {
       const token = localStorage.getItem("authToken");
-      const res = await axios.get("http://localhost:4001/api/v1/job-profiles", {
+      const res = await api.get("/job-profiles", {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.data.success) setJobRoles(res.data.data);
@@ -142,8 +142,8 @@ const EditUsersContent: React.FC = () => {
        
         console.log("Payload for update:", payload);
  
-        const res = await axios.put(
-          `http://localhost:4001/api/v1/users/${originalData.id}`,
+        const res = await api.put(
+          `/users/${originalData.id}`,
           payload,
           { headers: { Authorization: `Bearer ${token}` } }
         );

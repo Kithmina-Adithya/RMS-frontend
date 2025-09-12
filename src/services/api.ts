@@ -1,19 +1,18 @@
-import axios from 'axios';
+import axios from "axios";
 
 // Create axios instance with base configuration
 const api = axios.create({
-  baseURL: 'http://localhost:4001/api/v1/', 
-  timeout: 10000, 
+  baseURL: import.meta.env.VITE_API_BASE_URL,
+  timeout: 10000,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
 });
-
 
 api.interceptors.request.use(
   (config) => {
     // Add auth token to requests if available
-    const token = localStorage.getItem('authToken');
+    const token = localStorage.getItem("authToken");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -30,9 +29,9 @@ api.interceptors.response.use(
   (error) => {
     // Handle token expiration
     if (error.response?.status === 401) {
-      localStorage.removeItem('authToken');
-      localStorage.removeItem('user');
-      window.location.href = '/signin';
+      localStorage.removeItem("authToken");
+      localStorage.removeItem("user");
+      //window.location.href = '/signin';
     }
     return Promise.reject(error);
   }

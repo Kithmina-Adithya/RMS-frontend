@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../../services/api";
 
 import {
   Search,
@@ -79,7 +79,7 @@ const UserManagement: React.FC = () => {
         const token = localStorage.getItem("authToken");
         if (!token) return;
 
-        const res = await axios.get("http://localhost:4001/api/v1/roles", {
+        const res = await api.get("/roles", {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -103,7 +103,7 @@ const UserManagement: React.FC = () => {
         const token = localStorage.getItem("authToken");
         if (!token) return;
 
-        const res = await axios.get("http://localhost:4001/api/v1/users", {
+        const res = await api.get("/users", {
           headers: { Authorization: `Bearer ${token}` },
         });
 

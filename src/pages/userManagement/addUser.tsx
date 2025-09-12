@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronDown, Eye, EyeOff} from 'lucide-react';
-import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import api from '../../services/api';
 
 // Types for API responses
 interface Role {
@@ -58,7 +58,7 @@ const AddUsersContent: React.FC = () => {
 
       const token = localStorage.getItem('authToken');
 
-      const response = await axios.get('http://localhost:4001/api/v1/roles/active', {
+      const response = await api.get('/roles/active', {
         headers: {
           Authorization: `Bearer ${token}`
         }
@@ -85,7 +85,7 @@ const AddUsersContent: React.FC = () => {
   
       const token = localStorage.getItem('authToken');
   
-      const response = await axios.get('http://localhost:4001/api/v1/job-profiles', {
+      const response = await api.get('/job-profiles', {
         headers: {
           Authorization: `Bearer ${token}`
         }
@@ -182,8 +182,8 @@ const AddUsersContent: React.FC = () => {
           profile_picture_url: "https://example.com/profile.jpg",
         };
   
-        const response = await axios.post(
-          "http://localhost:4001/api/v1/users",
+        const response = await api.post(
+          "/users",
           payload,
           {
             headers: {

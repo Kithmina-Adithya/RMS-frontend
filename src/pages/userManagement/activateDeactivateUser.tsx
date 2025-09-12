@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
+import api from "../../services/api";
 
 type User = {
   id: number;
@@ -54,8 +54,8 @@ const ActivateDeactivateUser: React.FC<ActivateDeactivateUserProps> = ({
     const newStatus = isDeactivating ? "Deactive" : "Active";
     const is_active = newStatus === "Active";
 
-    const response = await axios.put(
-      `http://localhost:4001/api/v1/users/${user.id}`,
+    const response = await api.put(
+      `/users/${user.id}`,
       {
         id: user.id,
         is_active,

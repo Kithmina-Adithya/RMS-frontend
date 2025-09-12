@@ -1,14 +1,15 @@
-import React, { useState } from "react";
+import React, { useState,useEffect } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import "../styles/signIn.css";
 import axios from "axios";
 import greetingPic from "../assets/images/signInPage/greeting.jpg";
 import orelLogo from "../assets/images/signInPage/rmsLogo.jpg";
 import { useNavigate } from "react-router-dom";
+import api from "../services/api";
 
 const SignIn: React.FC = () => {
-  const [formData, setFormData] = useState({ email: "", password: "" });
-  const [showPassword, setShowPassword] = useState(false);
+  const [formData, setFormData] = useState({ email: "", password: "" }); // Form state management
+  const [showPassword, setShowPassword] = useState(false);// User login credentials
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
   const [apiError, setApiError] = useState("");
@@ -16,6 +17,20 @@ const SignIn: React.FC = () => {
   const [isInactiveUser, setIsInactiveUser] = useState(false);
   const navigate = useNavigate();
 
+  //Add Enter key event listener
+  useEffect(()=>{
+    const handleKeyPress = (event: KeyboardEvent) => {
+      if(event.key === 'Enter'){
+        handleSubmit();
+      }
+    };
+    document.addEventListener('keydown',handleKeyPress);
+    return () => {
+      document.removeEventListener('keydown',handleKeyPress);
+    };
+  },[formData]);
+
+  // Handle input changes and clear relevant error states
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -27,6 +42,7 @@ const SignIn: React.FC = () => {
     if (isInactiveUser) setIsInactiveUser(false);
   };
 
+  // Validate form inputs before submission
   const validateForm = () => {
     const newErrors = { email: "", password: "" };
     let isValid = true;
@@ -48,6 +64,7 @@ const SignIn: React.FC = () => {
     return isValid;
   };
 
+  // Handle form submission and authentication process
   const handleSubmit = async () => {
     setApiError("");
     setIsInvalidCredentials(false);
@@ -58,8 +75,8 @@ const SignIn: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const response = await axios.post(
-        "http://localhost:4001/api/v1/auth/login",
+      const response = await api.post(
+        "/auth/login",
         formData
       );
 
@@ -225,7 +242,7 @@ const SignIn: React.FC = () => {
 
           {/* Sign In */}
           <button
-            type="button"
+            type="submit"
             onClick={handleSubmit}
             disabled={isLoading}
             className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"

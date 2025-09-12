@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import {Search, Loader, X} from "lucide-react";
-import axios from "axios";
+import api from "../../services/api";
+import { authService } from "../../services/auth";
 
 interface AddDepartmentProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (department: { name: string; headId: number | null }) => Promise<void>; // Remove headName
+  onRefresh: () => Promise<void>; // Changed from onSave to onRefresh
   editingDepartment?: Department | null;
   isEditing?: boolean;
 }
@@ -23,7 +24,7 @@ type Department = {
 const AddDepartment: React.FC<AddDepartmentProps> = ({
   isOpen,
   onClose,
-  onSave,
+  onRefresh, // Changed from onSave
   editingDepartment,
   isEditing = false,
 }) => {
@@ -42,6 +43,132 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
   const [userSearchTerm, setUserSearchTerm] = useState("");
   const [selectedUser, setSelectedUser] = useState<{ id: number; name: string } | null>(null);
 
+  // Get token from localStorage
+  const getAuthToken = () => {
+    return localStorage.getItem("authToken");
+  };
+
+  // API call to add new department
+  const addDepartment = async (department: { name: string; headId: number | null }) => {
+    try {
+      const token = getAuthToken();
+
+      if (!token) {
+        throw new Error("No authentication token found");
+      }
+
+      // Get current user ID
+      const currentUser = authService.getCurrentUser();
+      const performedByUserId = currentUser?.user_id || currentUser?.id;
+
+      const response = await api.post(
+        "/departments",
+        {
+          department_name: department.name,
+          department_head_id: department.headId,
+          is_active: true,
+          performedByUserId: performedByUserId,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (response.status !== 200 && response.status !== 201) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = response.data;
+
+      if (result.success) {
+        // Refresh the departments list
+        await onRefresh();
+        return { success: true, message: "Department added successfully!" };
+      } else {
+        throw new Error(result.message || "Failed to add department");
+      }
+    } catch (err: unknown) {
+      console.error("Error adding department:", err);
+      let errorMessage = "Failed to add department. Please try again.";
+      
+      if (err && typeof err === 'object' && 'response' in err) {
+        const axiosErr = err as { response?: { status?: number; data?: { message?: string } } };
+        if (axiosErr.response?.status === 409) {
+          errorMessage = "Department name already exists. Please choose a different name.";
+        } else if (axiosErr.response?.data?.message) {
+          errorMessage = axiosErr.response.data.message;
+        }
+      } else if (err instanceof Error && err.message) {
+        errorMessage = err.message;
+      }
+      
+      return { success: false, message: errorMessage };
+    }
+  };
+
+  // API call to update department details
+  const updateDepartment = async (
+    departmentId: number,
+    department: { name: string; headId: number | null }
+  ) => {
+    try {
+      const token = getAuthToken();
+
+      if (!token) {
+        throw new Error("No authentication token found");
+      }
+
+      // Get current user ID
+      const currentUser = authService.getCurrentUser();
+      const performedByUserId = currentUser?.user_id || currentUser?.id;
+
+      const response = await api.put(
+        `/departments/${departmentId}`,
+        {
+          department_id: departmentId,
+          department_name: department.name,
+          department_head_id: department.headId,
+          performedByUserId: performedByUserId,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      const result = response.data;
+
+      if (result.success) {
+        // Refresh the departments list
+        await onRefresh();
+        return { success: true, message: "Department updated successfully!" };
+      } else {
+        throw new Error(result.message || "Failed to update department");
+      }
+    } catch (err: unknown) {
+      console.error("Error updating department:", err);
+      let errorMessage = "Failed to update department. Please try again.";
+      
+      if (err && typeof err === 'object' && 'response' in err) {
+        const axiosErr = err as { response?: { status?: number; data?: { message?: string } } };
+        if (axiosErr.response?.status === 409) {
+          errorMessage = "Department name already exists. Please choose a different name.";
+        } else if (axiosErr.response?.data?.message) {
+          errorMessage = axiosErr.response.data.message;
+        }
+      } else if (err instanceof Error && err.message) {
+        errorMessage = err.message;
+      }
+      
+      return { success: false, message: errorMessage };
+    }
+  };
+
   const handleInputChange = (field: string, value: string | number) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
@@ -59,7 +186,7 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
         throw new Error('No authentication token found');
       }
 
-      const response = await axios.get('http://localhost:4001/api/v1/users', {
+      const response = await api.get('/users', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
@@ -94,29 +221,42 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
   const handleSave = async () => {
     if (validateForm()) {
       setIsSubmitting(true);
+      setErrors({}); // Clear previous errors
+      
       try {
-        await onSave(formData);
-        setFormData({ name: "", headId: null });
-        setSelectedUser(null);
-        setUserSearchTerm("");
-        setErrors({});
-        
-        // Set success message
-        setSuccessMsg(isEditing ? "Department updated successfully!" : "Department added successfully!");
-        
-        // Clear success message after 3 seconds
-        setTimeout(() => {
-          setSuccessMsg("");
-        }, 3000);
-        
-        onClose();
+        let result;
+        if (isEditing && editingDepartment) {
+          result = await updateDepartment(editingDepartment.id, formData);
+        } else {
+          result = await addDepartment(formData);
+        }
+
+        if (result.success) {
+          setFormData({ name: "", headId: null });
+          setSelectedUser(null);
+          setUserSearchTerm("");
+          setErrors({});
+          
+          // Set success message
+          setSuccessMsg(result.message);
+          
+          // Clear success message after 3 seconds
+          setTimeout(() => {
+            setSuccessMsg("");
+          }, 3000);
+          
+          onClose();
+        } else {
+          // Handle API error - could be field-specific or general
+          if (result.message.toLowerCase().includes("name")) {
+            setErrors({ name: result.message });
+          } else {
+            setErrors({ general: result.message });
+          }
+        }
       } catch (error) {
         console.error('Error saving department:', error);
-        // Optionally show error message
-        setSuccessMsg("Error saving department. Please try again.");
-        setTimeout(() => {
-          setSuccessMsg("");
-        }, 3000);
+        setErrors({ general: "An unexpected error occurred. Please try again." });
       } finally {
         setIsSubmitting(false);
       }
@@ -203,6 +343,13 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
 
             {/* Form */}
             <div className="space-y-4">
+              {/* General Error Message */}
+              {errors.general && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+                  {errors.general}
+                </div>
+              )}
+
               {/* Department Name */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
