@@ -48,11 +48,14 @@ const AssignFeaturesContent: React.FC = () => {
     setHasUnsavedChanges(hasChanges);
   }, [hasChanges, setHasUnsavedChanges]);
 
+  // Handlers for unsaved changes modal
   const handleStay = () => {
     setShowModal(false);
     setPendingNavigation(null);
   };
   const handleLeave = () => {
+    
+    setHasUnsavedChanges(false);
     setShowModal(false);
     if (pendingNavigation) {
       pendingNavigation();

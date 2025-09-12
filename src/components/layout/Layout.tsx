@@ -10,7 +10,7 @@ interface LayoutProps {
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
 
-  const { showModal, setShowModal, pendingNavigation, setPendingNavigation } =useUnsavedChangesContext();
+  const { showModal, setShowModal, pendingNavigation, setPendingNavigation,setHasUnsavedChanges } =useUnsavedChangesContext();
 
   const handleStay = () => {
     setShowModal(false);
@@ -18,6 +18,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   };
 
   const handleLeave = () => {
+    setHasUnsavedChanges(false);
     setShowModal(false);
     if (pendingNavigation) pendingNavigation();
     setPendingNavigation(null);
