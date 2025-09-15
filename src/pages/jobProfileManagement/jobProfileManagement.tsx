@@ -30,16 +30,7 @@ type Department = {
   name: string;
 };
 
-type User = {
-  id: number;
-  name: string;
-  email: string;
-  role: string;
-  jobRole: string;
-  department: string;
-  status: "Active" | "Deactive";
-  avatar: string;
-};
+
 
 const JobProfileManagement = () => {
   const [activeTab, setActiveTab] = useState("All");
