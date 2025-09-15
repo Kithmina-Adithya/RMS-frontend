@@ -19,31 +19,61 @@ type JobProfile = {
   id: number;
   title: string;
   department: string;
+  department_id: number;
   vacancies?: number;
   users?: number;
+};
+
+// Define a type for departments
+type Department = {
+  id: number;
+  name: string;
+};
+
+type User = {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  jobRole: string;
+  department: string;
+  status: "Active" | "Deactive";
+  avatar: string;
 };
 
 const JobProfileManagement = () => {
   const [activeTab, setActiveTab] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [departments, setDepartments] = useState<Department[]>([]);
 
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
 
+  const itemsPerPage = 6;
+
+  // Get user's department info for filtering
+  const userDepartmentId = currentUser?.department_id;
+  const userRole = currentUser?.role_name;
+
+  const isDepartmentSpecificUser =
+    userRole === "Department_User" || userRole === "Department_Head";
+
+  const canViewAllDepartments = ["Admin", "HR"].includes(userRole);
+
   // Define feature permissions
-  const hasAddJobProfiles = allowedFeatureIds.includes("JP001"); // Can add job profile
-  const hasViewPendingJobProfiles = allowedFeatureIds.includes("JP002"); // Can view pending job profiles
-  const hasViewActiveJobProfiles = allowedFeatureIds.includes("JP003"); // Can view active job profiles
-  const hasViewInactiveJobProfiles = allowedFeatureIds.includes("JP004"); // Can view inactive job profiles
-  const hasViewActiveVacancies = allowedFeatureIds.includes("JP005"); // Can view active vacancies
-  const hasAddVacancy = allowedFeatureIds.includes("JP006"); // Can add new vacancy
-  const hasEditVacancy = allowedFeatureIds.includes("JP007"); // Can edit vacancy
-  //const hasActivateRejectPendingJobProfiles =allowedFeatureIds.includes("JP008"); // Can activate/reject pending job profiles
-  const hasDeactivateJobProfile = allowedFeatureIds.includes("JP009"); // Can deactivate job profile
-  const hasActivateJobProfile = allowedFeatureIds.includes("JP010"); // Can activate job profile
-  const hasViewInactiveVacancies = allowedFeatureIds.includes("JP011"); // Can view inactive vacancies
+  const hasAddJobProfiles = allowedFeatureIds.includes("JP001");
+  const hasViewPendingJobProfiles = allowedFeatureIds.includes("JP002");
+  const hasViewActiveJobProfiles = allowedFeatureIds.includes("JP003");
+  const hasViewInactiveJobProfiles = allowedFeatureIds.includes("JP004");
+  const hasViewActiveVacancies = allowedFeatureIds.includes("JP005");
+  const hasAddVacancy = allowedFeatureIds.includes("JP006");
+  const hasEditVacancy = allowedFeatureIds.includes("JP007");
+  const hasDeactivateJobProfile = allowedFeatureIds.includes("JP009");
+  const hasActivateJobProfile = allowedFeatureIds.includes("JP010");
+  const hasViewInactiveVacancies = allowedFeatureIds.includes("JP011");
 
   const [jobProfiles, setJobProfiles] = useState({
     pending: [] as JobProfile[],
@@ -51,31 +81,184 @@ const JobProfileManagement = () => {
     inactive: [] as JobProfile[],
   });
 
-  // Fetch job profiles from API
+  // Fetch departments from API
+  const fetchDepartments = async () => {
+    try {
+      console.log("Fetching departments...");
+
+      let response;
+
+      if (isDepartmentSpecificUser && userDepartmentId) {
+        console.log(
+          `Fetching department ${userDepartmentId} for department-specific user`
+        );
+
+        try {
+          response = await api.get(`/departments/${userDepartmentId}`);
+        } catch (singleDeptError) {
+          console.log(
+            "Single department endpoint failed, fetching all and filtering"
+          );
+          response = await api.get("/departments");
+        }
+      } else {
+        response = await api.get("/departments");
+      }
+
+      console.log("Departments API Response:", response);
+
+      let departmentData = [];
+
+      if (response.data) {
+        if (Array.isArray(response.data)) {
+          departmentData = response.data;
+        } else if (response.data.data && Array.isArray(response.data.data)) {
+          departmentData = response.data.data;
+        } else if (response.data.department_id) {
+          departmentData = [response.data];
+        }
+      }
+
+      console.log("Department Data:", departmentData);
+
+      let validDepartments = departmentData
+        .filter(
+          (dept: any) => dept && dept.department_id && dept.department_name
+        )
+        .map((dept: any) => ({
+          id: dept.department_id,
+          name: dept.department_name,
+        }));
+
+      if (isDepartmentSpecificUser && userDepartmentId) {
+        validDepartments = validDepartments.filter(
+          (dept: { id: any }) => dept.id === userDepartmentId
+        );
+        console.log(
+          `Filtered departments for user department ${userDepartmentId}:`,
+          validDepartments
+        );
+      }
+
+      console.log("Valid Departments:", validDepartments);
+      setDepartments(validDepartments);
+
+      if (
+        isDepartmentSpecificUser &&
+        userDepartmentId &&
+        validDepartments.length > 0
+      ) {
+        const userDeptString = userDepartmentId.toString();
+        setDepartmentFilter(userDeptString);
+        console.log(`Auto-selected department filter: ${userDeptString}`);
+      }
+    } catch (error) {
+      console.error("Failed to fetch departments:", error);
+
+      console.log("Using fallback - extracting departments from job profiles");
+
+      setTimeout(() => {
+        const allJobs = [
+          ...jobProfiles.pending,
+          ...jobProfiles.active,
+          ...jobProfiles.inactive,
+        ];
+        let uniqueDepartments = allJobs
+          .filter(
+            (job: JobProfile, index: number, self: JobProfile[]) =>
+              job.department_id &&
+              self.findIndex(
+                (j: JobProfile) => j.department_id === job.department_id
+              ) === index
+          )
+          .map((job: JobProfile) => ({
+            id: job.department_id,
+            name: job.department,
+          }));
+
+        if (isDepartmentSpecificUser && userDepartmentId) {
+          uniqueDepartments = uniqueDepartments.filter(
+            (dept) => dept.id === userDepartmentId
+          );
+
+          if (uniqueDepartments.length > 0) {
+            setDepartmentFilter(userDepartmentId.toString());
+          }
+        }
+
+        console.log("Fallback Departments:", uniqueDepartments);
+        setDepartments(uniqueDepartments);
+      }, 1000);
+    }
+  };
+
   const fetchJobProfiles = async () => {
     try {
-      const response = await api.get("/job-profiles");
+      let response;
+
+      if (isDepartmentSpecificUser && userDepartmentId) {
+        console.log(`Fetching job profiles for department ${userDepartmentId}`);
+        try {
+          response = await api.get(
+            `/job-profiles/department/${userDepartmentId}`
+          );
+        } catch (deptSpecificError) {
+          console.log(
+            "Department-specific endpoint failed, fetching all and filtering"
+          );
+          response = await api.get("/job-profiles");
+        }
+      } else {
+        response = await api.get("/job-profiles");
+      }
+
       const data = response.data.data;
 
-      // Categorize job profiles
       const pending: JobProfile[] = [];
       const active: JobProfile[] = [];
       const inactive: JobProfile[] = [];
 
-      data.forEach((job: any) => {
+      interface APIJobProfile {
+        job_profile_id: number;
+        job_title: string;
+        department_name: string;
+        department_id: number;
+        vacancies_count?: number;
+        users_count?: number;
+        is_approved: boolean;
+        is_active: boolean;
+      }
+
+      data.forEach((job: APIJobProfile) => {
         const jobData: JobProfile = {
           id: job.job_profile_id,
           title: job.job_title,
           department: job.department_name,
-          vacancies: 0, // Add if your API returns vacancies
-          users: 0, // Add if your API returns users
+          department_id: job.department_id,
+          vacancies: job.vacancies_count || 0,
+          users: job.users_count || 0,
         };
 
-        if (!job.is_approved) pending.push(jobData);
-        else if (job.is_approved && job.is_active) active.push(jobData);
-        else if (job.is_approved && !job.is_active) inactive.push(jobData);
+        const shouldIncludeJob =
+          canViewAllDepartments ||
+          !isDepartmentSpecificUser ||
+          !userDepartmentId ||
+          jobData.department_id === userDepartmentId;
+
+        console.log(
+          `Job: ${jobData.title}, Department: ${jobData.department_id}, User Department: ${userDepartmentId}, Should Include: ${shouldIncludeJob}`
+        );
+
+        if (shouldIncludeJob) {
+          if (!job.is_approved) pending.push(jobData);
+          else if (job.is_approved && job.is_active) active.push(jobData);
+          else if (job.is_approved && !job.is_active) inactive.push(jobData);
+        }
       });
 
+      console.log(
+        `Filtered job profiles - Pending: ${pending.length}, Active: ${active.length}, Inactive: ${inactive.length}`
+      );
       setJobProfiles({ pending, active, inactive });
     } catch (error) {
       console.error("Failed to fetch job profiles:", error);
@@ -83,13 +266,68 @@ const JobProfileManagement = () => {
   };
 
   useEffect(() => {
+    fetchDepartments();
     fetchJobProfiles();
   }, []);
 
   const resetFilters = () => {
     setSearchTerm("");
     setStatusFilter("");
+
+    if (isDepartmentSpecificUser && userDepartmentId) {
+      setDepartmentFilter(userDepartmentId.toString());
+      console.log("Reset filters - kept department filter for department user");
+    } else {
+      setDepartmentFilter("");
+    }
+
     setCurrentPage(1);
+  };
+
+  const filterJobProfiles = (jobs: JobProfile[]) =>
+    jobs.filter((job) => {
+      const matchesSearch = job.title
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase());
+      let matchesDepartment = true;
+      if (isDepartmentSpecificUser && userDepartmentId)
+        matchesDepartment = job.department_id === userDepartmentId;
+      else if (departmentFilter)
+        matchesDepartment = job.department_id.toString() === departmentFilter;
+      return matchesSearch && matchesDepartment;
+    });
+
+  const getPageNumbers = (current: number, total: number) => {
+    const delta = 2;
+    const range: number[] = [];
+    const rangeWithDots: (number | string)[] = [];
+
+    for (let i = 1; i <= total; i++) {
+      if (
+        i === 1 ||
+        i === total ||
+        (i >= current - delta && i <= current + delta)
+      ) {
+        range.push(i);
+      }
+    }
+
+    let lastPage = 0;
+    range.forEach((page) => {
+      if (lastPage && page - lastPage > 1) rangeWithDots.push("...");
+      rangeWithDots.push(page);
+      lastPage = page;
+    });
+
+    return rangeWithDots;
+  };
+
+  const getPaginatedJobs = (jobs: JobProfile[]) => {
+    const filteredJobs = filterJobProfiles(jobs);
+    const totalPages = Math.ceil(filteredJobs.length / itemsPerPage);
+    const startIdx = (currentPage - 1) * itemsPerPage;
+    const endIdx = startIdx + itemsPerPage;
+    return { paginatedJobs: filteredJobs.slice(startIdx, endIdx), totalPages };
   };
 
   const tabs = ["All", "Active Vacancies", "Inactive Vacancies"];
@@ -99,24 +337,19 @@ const JobProfileManagement = () => {
   // Action handlers
   const handleAddVacancy = (job: { title: any; id: number }) => {
     console.log("Adding vacancy for:", job.title);
-    // Update the job to have at least 1 vacancy
   };
 
   const handleEditVacancy = (job: { title: any }) => {
     console.log("Editing vacancy for:", job.title);
-    // Implement your edit vacancy logic here
   };
 
   const handleDeactivateJobProfile = (job: { title: any }) => {
     console.log("Deactivating job profile:", job.title);
-    // Implement your deactivate logic here
   };
 
   const handleActivateJobProfile = (job: { title: any }) => {
-  console.log("Activating job profile:", job.title);
-  // Implement your API call to activate here
-};
-
+    console.log("Activating job profile:", job.title);
+  };
 
   const PendingJobCard: React.FC<{ job: JobProfile }> = ({ job }) => (
     <div className="bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-yellow-100 hover:bg-yellow-50 transition-shadow">
@@ -195,7 +428,6 @@ const JobProfileManagement = () => {
 
               {showMenu && (
                 <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-300 rounded-lg shadow-lg p-1 min-w-[200px] flex flex-col gap-1">
-                  {/* Add or Edit Vacancy */}
                   {hasVacancies
                     ? hasEditVacancy && (
                         <button
@@ -215,7 +447,6 @@ const JobProfileManagement = () => {
                         </button>
                       )}
 
-                  {/* Deactivate Job Profile - Only show if no vacancies */}
                   {canDeactivate && (
                     <button
                       onClick={handleDeactivateClick}
@@ -237,7 +468,6 @@ const JobProfileManagement = () => {
 
         <div className="text-sm text-blue-600">No of Users - {job.users}</div>
 
-        {/* Click outside to close menu */}
         {showMenu && (
           <div
             className="fixed inset-0 z-0"
@@ -248,73 +478,74 @@ const JobProfileManagement = () => {
     );
   };
 
-const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
-  const [showMenu, setShowMenu] = useState(false);
+  const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
+    const [showMenu, setShowMenu] = useState(false);
 
-  const handleMenuClick = () => setShowMenu(!showMenu);
+    const handleMenuClick = () => setShowMenu(!showMenu);
 
-  const handleActivateClick = () => {
-    setShowMenu(false);
-    handleActivateJobProfile(job);
-  };
+    const handleActivateClick = () => {
+      setShowMenu(false);
+      handleActivateJobProfile(job);
+    };
 
-  return (
-    <div className="bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-red-200 hover:bg-red-50 transition-shadow">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center">
-          <div className="w-12 h-12 bg-red-200 rounded-full flex items-center justify-center mr-4">
-            <div className="w-6 h-6 bg-red-200 border border-gray-800 rounded-full flex items-center justify-center">
-              <svg
-                className="w-3 h-3 text-gray-800"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                  clipRule="evenodd"
-                />
-              </svg>
+    return (
+      <div className="bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-red-200 hover:bg-red-50 transition-shadow">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center">
+            <div className="w-12 h-12 bg-red-200 rounded-full flex items-center justify-center mr-4">
+              <div className="w-6 h-6 bg-red-200 border border-gray-800 rounded-full flex items-center justify-center">
+                <svg
+                  className="w-3 h-3 text-gray-800"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
             </div>
+          </div>
+
+          <div className="relative">
+            <button
+              onClick={handleMenuClick}
+              className="p-2 hover:bg-red-100 rounded-full"
+            >
+              <MoreVertical className="w-4 h-4 text-gray-400" />
+            </button>
+
+            {showMenu && (
+              <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-300 rounded-lg shadow-lg p-1 min-w-[200px] flex flex-col gap-1">
+                {hasActivateJobProfile && (
+                  <button
+                    onClick={handleActivateClick}
+                    className="bg-blue-50 flex items-center gap-3 px-3 py-2 text-sm text-blue-600 rounded w-full border border-blue-200 hover:bg-blue-100"
+                  >
+                    Activate Job Profile
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="relative">
-          <button
-            onClick={handleMenuClick}
-            className="p-2 hover:bg-red-100 rounded-full"
-          >
-            <MoreVertical className="w-4 h-4 text-gray-400" />
-          </button>
-
-          {showMenu && (
-            <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-300 rounded-lg shadow-lg p-1 min-w-[200px] flex flex-col gap-1">
-              {hasActivateJobProfile && (
-                <button
-                  onClick={handleActivateClick}
-                  className="bg-blue-50 flex items-center gap-3 px-3 py-2 text-sm text-blue-600 rounded w-full border border-blue-200 hover:bg-blue-100"
-                >
-                  Activate Job Profile
-                </button>
-              )}
-            </div>
-          )}
+        <div className="flex-1">
+          <h3 className="text-2xl font-bold text-gray-900">{job.title}</h3>
+          <p className="text-lg text-gray-600">{job.department}</p>
         </div>
+
+        {showMenu && (
+          <div
+            className="fixed inset-0 z-0"
+            onClick={() => setShowMenu(false)}
+          />
+        )}
       </div>
-
-      <div className="flex-1">
-        <h3 className="text-2xl font-bold text-gray-900">{job.title}</h3>
-        <p className="text-lg text-gray-600">{job.department}</p>
-      </div>
-
-      {/* Click outside to close menu */}
-      {showMenu && (
-        <div className="fixed inset-0 z-0" onClick={() => setShowMenu(false)} />
-      )}
-    </div>
-  );
-};
-
+    );
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -324,17 +555,22 @@ const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
           <div>
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
               Job Profile
+              {isDepartmentSpecificUser && departments.length > 0 && (
+                <span className="text-lg font-normal text-gray-600 ml-2">
+                  - {departments[0]?.name}
+                </span>
+              )}
             </h1>
             <p className="text-gray-600">
-              Manage all job profiles with ease. Add, update, activate, or
-              deactivate job profiles to keep your organization structured and
-              efficient.
+              Manage {isDepartmentSpecificUser ? "your department" : "all"} job
+              profiles with ease. Add, update, activate, or deactivate job
+              profiles to keep your organization structured and efficient.
             </p>
           </div>
 
           {hasAddJobProfiles && (
             <button
-              onClick={() => setIsModalOpen(true)} // 👉 Open modal
+              onClick={() => setIsModalOpen(true)}
               className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
             >
               <Plus className="w-4 h-4" />
@@ -342,11 +578,11 @@ const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
             </button>
           )}
         </div>
+
         <div className="bg-white shadow-sm px-4 py-4 rounded-xl">
           {/* Tabs */}
           <div className="flex bg-gray-100 rounded-lg p-1 mb-6">
             {tabs.map((tab) => {
-              // Determine if the tab should be disabled
               const isDisabled =
                 (tab === "Active Vacancies" && !hasViewActiveVacancies) ||
                 (tab === "Inactive Vacancies" && !hasViewInactiveVacancies);
@@ -354,7 +590,7 @@ const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
               return (
                 <button
                   key={tab}
-                  onClick={() => !isDisabled && setActiveTab(tab)} // only allow click if not disabled
+                  onClick={() => !isDisabled && setActiveTab(tab)}
                   className={`flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors ${
                     activeTab === tab
                       ? "bg-white text-blue-600 shadow-sm"
@@ -364,7 +600,7 @@ const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
                       ? "opacity-50 cursor-not-allowed hover:text-gray-600"
                       : ""
                   }`}
-                  disabled={isDisabled} // disables native button interactions
+                  disabled={isDisabled}
                 >
                   {tab}
                 </button>
@@ -384,6 +620,38 @@ const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none"
               />
             </div>
+
+            {/* Department Filter - Restricted for department users */}
+            <select
+              value={departmentFilter}
+              onChange={(e) => setDepartmentFilter(e.target.value)}
+              disabled={isDepartmentSpecificUser} // Disable for department-specific users
+              className={`px-4 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 text-gray-500 focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none ${
+                isDepartmentSpecificUser
+                  ? "opacity-50 cursor-not-allowed bg-gray-100"
+                  : ""
+              }`}
+            >
+              {canViewAllDepartments ? (
+                <>
+                  <option value="">All Departments</option>
+                  {departments.map((dept) => (
+                    <option key={dept.id} value={dept.id.toString()}>
+                      {dept.name}
+                    </option>
+                  ))}
+                </>
+              ) : (
+                <>
+                  {departments.map((dept) => (
+                    <option key={dept.id} value={dept.id.toString()}>
+                      {dept.name}
+                    </option>
+                  ))}
+                </>
+              )}
+            </select>
+
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -396,6 +664,7 @@ const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
               <option value="Inactive">Inactive</option>
               <option value="Pending">Pending</option>
             </select>
+
             <button
               onClick={resetFilters}
               className="flex items-center gap-2 px-4 py-2 border border-gray-300 
@@ -418,14 +687,15 @@ const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
                   </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {jobProfiles.pending
-                    .filter((job) =>
-                      job.title.toLowerCase().includes(searchTerm.toLowerCase())
-                    )
-                    .map((job) => (
-                      <PendingJobCard key={job.id} job={job} />
-                    ))}
+                  {filterJobProfiles(jobProfiles.pending).map((job) => (
+                    <PendingJobCard key={job.id} job={job} />
+                  ))}
                 </div>
+                {filterJobProfiles(jobProfiles.pending).length === 0 && (
+                  <div className="text-center py-8 text-gray-500">
+                    No pending job profiles found.
+                  </div>
+                )}
               </div>
             )}
 
@@ -442,14 +712,15 @@ const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
                   </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {jobProfiles.active
-                    .filter((job) =>
-                      job.title.toLowerCase().includes(searchTerm.toLowerCase())
-                    )
-                    .map((job) => (
-                      <ActiveJobCard key={job.id} job={job} />
-                    ))}
+                  {filterJobProfiles(jobProfiles.active).map((job) => (
+                    <ActiveJobCard key={job.id} job={job} />
+                  ))}
                 </div>
+                {filterJobProfiles(jobProfiles.active).length === 0 && (
+                  <div className="text-center py-8 text-gray-500">
+                    No active job profiles found.
+                  </div>
+                )}
               </div>
             )}
 
@@ -466,53 +737,81 @@ const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
                   </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {jobProfiles.inactive
-                    .filter((job) =>
-                      job.title.toLowerCase().includes(searchTerm.toLowerCase())
-                    )
-                    .map((job) => (
-                      <InactiveJobCard key={job.id} job={job} />
-                    ))}
+                  {filterJobProfiles(jobProfiles.inactive).map((job) => (
+                    <InactiveJobCard key={job.id} job={job} />
+                  ))}
                 </div>
+                {filterJobProfiles(jobProfiles.inactive).length === 0 && (
+                  <div className="text-center py-8 text-gray-500">
+                    No inactive job profiles found.
+                  </div>
+                )}
               </div>
             )}
 
           {/* Pagination */}
-          <div className="flex items-center justify-between">
-            <button className="flex items-center text-gray-500 hover:text-gray-700">
+          <div className="bg-white px-6 py-4 flex items-center justify-between border-t border-gray-200">
+            {/* Previous Button */}
+            <button
+              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+              disabled={currentPage === 1}
+              className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
               <ChevronLeft className="w-4 h-4 mr-1" />
               Previous
             </button>
 
-            <div className="flex items-center space-x-2">
-              {[1, 2, 3, 4, 5].map((page) => (
-                <button
-                  key={page}
-                  onClick={() => setCurrentPage(page)}
-                  className={`w-8 h-8 rounded ${
-                    currentPage === page
-                      ? "bg-blue-600 text-white"
-                      : "text-gray-500 hover:bg-gray-100"
-                  }`}
-                >
-                  {page === 5 ? "..." : page}
-                </button>
-              ))}
-              <span className="text-gray-500">40</span>
+            {/* Page Numbers */}
+            <div className="flex gap-1">
+              {getPageNumbers(
+                currentPage,
+                getPaginatedJobs(jobProfiles.active).totalPages
+              ).map((page, idx) =>
+                page === "..." ? (
+                  <span key={idx} className="px-3 py-2 text-sm text-gray-400">
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    key={idx}
+                    onClick={() => setCurrentPage(page as number)}
+                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                      currentPage === page
+                        ? "bg-blue-600 text-white"
+                        : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                    }`}
+                  >
+                    {page}
+                  </button>
+                )
+              )}
             </div>
 
-            <button className="flex items-center text-gray-500 hover:text-gray-700">
+            {/* Next Button */}
+            <button
+              onClick={() =>
+                setCurrentPage((prev) =>
+                  Math.min(
+                    prev + 1,
+                    getPaginatedJobs(jobProfiles.active).totalPages
+                  )
+                )
+              }
+              disabled={
+                currentPage === getPaginatedJobs(jobProfiles.active).totalPages
+              }
+              className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
               Next
               <ChevronRight className="w-4 h-4 ml-1" />
             </button>
           </div>
         </div>
 
-        {/* 👉 AddJobProfileModal */}
         <AddJobProfileModal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
-          onSave={fetchJobProfiles} // Refresh job profiles after adding
+          onSave={fetchJobProfiles}
         />
       </div>
     </div>
