@@ -13,6 +13,7 @@ import {
 import { authService } from "../../services/auth";
 import api from "../../services/api";
 import AddJobProfileModal from "./addJobProfile";
+import ActivateDeactivateJobProfile from "./activateDeactivateJobProfile";
 
 // Define a type for job profiles
 type JobProfile = {
@@ -20,15 +21,18 @@ type JobProfile = {
   title: string;
   department: string;
   department_id: number;
+  status: "Active" | "Deactive";
   vacancies?: number;
   users?: number;
 };
+
 
 // Define a type for departments
 type Department = {
   id: number;
   name: string;
 };
+
 
 
 
@@ -39,6 +43,9 @@ const JobProfileManagement = () => {
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  
+
 
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
@@ -53,6 +60,10 @@ const JobProfileManagement = () => {
     userRole === "Department_User" || userRole === "Department_Head";
 
   const canViewAllDepartments = ["Admin", "HR"].includes(userRole);
+
+  const [selectedJobProfileId, setSelectedJobProfileId] = useState<number | null>(null);
+const [isActivateDeactivateModalOpen, setIsActivateDeactivateModalOpen] = useState(false);
+
 
   // Define feature permissions
   const hasAddJobProfiles = allowedFeatureIds.includes("JP001");
@@ -222,13 +233,15 @@ const JobProfileManagement = () => {
 
       data.forEach((job: APIJobProfile) => {
         const jobData: JobProfile = {
-          id: job.job_profile_id,
-          title: job.job_title,
-          department: job.department_name,
-          department_id: job.department_id,
-          vacancies: job.vacancies_count || 0,
-          users: job.users_count || 0,
-        };
+  id: job.job_profile_id,
+  title: job.job_title,
+  department: job.department_name,
+  department_id: job.department_id,
+  vacancies: job.vacancies_count || 0,
+  users: job.users_count || 0,
+  status: job.is_active ? "Active" : "Deactive",
+};
+
 
         const shouldIncludeJob =
           canViewAllDepartments ||
@@ -334,13 +347,45 @@ const JobProfileManagement = () => {
     console.log("Editing vacancy for:", job.title);
   };
 
-  const handleDeactivateJobProfile = (job: { title: any }) => {
-    console.log("Deactivating job profile:", job.title);
-  };
+  const handleDeactivateJobProfile = (job: JobProfile) => {
+  setSelectedJobProfileId(job.id);
+  setIsActivateDeactivateModalOpen(true);
+};
 
-  const handleActivateJobProfile = (job: { title: any }) => {
-    console.log("Activating job profile:", job.title);
-  };
+const handleActivateJobProfile = (job: JobProfile) => {
+  setSelectedJobProfileId(job.id);
+  setIsActivateDeactivateModalOpen(true);
+};
+
+    const handleJobProfileStatusUpdate = (jobProfileId: number, newStatus: "Active" | "Deactive") => {
+  setJobProfiles((prev) => {
+    const updateStatus = (jobs: JobProfile[]) =>
+      jobs.map((job) =>
+        job.id === jobProfileId
+          ? { ...job, status: newStatus }
+          : job
+      );
+
+    return {
+      pending: updateStatus(prev.pending),
+      active: updateStatus(prev.active),
+      inactive: updateStatus(prev.inactive),
+    };
+  });
+
+  // Show confirmation message
+  setSuccessMessage(
+    newStatus === "Active"
+      ? "Job profile activated successfully."
+      : "Job profile deactivated successfully."
+  );
+
+  // Automatically clear notification after 3 seconds
+  setTimeout(() => setSuccessMessage(null), 3000);
+
+  // Optionally refresh from API
+  fetchJobProfiles();
+};
 
   const PendingJobCard: React.FC<{ job: JobProfile }> = ({ job }) => (
     <div className="bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-yellow-100 hover:bg-yellow-50 transition-shadow">
@@ -540,6 +585,42 @@ const JobProfileManagement = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
+
+      {successMessage && (
+        <div className="fixed top-0 left-0 right-0 z-50">
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
+          style={{ animation: "slideInOut 3s forwards" }}
+          >
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                <svg
+                  className="w-4 h-4 text-gray-900 font-medium"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+            <span className="text-gray-900 font-medium">{successMessage}</span>
+          </div>
+        </div>
+      )}
+
+       {/* Animation CSS */}
+    <style>{`
+      @keyframes slideInOut {
+        0% { transform: translateY(-100%); opacity: 0; }
+        10% { transform: translateY(0); opacity: 1; }
+        90% { transform: translateY(0); opacity: 1; }
+        100% { transform: translateY(-100%); opacity: 0; }
+      }
+    `}</style>
+
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
@@ -804,6 +885,16 @@ const JobProfileManagement = () => {
           onClose={() => setIsModalOpen(false)}
           onSave={fetchJobProfiles}
         />
+
+        {isActivateDeactivateModalOpen && selectedJobProfileId && (
+  <ActivateDeactivateJobProfile
+    jobProfileId={selectedJobProfileId}
+    jobProfiles={[...jobProfiles.pending, ...jobProfiles.active, ...jobProfiles.inactive]}
+    onClose={() => setIsActivateDeactivateModalOpen(false)}
+    onJobProfileStatusUpdate={handleJobProfileStatusUpdate}
+  />
+)}
+
       </div>
     </div>
   );
