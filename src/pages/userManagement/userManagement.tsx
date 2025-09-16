@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import notFound from "../../assets/images/NotFound.png";
 import avatar from "../../assets/images/avatar.png";
-import CustomizeFeatures from "./customizeFeatures";
 import ActivateDeactivateUser from "./activateDeactivateUser";
 import { authService } from "../../services/auth";
 
@@ -41,7 +40,6 @@ const UserManagement: React.FC = () => {
   const [roleFilter, setRoleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
   const [openRoleDropdown, setOpenRoleDropdown] = useState(false);
   const [openStatusDropdown, setOpenStatusDropdown] = useState(false);
@@ -60,7 +58,6 @@ const UserManagement: React.FC = () => {
   // Get logged-in user and feature permissions
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
   // Define feature permissions
   const hasViewUsers = allowedFeatureIds.includes("UM001"); // Can view users table
@@ -180,13 +177,7 @@ const UserManagement: React.FC = () => {
   };
 
   // Handle customize features save
-  const handleCustomizeFeaturesSave = () => {
-    setSuccessMessage("Custom permission updated successfully !");
-    setShowCustomizeModal(false);
-
-    // Remove message after 3 seconds
-    setTimeout(() => setSuccessMessage(""), 3000);
-  };
+  
 
   // ActionMenu
   const ActionMenu = ({ user }: { user: User }) => {
@@ -224,6 +215,7 @@ const UserManagement: React.FC = () => {
             }`}
             onClick={() => {
               if (!isDeactivated) {
+                
                 navigate(`/users/resetpassword/${user.id}`, { state: user });
                 setActiveDropdown(null);
               }
@@ -241,8 +233,7 @@ const UserManagement: React.FC = () => {
           <button
             onClick={() => {
               if (!isDeactivated) {
-                setSelectedUser(user);
-                setShowCustomizeModal(true);
+                navigate(`/users/customizefeatures/${user.id}`, { state: user });
                 setActiveDropdown(null);
               }
             }}
@@ -661,15 +652,6 @@ const UserManagement: React.FC = () => {
           )}
         </div>
       </div>
-
-      {/* Customize Modal */}
-      {showCustomizeModal && selectedUser ? (
-        <CustomizeFeatures
-          userId={selectedUser.id} // ✅ safe, TS knows it's not null
-          onClose={() => setShowCustomizeModal(false)}
-          onSave={handleCustomizeFeaturesSave}
-        />
-      ) : null}
 
       {/* Activate/Deactivate Modal */}
       {showActivateDeactivateModal && selectedUserId && (
