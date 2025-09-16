@@ -21,10 +21,17 @@ const HeaderNav = () => {
     "/settings": "Settings",
   };
 
-  // Function to get page title from current path
-  const getPageTitle = (): string => {
-    return routeTitles[location.pathname] || "Dashboard";
-  };
+
+const state = location.state as { title?: string };
+
+const getPageTitle = (): string => {
+  if (location.pathname.startsWith("/job-profile/") && state?.title) {
+    return state.title; 
+  }
+  return routeTitles[location.pathname] || "Dashboard";
+};
+
+
 
   // Function to handle navigation
   const handleNavigate = (path: string) => {
@@ -63,6 +70,15 @@ const HeaderNav = () => {
         });
       }
     }
+
+  // Sub-level (job-profile/:id)
+  if (pathSegments.length > 1 && pathSegments[0] === "job-profile") {
+    breadcrumbs.push({
+      title: state?.title || "Details", 
+      path: location.pathname,          
+      isActive: true
+    });
+  }
     
     return breadcrumbs;
   };
