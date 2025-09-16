@@ -13,7 +13,7 @@ import DepartmentManagement from "../pages/departmentManagement/departmentManage
 import AddUser from "../pages/userManagement/addUser.tsx";
 import EditUser from "../pages/userManagement/editUser.tsx";
 import JobProfileManagement from "../pages/jobProfileManagement/jobProfileManagement.tsx";
-
+import JobProfileDetail from "../pages/jobProfileManagement/JobProfileDetail";
 
 
 // Role-based route guard component
@@ -54,6 +54,7 @@ function AppRoutes() {
       <Route path="/job-profile" element={<Layout><JobProfileManagement/></Layout>} />
       <Route path="/candidates" element={<Layout><div>Candidates Content</div></Layout>} />
       <Route path="/system/assignfeatures" element={<Layout><AssignFeatures/></Layout>} />
+      <Route path="/job-profile/:id" element={ <Layout><JobProfileDetail /></Layout>} />
 
 
       {/* Protected Routes */}
