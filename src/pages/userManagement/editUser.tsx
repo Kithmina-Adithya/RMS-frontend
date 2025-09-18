@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "../../services/api";
+import {useUnsavedChangesContext} from '../../components/UnsavedChangesContext';
  
 interface Role {
   role_id: number;
@@ -27,6 +28,12 @@ interface User {
 const EditUsersContent: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Unsaved changes context
+  const { setHasUnsavedChanges } = useUnsavedChangesContext();
+
+ 
+  
  
   const user = location.state as User | undefined;
  
@@ -42,6 +49,14 @@ const EditUsersContent: React.FC = () => {
   const [jobRoles, setJobRoles] = useState<JobRole[]>([]);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
+
+  // Check for unsaved changes
+  useEffect(() => {
+    // Only check once original data is loaded
+    if (originalData && roles.length > 0 && jobRoles.length > 0) {
+      setHasUnsavedChanges(hasChanges());
+    }
+  }, [formData, originalData, roles, jobRoles, setHasUnsavedChanges]);
  
   // Initialize form
   useEffect(() => {
@@ -149,6 +164,7 @@ const EditUsersContent: React.FC = () => {
         );
  
         if (res.data.success) {
+          setHasUnsavedChanges(false); // reset unsaved changes
           setShowNotification(true); //  show success notification
           setTimeout(() => {
             setShowNotification(false);
@@ -169,7 +185,11 @@ const EditUsersContent: React.FC = () => {
     }
   };
  
-  const handleCancel = () => navigate("/users");
+  const handleCancel = () => 
+    {
+      setHasUnsavedChanges(false);//Reset Unsaved Changes
+      navigate("/users");
+    };
  
   if (!user) {
     return (
