@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { authService } from "../../services/auth";
 import api from "../../services/api";
+import ApproveRejectJobProfile from "./approveRejectJobProfile"
 
 type JobProfile = {
   job_profile_id: number;
@@ -62,16 +63,7 @@ const JobProfileDetail: React.FC = () => {
         <h1 className="text-2xl font-bold text-gray-900">{job.job_title}</h1>
         {hasApproveReject && (
           <div className="space-x-3">
-            {!job.is_approved && (
-              <>
-                <button className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 transition">
-                  Approve
-                </button>
-                <button className="px-4 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition">
-                  Reject
-                </button>
-              </>
-            )}
+            <ApproveRejectJobProfile/>
           </div>
         )}
       </div>
