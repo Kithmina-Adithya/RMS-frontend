@@ -726,7 +726,7 @@ const JobProfileManagement = () => {
               className={`px-4 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none ${
                 isDepartmentSpecificUser
                   ? "text-gray-400 cursor-not-allowed"
-                  : "text-gray-700"
+                  : "text-gray-500"
               }`}
             >
               <option value="">All Departments</option>
