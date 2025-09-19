@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { Search } from "lucide-react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../../services/api";
+import { useUnsavedChangesContext } from "../../components/UnsavedChangesContext";
+
 
 interface User {
   id: number;
@@ -59,6 +61,9 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
   };
 
   const [features, setFeatures] = useState<Feature[]>([]);
+  const [originalFeatures, setOriginalFeatures] = useState<Feature[]>([]);
+  const [hasChanges, setHasChanges] = useState(false);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState<Feature[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -69,6 +74,10 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [successMessage, setSuccessMessage] = useState("");
+
+  //unsaved changes context for page shifting notification
+  const { setHasUnsavedChanges } = useUnsavedChangesContext();
+
 
   const [, setJobRoles] = useState<
     { job_profile_id: number; job_title: string }[]
@@ -155,6 +164,7 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
         );
 
         setFeatures(mappedFeatures);
+        setOriginalFeatures(mappedFeatures);
       } catch (err: any) {
         console.error("Error fetching features:", err);
         setError(err.response?.data?.message || "Failed to fetch features");
@@ -165,6 +175,14 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
 
     fetchFeatures();
   }, [userId]);
+
+  // Check for changes between current and original features
+  const checkForChanges = (newFeatures: Feature[]) => {
+    const changed = JSON.stringify(newFeatures) !== JSON.stringify(originalFeatures);
+    setHasChanges(changed);
+    setHasUnsavedChanges(changed); // Update context
+  };
+  
 
   // Search features from backend
   const searchFeatures = async (query: string) => {
@@ -285,13 +303,13 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
 
   // Toggle checkbox from main list
   const handleFeatureToggle = (featureId: string) => {
-    setFeatures((prevFeatures) =>
-      prevFeatures.map((feature) =>
-        feature.id === featureId
-          ? { ...feature, checked: !feature.checked }
-          : feature
-      )
-    );
+    setFeatures((prevFeatures) => {
+      const updated = prevFeatures.map((f) =>
+        f.id === featureId ? { ...f, checked: !f.checked } : f
+      );
+      checkForChanges(updated);
+      return updated;
+    });
   };
 
   // Save features
@@ -335,6 +353,9 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
         headers: { Authorization: `Bearer ${token}` },
       });
 
+      setHasUnsavedChanges(false);// Clear unsaved changes in context
+      setOriginalFeatures(features);
+      setHasChanges(false);
       setSuccessMessage("Custom permission updated successfully!");
       setTimeout(() => {
         setSuccessMessage("");
@@ -347,6 +368,14 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
       setLoading(false);
     }
   };
+
+  // Clear unsaved changes on unmount
+  useEffect(() => {
+    return () => {
+      setHasUnsavedChanges(false);
+    };
+  }, [setHasUnsavedChanges]);
+  
 
   const content = (
     <>
@@ -449,35 +478,30 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
                   <span className="font-medium">Job Role:</span>{" "}
                   {selectedUser.jobRole || `ID: ${selectedUser.job_title}`}
                 </p>
-                
               </div>
             </div>
           )}
 
-          {/* Buttons */}
-          <div className="mb-4 flex justify-end space-x-3">
-            <button
-              onClick={handleClose}
-              disabled={loading}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-gray-200 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={() => setShowConfirmSave(true)}
-              disabled={loading}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 transition-colors"
-            >
-              {loading ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                  Saving...
-                </>
-              ) : (
-                `Save`
-              )}
-            </button>
-          </div>
+          {hasChanges && (
+            <div className="mb-4 flex justify-end space-x-3">
+              <button
+                onClick={() => {
+                  setFeatures(originalFeatures);
+                  setHasChanges(false);
+                  setHasUnsavedChanges(false);
+                }}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveFeatures}
+                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700"
+              >
+                Save
+              </button>
+            </div>
+          )}
         </div>
       )}
 
