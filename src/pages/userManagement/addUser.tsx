@@ -346,7 +346,7 @@ const AddUsersContent: React.FC = () => {
           {/* Role Dropdown */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Role
+              Role <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <select
@@ -379,7 +379,7 @@ const AddUsersContent: React.FC = () => {
           {/* Job Role Dropdown */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Job Profile
+              Job Profile <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <select
@@ -415,7 +415,7 @@ const AddUsersContent: React.FC = () => {
           {/* Name Input */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Name
+              Name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -434,13 +434,13 @@ const AddUsersContent: React.FC = () => {
           {/* ID Input */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              ID
+              Employee No:  <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={formData.id}
               onChange={(e) => handleInputChange("id", e.target.value)}
-              placeholder="Enter user ID"
+              placeholder="Enter user employee no:"
               className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
                 errors.id ? "border-red-500" : "border-gray-300"
               }`}
@@ -453,13 +453,13 @@ const AddUsersContent: React.FC = () => {
           {/* Email Input */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Email
+              Email <span className="text-red-500">*</span>
             </label>
             <input
               type="email"
               value={formData.email}
               onChange={(e) => handleInputChange("email", e.target.value)}
-              placeholder="Enter user email"
+              placeholder="user@orelit.com"
               className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none ${
                 errors.email ? "border-red-500" : "border-gray-300"
               }`}
@@ -472,7 +472,7 @@ const AddUsersContent: React.FC = () => {
           {/* Password Input */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Password
+              Password <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <input

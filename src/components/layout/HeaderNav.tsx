@@ -14,6 +14,7 @@ const HeaderNav = () => {
     "/users/customizefeatures": "Customize Features",
     "/departments": "Department Management",
     "/job-profile": "Job Profile",
+    "/job-profile/addjob-profile": "Add Job Profile",
     "/candidates": "Candidate Management",
     "/maintenance": "System Maintenance",
     "/system/assignfeatures": "Assign Features",
@@ -50,22 +51,32 @@ const HeaderNav = () => {
       }
     }
 
-    // Add sub-level if exists
+    // Add sub-level if exists and it's a mapped route
     if (pathSegments.length > 1) {
       const fullPath = `/${pathSegments[0]}/${pathSegments[1]}`;
+
+      // Check if it's a mapped route first
       if (routeTitles[fullPath]) {
         breadcrumbs.push({
           title: routeTitles[fullPath],
           path: fullPath,
+          isActive: pathSegments.length === 2,
+        });
+      }
+      // If not a mapped route, check if it's a dynamic route
+      else if (pathSegments.length === 2 && state?.title) {
+        breadcrumbs.push({
+          title: state.title,
+          path: location.pathname,
           isActive: true,
         });
       }
     }
 
-    // Sub-level (job-profile/:id)
-    if (pathSegments.length > 1 && pathSegments[0] === "job-profile") {
+    // Add third level if exists
+    if (pathSegments.length > 2 && state?.title) {
       breadcrumbs.push({
-        title: state?.title || "Details",
+        title: state.title,
         path: location.pathname,
         isActive: true,
       });

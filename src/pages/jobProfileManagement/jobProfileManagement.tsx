@@ -13,7 +13,6 @@ import {
 
 import { authService } from "../../services/auth";
 import api from "../../services/api";
-import AddJobProfileModal from "./addJobProfile";
 import ActivateDeactivateJobProfile from "./activateDeactivateJobProfile";
 
 // Define a type for job profiles
@@ -338,8 +337,6 @@ const JobProfileManagement = () => {
   };
 
   const tabs = ["All", "Active Vacancies", "Inactive Vacancies"];
-
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Action handlers
   const handleAddVacancy = (job: { title: any; id: number }) => {
@@ -670,7 +667,7 @@ const JobProfileManagement = () => {
 
           {hasAddJobProfiles && (
             <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={() => navigate("/job-profile/addjob-profile")}
               className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
             >
               <Plus className="w-4 h-4" />
@@ -896,11 +893,7 @@ const JobProfileManagement = () => {
           </div>
         </div>
 
-        <AddJobProfileModal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          onSave={fetchJobProfiles}
-        />
+        
 
         {isActivateDeactivateModalOpen && selectedJobProfileId && (
           <ActivateDeactivateJobProfile

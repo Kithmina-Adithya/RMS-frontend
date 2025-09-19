@@ -15,6 +15,7 @@ import EditUser from "../pages/userManagement/editUser.tsx";
 import JobProfileManagement from "../pages/jobProfileManagement/jobProfileManagement.tsx";
 import JobProfileDetail from "../pages/jobProfileManagement/JobProfileDetail";
 import CustomizeFeatures from "../pages/userManagement/customizeFeatures.tsx";
+import AddJobProfilePage from "../pages/jobProfileManagement/addJobProfile.tsx";
 
 // Role-based route guard component
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
@@ -93,6 +94,16 @@ function AppRoutes() {
           <ProtectedRoute>
             <Layout>
               <JobProfileManagement />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/job-profile/addjob-profile"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <AddJobProfilePage/>
             </Layout>
           </ProtectedRoute>
         }
