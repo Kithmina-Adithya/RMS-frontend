@@ -44,14 +44,6 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
   const isRouteComponent = !propUserId && !propOnClose && !propOnSave;
   const userId = isRouteComponent ? (id ? parseInt(id, 10) : null) : propUserId;
 
-  const handleClose = () => {
-    if (isRouteComponent) {
-      navigate("/users");
-    } else if (propOnClose) {
-      propOnClose();
-    }
-  };
-
   const handleSave = () => {
     if (isRouteComponent) {
       navigate("/users");
