@@ -4,7 +4,6 @@ import { useParams, useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { useUnsavedChangesContext } from "../../components/UnsavedChangesContext";
 
-
 interface User {
   id: number;
   name: string;
@@ -69,7 +68,6 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
 
   //unsaved changes context for page shifting notification
   const { setHasUnsavedChanges } = useUnsavedChangesContext();
-
 
   const [, setJobRoles] = useState<
     { job_profile_id: number; job_title: string }[]
@@ -170,11 +168,11 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
 
   // Check for changes between current and original features
   const checkForChanges = (newFeatures: Feature[]) => {
-    const changed = JSON.stringify(newFeatures) !== JSON.stringify(originalFeatures);
+    const changed =
+      JSON.stringify(newFeatures) !== JSON.stringify(originalFeatures);
     setHasChanges(changed);
     setHasUnsavedChanges(changed); // Update context
   };
-  
 
   // Search features from backend
   const searchFeatures = async (query: string) => {
@@ -305,7 +303,6 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
   };
 
   // Save features
-  // Save features
   const handleSaveFeatures = async () => {
     if (!userId) return;
 
@@ -345,7 +342,7 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      setHasUnsavedChanges(false);// Clear unsaved changes in context
+      setHasUnsavedChanges(false); // Clear unsaved changes in context
       setOriginalFeatures(features);
       setHasChanges(false);
       setSuccessMessage("Custom permission updated successfully!");
@@ -367,7 +364,6 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
       setHasUnsavedChanges(false);
     };
   }, [setHasUnsavedChanges]);
-  
 
   const content = (
     <>
@@ -567,7 +563,6 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
         )}
       </div>
 
-      {/* Selected Features */}
       {/* Selected Features */}
       <div className={`mb-20 ${isRouteComponent ? "min-h-96" : "min-h-80"}`}>
         <div
