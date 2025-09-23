@@ -9,6 +9,7 @@ import {
   Clock,
   RotateCcw,
   Edit3,
+  ChevronDown,
 } from "lucide-react";
 
 import { authService } from "../../services/auth";
@@ -41,6 +42,8 @@ const JobProfileManagement = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const navigate = useNavigate();
+  const [openDepartmentDropdown, setOpenDepartmentDropdown] = useState(false);
+  const [openStatusDropdown, setOpenStatusDropdown] = useState(false);
 
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
@@ -718,37 +721,79 @@ const JobProfileManagement = () => {
               />
             </div>
 
-            {/* Department Filter - Restricted for department users */}
-            <select
-              value={departmentFilter}
-              onChange={(e) => setDepartmentFilter(e.target.value)}
-              disabled={isDepartmentSpecificUser}
-              className={`px-4 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none ${
-                isDepartmentSpecificUser
-                  ? "text-gray-400 cursor-not-allowed"
-                  : "text-gray-500"
-              }`}
-            >
-              <option value="">All Departments</option>
-              {departments.map((dept) => (
-                <option key={dept.id} value={dept.id}>
-                  {dept.name}
-                </option>
-              ))}
-            </select>
+            {/* Department Filter - Custom Dropdown */}
+            <div className="relative custom-dropdown min-w-[210px]">
+              <button
+                onClick={() =>
+                  setOpenDepartmentDropdown(!openDepartmentDropdown)
+                }
+                disabled={isDepartmentSpecificUser}
+                className={`w-full text-left px-3 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 flex justify-between items-center focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none ${
+                  isDepartmentSpecificUser
+                    ? "text-gray-400 cursor-not-allowed"
+                    : "text-gray-500"
+                }`}
+              >
+                {departmentFilter
+                  ? departments.find(
+                      (dept) => dept.id === Number(departmentFilter)
+                    )?.name
+                  : "All Departments"}
+                <ChevronDown className="w-4 h-4 ml-2" />
+              </button>
+              {openDepartmentDropdown && !isDepartmentSpecificUser && (
+                <div className="absolute mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg z-20">
+                  <div
+                    onClick={() => {
+                      setDepartmentFilter("");
+                      setOpenDepartmentDropdown(false);
+                    }}
+                    className="px-3 py-2 hover:bg-gray-100 cursor-pointer rounded-md"
+                  >
+                    All Departments
+                  </div>
+                  {departments.map((dept) => (
+                    <div
+                      key={dept.id}
+                      onClick={() => {
+                        setDepartmentFilter(dept.id.toString());
+                        setOpenDepartmentDropdown(false);
+                      }}
+                      className="px-3 py-2 hover:bg-gray-100 cursor-pointer rounded-md"
+                    >
+                      {dept.name}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 flex justify-between items-center text-gray-500 focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none"
-            >
-              <option value="" disabled hidden>
-                Job Profile Status
-              </option>
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-              <option value="Pending">Pending</option>
-            </select>
+            {/* Status Filter - Custom Dropdown */}
+            <div className="relative custom-dropdown min-w-[120px]">
+              <button
+                onClick={() => setOpenStatusDropdown(!openStatusDropdown)}
+                className="w-full text-left px-3 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 flex justify-between items-center text-gray-500 focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none"
+              >
+                {statusFilter || "Job Profile Status"}
+                <ChevronDown className="w-4 h-4 ml-2" />
+              </button>
+              {openStatusDropdown && (
+                <div className="absolute mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg z-20">
+                  {["Active", "Inactive", "Pending"].map((status) => (
+                    <div
+                      key={status}
+                      onClick={() => {
+                        setStatusFilter(status);
+                        setOpenStatusDropdown(false);
+                      }}
+                      className="px-3 py-2 hover:bg-gray-100 cursor-pointer rounded-md"
+                    >
+                      {status}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <button
               onClick={resetFilters}
@@ -892,8 +937,6 @@ const JobProfileManagement = () => {
             </button>
           </div>
         </div>
-
-        
 
         {isActivateDeactivateModalOpen && selectedJobProfileId && (
           <ActivateDeactivateJobProfile
