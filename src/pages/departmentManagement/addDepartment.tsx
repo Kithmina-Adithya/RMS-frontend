@@ -353,7 +353,7 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
               {/* Department Name */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Department Name
+                  Department Name <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"

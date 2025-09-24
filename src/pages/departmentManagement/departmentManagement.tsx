@@ -85,15 +85,12 @@ const DepartmentManagement: React.FC = () => {
         throw new Error("No authentication token found. Please log in again.");
       }
 
-      const response = await api.get(
-        "/departments/list/all",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await api.get("/departments/list/all", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
 
       if (response.status !== 200) {
         if (response.status === 401) {
@@ -188,19 +185,23 @@ const DepartmentManagement: React.FC = () => {
     } catch (err: unknown) {
       console.error("Error updating department:", err);
       // Handle axios errors for adding departments
-      if (err && typeof err === 'object' && 'response' in err) {
+      if (err && typeof err === "object" && "response" in err) {
         const axiosErr = err as { response?: { data?: { message?: string } } };
         if (axiosErr.response?.data?.message) {
           setErrorMessage(axiosErr.response.data.message);
         } else {
-          setErrorMessage("Failed to update department status. Please try again.");
+          setErrorMessage(
+            "Failed to update department status. Please try again."
+          );
         }
       } else if (err instanceof Error && err.message) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage("Failed to update department status. Please try again.");
+        setErrorMessage(
+          "Failed to update department status. Please try again."
+        );
       }
-        
+
       setTimeout(() => setErrorMessage(""), 5000);
     }
   };
@@ -503,7 +504,8 @@ const DepartmentManagement: React.FC = () => {
           {/* Reset Button */}
           <button
             onClick={resetFilters}
-            className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-60"
+            className="flex items-center gap-2 px-4 py-2 border border-gray-300 
+                                 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
           >
             <RotateCcw className="w-4 h-4" /> Reset
           </button>

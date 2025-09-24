@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Search, ChevronDown } from "lucide-react";
 import notFound from "../assets/images/assignFeatures/NotFound.png";
 import api from "../services/api";
+import { useUnsavedChangesContext } from "../components/UnsavedChangesContext";
 
 // Define role keys
 type RoleKey = "departmentHead" | "hrHead" | "admin" | "departmentUser";
@@ -40,6 +41,12 @@ const AssignFeaturesContent: React.FC = () => {
   const [hasChanges, setHasChanges] = useState<boolean>(false);
   const [showConfirmModal, setShowConfirmModal] = useState<boolean>(false);
   const [showNotification, setShowNotification] = useState<boolean>(false);
+
+  // Unsaved changes context
+  const { setHasUnsavedChanges } = useUnsavedChangesContext();
+  useEffect(() => {
+    setHasUnsavedChanges(hasChanges);
+  }, [hasChanges, setHasUnsavedChanges]);
 
   const ITEMS_PER_PAGE = 20;
 

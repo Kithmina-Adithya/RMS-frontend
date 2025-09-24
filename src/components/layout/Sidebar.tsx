@@ -21,6 +21,7 @@ import smallLogo from "../../assets/images/sidebar/rmsMiniLogo.jpeg";
 import { authService } from "../../services/auth";
 import avatar from "../../assets/images/avatar.png";
 import api from "../../services/api";
+import { useUnsavedChangesContext } from '../UnsavedChangesContext';
 
 // Feature groups mapping (by prefix)
 const featureGroups: Record<
@@ -69,6 +70,17 @@ const Sidebar = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  //for unsaved changes
+  const { checkUnsavedChanges } = useUnsavedChangesContext();
+
+  //Create a navigation handler function becuse we need to check unsaved changes before navigating
+  const handleNavigation = (path: string, event: React.MouseEvent) => {
+    event.preventDefault();
+    const canNavigate = checkUnsavedChanges(() => navigate(path));
+    if (canNavigate) {
+      navigate(path);
+    }
+  };
 
   // Get logged-in user and feature_ids
   const currentUser = authService.getCurrentUser();
@@ -210,9 +222,9 @@ const Sidebar = () => {
             {filteredMenu
               .filter((item: any) => menuItems.includes(item))
               .map((item: any) => (
-                <Link
-                  key={item.path}
-                  to={item.path}
+                <a
+                href={item.path}
+                onClick={(e) => handleNavigation(item.path, e)}
                   className={`flex items-center ${
                     isCollapsed ? "px-3 justify-center" : "px-4"
                   } py-2.5 text-gray-700 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${
@@ -225,7 +237,7 @@ const Sidebar = () => {
                   {!isCollapsed && (
                     <span className="text-sm ml-3">{item.label}</span>
                   )}
-                </Link>
+                </a>
               ))}
           </div>
           <br />

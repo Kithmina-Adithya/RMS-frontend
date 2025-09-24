@@ -13,25 +13,16 @@ import DepartmentManagement from "../pages/departmentManagement/departmentManage
 import AddUser from "../pages/userManagement/addUser.tsx";
 import EditUser from "../pages/userManagement/editUser.tsx";
 import JobProfileManagement from "../pages/jobProfileManagement/jobProfileManagement.tsx";
-
-
+import JobProfileDetail from "../pages/jobProfileManagement/JobProfileDetail";
+import CustomizeFeatures from "../pages/userManagement/customizeFeatures.tsx";
+import AddJobProfilePage from "../pages/jobProfileManagement/addJobProfile.tsx";
 
 // Role-based route guard component
-const ProtectedRoute = ({
-  children,
-  allowedRoles,
-}: {
-  children: JSX.Element;
-  allowedRoles: string[];
-}) => {
+const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const user = authService.getCurrentUser();
 
   if (!user) {
     return <Navigate to="/" replace />;
-  }
-
-  if (!allowedRoles.includes(user.role)) {
-    return <Navigate to="/dashboard" replace />;
   }
 
   return children;
@@ -43,69 +34,120 @@ function AppRoutes() {
       {/* Public Routes */}
       <Route path="/" element={<SignIn />} />
       <Route path="/forgotPassword" element={<ForgotPassword />} />
-      
 
       {/* Test Routes */}
-      <Route path="/dashboard" element={<Layout><div>Dashboard Content</div></Layout>} />
-      <Route path="/departments" element={<Layout><DepartmentManagement/></Layout>} />
-      <Route path="/users" element={<Layout><UserManagement/></Layout>} />
-      <Route path="/users/addusers" element={<Layout><div><AddUser/></div></Layout>} />
-      <Route path="/users/editusers/:id" element={<Layout><EditUser/></Layout>} />
-      <Route path="/job-profile" element={<Layout><JobProfileManagement/></Layout>} />
-      <Route path="/candidates" element={<Layout><div>Candidates Content</div></Layout>} />
-      <Route path="/system/assignfeatures" element={<Layout><AssignFeatures/></Layout>} />
-
-
-      {/* Protected Routes */}
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute
-            allowedRoles={["admin", "hr", "department_head", "department_user"]}
-          >
+          <ProtectedRoute>
             <Layout>
-              <div>Dashboard </div>
+              <div>Dashboard Content</div>
             </Layout>
           </ProtectedRoute>
         }
       />
-
-      {/* Admin Only Routes */}
+      <Route
+        path="/departments"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <DepartmentManagement />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/users"
         element={
-          <ProtectedRoute allowedRoles={["admin"]}>
+          <ProtectedRoute>
             <Layout>
-            <div>User Management</div>
+              <UserManagement />
             </Layout>
           </ProtectedRoute>
         }
       />
-<Route
-        path="/system/assignfeatures"
+      <Route
+        path="/users/addusers"
         element={
-          <ProtectedRoute allowedRoles={["admin"]}>
+          <ProtectedRoute>
             <Layout>
-            <AssignFeatures/>
+              <div>
+                <AddUser />
+              </div>
             </Layout>
           </ProtectedRoute>
         }
       />
-
-
-      {/* Admin and HR Routes */}
+      <Route
+        path="/users/editusers/:id"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <EditUser />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/job-profile"
         element={
-          <ProtectedRoute allowedRoles={["admin", "hr"]}>
+          <ProtectedRoute>
             <Layout>
-              <div>Job Profile Management</div>
+              <JobProfileManagement />
             </Layout>
           </ProtectedRoute>
         }
       />
-
-      {/* Other protected routes... */}
+      <Route
+        path="/job-profile/addjob-profile"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <AddJobProfilePage/>
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/candidates"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <div>Candidates Content</div>
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/system/assignfeatures"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <AssignFeatures />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/job-profile/:id"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <JobProfileDetail />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/users/customizefeatures/:id"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <CustomizeFeatures />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   );
 }
