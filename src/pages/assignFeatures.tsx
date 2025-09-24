@@ -43,25 +43,10 @@ const AssignFeaturesContent: React.FC = () => {
   const [showNotification, setShowNotification] = useState<boolean>(false);
 
   // Unsaved changes context
-  const { setHasUnsavedChanges, showModal, setShowModal, pendingNavigation, setPendingNavigation } = useUnsavedChangesContext();
+  const { setHasUnsavedChanges } = useUnsavedChangesContext();
   useEffect(() => {
     setHasUnsavedChanges(hasChanges);
   }, [hasChanges, setHasUnsavedChanges]);
-
-  // Handlers for unsaved changes modal
-  const handleStay = () => {
-    setShowModal(false);
-    setPendingNavigation(null);
-  };
-  const handleLeave = () => {
-    
-    setHasUnsavedChanges(false);
-    setShowModal(false);
-    if (pendingNavigation) {
-      pendingNavigation();
-    }
-    setPendingNavigation(null);
-  };
 
   const ITEMS_PER_PAGE = 20;
 
