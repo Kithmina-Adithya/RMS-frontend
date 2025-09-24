@@ -42,6 +42,12 @@ const featureGroups: Record<
     path: "/job-profile",
     prefix: "JP",
   },
+  Vacancy: {
+    icon: Briefcase,
+    label: "Vacancy",
+    path: "/vacancy",
+    prefix: "VM",
+  },
   Candidates: {
     icon: UserCircle,
     label: "Candidates",
