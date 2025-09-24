@@ -14,6 +14,8 @@ import {
 import { authService } from "../../services/auth";
 import api from "../../services/api";
 
+//get AddVacancy Ramesh
+import AddVacancy from "./AddVacancy";
 
 // Define a type for job profiles
 type JobProfile = {
@@ -31,6 +33,15 @@ type Department = {
   id: number;
   name: string;
 };
+
+interface VacancyFormData {
+  jobProfile: string;
+  numberOfVacancies: number;
+  startDate: string;
+  endDate: string;
+  cvSelectors: string[];
+  interviewProcess: string;
+}
 
 const VacancyManagement = () => {
   const [activeTab, setActiveTab] = useState("All");
@@ -78,6 +89,29 @@ const VacancyManagement = () => {
     navigate(`/job-profile/${job.id}`, {
       state: { title: job.title }, // 👈 send title here
     });
+  };
+
+//update when AddVacancy done
+  const [isAddVacancyOpen, setIsAddVacancyOpen] = useState(false);
+  const handleSaveVacancy = async (vacancyData: VacancyFormData) => {
+    try {
+      // Replace this with your actual API call
+      console.log('Saving vacancy data:', vacancyData);
+      
+      // Example API call (uncomment and modify based on your API)
+      // const response = await api.post('/vacancies', vacancyData);
+      
+      // Refresh the job profiles after adding vacancy
+      await fetchJobProfiles();
+      
+      // Show success message
+      // You can set your success message state here
+      console.log('Vacancy added successfully');
+      
+    } catch (error) {
+      console.error('Failed to add vacancy:', error);
+      // Handle error (show error message, etc.)
+    }
   };
 
   // Fetch departments from API
@@ -546,14 +580,14 @@ const VacancyManagement = () => {
           </div>
 
           {hasAddJobProfiles && (
-            <button
-              onClick={() => navigate("")}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Vacancy</span>
-            </button>
-          )}
+  <button
+    onClick={() => setIsAddVacancyOpen(true)}
+    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+  >
+    <Plus className="w-4 h-4" />
+    <span>Add Vacancy</span>
+  </button>
+)}
         </div>
 
         <div className="bg-white shadow-sm px-4 py-4 rounded-xl">
@@ -790,7 +824,11 @@ const VacancyManagement = () => {
           </div>
         </div>
 
-        
+        <AddVacancy
+      isOpen={isAddVacancyOpen}
+      onClose={() => setIsAddVacancyOpen(false)}
+      onSave={handleSaveVacancy}
+    />  
       </div>
     </div>
   );
