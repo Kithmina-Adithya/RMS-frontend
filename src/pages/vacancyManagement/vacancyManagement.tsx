@@ -14,6 +14,7 @@ import {
 import { authService } from "../../services/auth";
 import api from "../../services/api";
 import VacancyDetails from "./vacancyDetails";
+import AddVacancy from "./AddVacancy";
 
 // Define a type for job profiles with enhanced details
 type JobProfile = {
@@ -590,11 +591,12 @@ const VacancyManagement = () => {
 
           {hasAddVacancies && (
             <button
-              onClick={() => setIsAddVacancyOpen(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
-            >
-              <Plus className="w-4 h-4" /> Add Vacancy
-            </button>
+            onClick={() => setIsAddVacancyOpen(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
+          >
+            Add Vacancy
+          </button>
+          
           )}
         </div>
 
@@ -801,6 +803,11 @@ const VacancyManagement = () => {
           onEdit={handleEditVacancy}
           onCloseVacancy={handleCloseVacancy}
         />
+        <AddVacancy
+      isOpen={isAddVacancyOpen}
+      onClose={() => setIsAddVacancyOpen(false)}
+      onSave={handleSaveVacancy}
+    />
       </div>
     </div>
   );
