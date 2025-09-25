@@ -792,8 +792,6 @@ const VacancyManagement = () => {
             </div>
           )}
         </div>
-        // Update the VacancyDetails component call to include the refresh
-        callback
         <VacancyDetails
           vacancy={selectedVacancy}
           isOpen={isDetailsModalOpen}
