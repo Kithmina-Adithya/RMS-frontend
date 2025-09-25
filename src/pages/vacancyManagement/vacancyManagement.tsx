@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   Search,
   ChevronLeft,
@@ -13,7 +13,6 @@ import {
 
 import { authService } from "../../services/auth";
 import api from "../../services/api";
-import VacancyDetails from "./vacancyDetails";
 import AddVacancy from "./AddVacancy";
 
 // Define a type for job profiles with enhanced details
@@ -51,11 +50,8 @@ const VacancyManagement = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [departments, setDepartments] = useState<Department[]>([]);
   const navigate = useNavigate();
+  const location = useLocation();
   const [openDepartmentDropdown, setOpenDepartmentDropdown] = useState(false);
-  const [selectedVacancy, setSelectedVacancy] = useState<JobProfile | null>(
-    null
-  );
-  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
 
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
@@ -76,7 +72,6 @@ const VacancyManagement = () => {
       await fetchJobProfiles();
 
       // Show success message
-        // Show success notification
       setNotificationMessage("Vacancy added successfully");
       setShowNotification(true);
       // You can set your success message state here
@@ -108,61 +103,30 @@ const VacancyManagement = () => {
     inactive: [] as JobProfile[],
   });
 
+  // Updated handleCardClick to navigate to page instead of opening modal
   const handleCardClick = (job: JobProfile) => {
-    setSelectedVacancy(job);
-    setIsDetailsModalOpen(true);
-  };
-
-  const handleCloseModal = () => {
-    setIsDetailsModalOpen(false);
-    setSelectedVacancy(null);
-  };
-
-  const handleEditVacancy = (id: number) => {
-    // Navigate to edit page or handle edit logic
-    navigate(`/edit-vacancy/${id}`);
-    setIsDetailsModalOpen(false);
+    navigate(`/vacancy/${job.id}`);
   };
 
   // Add these state variables to your existing component
   const [showNotification, setShowNotification] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState("");
 
-  // Update the handleCloseVacancy function
-  const handleCloseVacancy = async (id: number) => {
-    try {
-      // Handle vacancy closing logic here
-      console.log("Closing vacancy:", id);
-
-      // Example API call (uncomment and modify based on your API)
-      // await api.put(`/vacancies/${id}/close`);
-
-      // Simulate API call delay
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      // Show success notification
-      setNotificationMessage("Vacancy successfully removed.");
+  // Check for navigation state messages (from successful actions)
+  useEffect(() => {
+    if (location.state?.message) {
+      setNotificationMessage(location.state.message);
       setShowNotification(true);
-
+      
       // Auto hide notification after 3 seconds
       setTimeout(() => {
         setShowNotification(false);
       }, 3000);
 
-      // Refresh job profiles to reflect the change
-      await fetchJobProfiles();
-    } catch (error) {
-      console.error("Failed to close vacancy:", error);
-      setNotificationMessage("Unable to remove vacancy. Please try again.");
-      setShowNotification(true);
-
-      setTimeout(() => {
-        setShowNotification(false);
-      }, 3000);
+      // Clear the state to prevent showing the message again
+      navigate(location.pathname, { replace: true, state: {} });
     }
-
-    setIsDetailsModalOpen(false);
-  };
+  }, [location.state, navigate, location.pathname]);
 
   // Helper function to format dates
   const formatDate = (dateString?: string) => {
@@ -792,13 +756,7 @@ const VacancyManagement = () => {
             </div>
           )}
         </div>
-        <VacancyDetails
-          vacancy={selectedVacancy}
-          isOpen={isDetailsModalOpen}
-          onClose={handleCloseModal}
-          onEdit={handleEditVacancy}
-          onCloseVacancy={handleCloseVacancy}
-        />
+
         {/* Success Notification */}
         {showNotification && (
           <>
