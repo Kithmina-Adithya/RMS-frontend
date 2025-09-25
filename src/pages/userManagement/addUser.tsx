@@ -258,7 +258,7 @@ const AddUsersContent: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 p-6 bg-gray-50 min-h-screen">
+    <div className="flex-1 min-h-screen bg-white p-6 rounded-lg shadow">
       {/* Success Notification */}
       {showNotification && (
         <div
