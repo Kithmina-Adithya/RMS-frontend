@@ -50,7 +50,6 @@ const VacancyManagement = () => {
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [successMessage] = useState<string | null>(null);
   const navigate = useNavigate();
   const [openDepartmentDropdown, setOpenDepartmentDropdown] = useState(false);
   const [selectedVacancy, setSelectedVacancy] = useState<JobProfile | null>(
@@ -77,6 +76,9 @@ const VacancyManagement = () => {
       await fetchJobProfiles();
 
       // Show success message
+        // Show success notification
+      setNotificationMessage("Vacancy added successfully");
+      setShowNotification(true);
       // You can set your success message state here
       console.log("Vacancy added successfully");
     } catch (error) {
@@ -122,11 +124,43 @@ const VacancyManagement = () => {
     setIsDetailsModalOpen(false);
   };
 
-  const handleCloseVacancy = (id: number) => {
-    // Handle vacancy closing logic here
-    console.log("Closing vacancy:", id);
-    // You can add API call to close vacancy
-    // api.put(`/vacancies/${id}/close`)
+  // Add these state variables to your existing component
+  const [showNotification, setShowNotification] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState("");
+
+  // Update the handleCloseVacancy function
+  const handleCloseVacancy = async (id: number) => {
+    try {
+      // Handle vacancy closing logic here
+      console.log("Closing vacancy:", id);
+
+      // Example API call (uncomment and modify based on your API)
+      // await api.put(`/vacancies/${id}/close`);
+
+      // Simulate API call delay
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Show success notification
+      setNotificationMessage("Vacancy successfully removed.");
+      setShowNotification(true);
+
+      // Auto hide notification after 3 seconds
+      setTimeout(() => {
+        setShowNotification(false);
+      }, 3000);
+
+      // Refresh job profiles to reflect the change
+      await fetchJobProfiles();
+    } catch (error) {
+      console.error("Failed to close vacancy:", error);
+      setNotificationMessage("Unable to remove vacancy. Please try again.");
+      setShowNotification(true);
+
+      setTimeout(() => {
+        setShowNotification(false);
+      }, 3000);
+    }
+
     setIsDetailsModalOpen(false);
   };
 
@@ -534,42 +568,6 @@ const VacancyManagement = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
-      {successMessage && (
-        <div className="fixed top-0 left-0 right-0 z-50">
-          <div
-            className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
-            style={{ animation: "slideInOut 3s forwards" }}
-          >
-            <div className="flex-shrink-0">
-              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                <svg
-                  className="w-4 h-4 text-gray-900 font-medium"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </div>
-            </div>
-            <span className="text-gray-900 font-medium">{successMessage}</span>
-          </div>
-        </div>
-      )}
-
-      {/* Animation CSS */}
-      <style>{`
-      @keyframes slideInOut {
-        0% { transform: translateY(-100%); opacity: 0; }
-        10% { transform: translateY(0); opacity: 1; }
-        90% { transform: translateY(0); opacity: 1; }
-        100% { transform: translateY(-100%); opacity: 0; }
-      }
-    `}</style>
-
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
@@ -591,15 +589,13 @@ const VacancyManagement = () => {
 
           {hasAddVacancies && (
             <button
-            onClick={() => setIsAddVacancyOpen(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
-          >
-            Add Vacancy
-          </button>
-          
+              onClick={() => setIsAddVacancyOpen(true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
+            >
+              <Plus className="w-4 h-4" /> Add Vacancy
+            </button>
           )}
         </div>
-
         <div className="bg-white shadow-sm px-4 py-4 rounded-xl">
           {/* Tabs */}
           <div className="flex bg-gray-100 rounded-lg p-1 mb-6">
@@ -796,6 +792,8 @@ const VacancyManagement = () => {
             </div>
           )}
         </div>
+        // Update the VacancyDetails component call to include the refresh
+        callback
         <VacancyDetails
           vacancy={selectedVacancy}
           isOpen={isDetailsModalOpen}
@@ -803,11 +801,67 @@ const VacancyManagement = () => {
           onEdit={handleEditVacancy}
           onCloseVacancy={handleCloseVacancy}
         />
+        {/* Success Notification */}
+        {showNotification && (
+          <>
+            <div
+              className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
+              style={{
+                animation: "slideInOut 3s forwards",
+              }}
+            >
+              <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded">
+                <div className="flex-shrink-0">
+                  <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                    <svg
+                      className="w-4 h-4 text-white"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </div>
+                </div>
+                <div className="flex-1">
+                  <p className="text-green-800 font-medium text-sm">
+                    {notificationMessage}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Animation CSS */}
+            <style>{`
+      @keyframes slideInOut {
+        0% {
+          transform: translateY(-100%);
+          opacity: 0;
+        }
+        10% {
+          transform: translateY(0);
+          opacity: 1;
+        }
+        90% {
+          transform: translateY(0);
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(-100%);
+          opacity: 0;
+        }
+      }
+    `}</style>
+          </>
+        )}
         <AddVacancy
-      isOpen={isAddVacancyOpen}
-      onClose={() => setIsAddVacancyOpen(false)}
-      onSave={handleSaveVacancy}
-    />
+          isOpen={isAddVacancyOpen}
+          onClose={() => setIsAddVacancyOpen(false)}
+          onSave={handleSaveVacancy}
+        />
       </div>
     </div>
   );
