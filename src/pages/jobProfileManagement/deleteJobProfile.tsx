@@ -137,8 +137,7 @@ const DeleteJobProfile: React.FC = () => {
                   Are you sure?
                 </h3>
                 <p className="text-gray-600 text-sm mb-6">
-                  Are you sure you want to delete this job profile? This action
-                  cannot be undone.
+                  Are you sure you want to delete this job profile?
                 </p>
                 
               </div>
