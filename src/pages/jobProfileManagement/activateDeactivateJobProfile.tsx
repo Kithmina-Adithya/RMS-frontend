@@ -168,8 +168,8 @@ const ActivateDeactivateJobProfile: React.FC = () => {
                 </h3>
                 <p className="text-gray-600 text-sm mb-6">
                   {actionType === "deactivate"
-                    ? "Are you sure you want to deactivate this job profile? It will not be available for creating new vacancies."
-                    : "Are you sure you want to activate this job profile? It will become available for creating new vacancies."}
+                    ? "Are you sure you want to deactivate this job profile? It will become a deactivated job profile for your department."
+                    : "Are you sure you want to activate this job profile? It will become an active job profile for your department."}
                 </p>
                 
               </div>
