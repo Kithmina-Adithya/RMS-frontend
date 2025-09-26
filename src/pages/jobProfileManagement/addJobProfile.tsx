@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Upload, ChevronDown } from "lucide-react";
+import { Upload, ChevronDown, Search, X, Check } from "lucide-react";
 import api from "../../services/api";
 
 interface Department {
@@ -11,21 +11,59 @@ interface Department {
   department_head_name?: string;
 }
 
+interface JobRole {
+  job_profile_id: number;
+  job_title: string;
+  department_name: string;
+}
+
+interface ExtractedData {
+  knowledge: string[];
+  skills: string[];
+  values: string[];
+  experience: string[];
+  certifications: string[];
+}
+
 const AddJobProfilePage: React.FC = () => {
   const navigate = useNavigate();
+
   const [formData, setFormData] = useState({
-    jobRole: "",
+    jobProfileTitle: "",
     departmentId: "",
+    carderAmount: "",
+    reportingJobRoleId: "",
     file: null as File | null,
   });
+
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [jobRoles, setJobRoles] = useState<JobRole[]>([]);
+  const [filteredJobRoles, setFilteredJobRoles] = useState<JobRole[]>([]);
   const [loadingDepartments, setLoadingDepartments] = useState(true);
+  const [loadingJobRoles, setLoadingJobRoles] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isExtracting, setIsExtracting] = useState(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showConfirmSave, setShowConfirmSave] = useState(false);
-  const [loading] = useState(false);
+
+  // New states for extraction functionality
+  const [extractedData, setExtractedData] = useState<ExtractedData | null>(
+    null
+  );
+  const [hasExtracted, setHasExtracted] = useState(false);
+  const [showJobRoleDropdown, setShowJobRoleDropdown] = useState(false);
+  const [jobRoleSearchTerm, setJobRoleSearchTerm] = useState("");
+
+  const [departmentSearchTerm, setDepartmentSearchTerm] = useState("");
+  const [showDepartmentDropdown, setShowDepartmentDropdown] = useState(false);
+
+  const filteredDepartments = departments.filter((dept) =>
+    dept.department_name
+      .toLowerCase()
+      .includes(departmentSearchTerm.toLowerCase())
+  );
 
   const fetchDepartments = async () => {
     try {
@@ -34,7 +72,7 @@ const AddJobProfilePage: React.FC = () => {
       const response = await api.get("/departments", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setDepartments(response.data.data || []);
+      setDepartments(response?.data?.data ?? []);
     } catch (error) {
       setErrors((prev) => ({
         ...prev,
@@ -45,23 +83,158 @@ const AddJobProfilePage: React.FC = () => {
     }
   };
 
+  const fetchJobRoles = async () => {
+    try {
+      setLoadingJobRoles(true);
+      const token = localStorage.getItem("authToken");
+      const response = await api.get("/job-profiles", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const roles = response?.data?.data ?? [];
+      setJobRoles(roles);
+      setFilteredJobRoles(roles);
+    } catch (error) {
+      console.error("Failed to load job roles:", error);
+    } finally {
+      setLoadingJobRoles(false);
+    }
+  };
+
   useEffect(() => {
     fetchDepartments();
+    fetchJobRoles();
   }, []);
+
+  useEffect(() => {
+    const filtered = jobRoles.filter((role) =>
+      (role.job_title || "")
+        .toLowerCase()
+        .includes(jobRoleSearchTerm.toLowerCase())
+    );
+    setFilteredJobRoles(filtered);
+  }, [jobRoleSearchTerm, jobRoles]);
 
   const handleInputChange = (field: string, value: string | File | null) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: "" }));
   };
 
+  const handleJobRoleSearch = (searchTerm: string) => {
+    setJobRoleSearchTerm(searchTerm);
+    setShowJobRoleDropdown(true);
+  };
+
+  const selectJobRole = (roleId: number, roleTitle: string) => {
+    handleInputChange("reportingJobRoleId", roleId.toString());
+    setJobRoleSearchTerm(roleTitle); //  job_title now
+    setShowJobRoleDropdown(false);
+  };
+
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
-    if (!formData.jobRole.trim()) newErrors.jobRole = "Job Role is required";
+
+    if (!formData.jobProfileTitle.trim())
+      newErrors.jobProfileTitle = "Please enter a job profile title.";
+
     if (!formData.departmentId.trim())
-      newErrors.departmentId = "Department is required";
-    if (!formData.file) newErrors.file = "Please upload a PDF file";
+      newErrors.departmentId = "Please select a department.";
+
+    if (
+      !formData.carderAmount.trim() ||
+      isNaN(Number(formData.carderAmount)) ||
+      Number(formData.carderAmount) <= 0
+    )
+      newErrors.carderAmount = "Please enter a valid carder amount.";
+
+    if (!formData.reportingJobRoleId.trim())
+      newErrors.reportingJobRoleId = "Please select a reporting job role.";
+
+    if (!formData.file)
+      newErrors.file = "Please upload a valid JD in PDF format.";
+
+    if (!hasExtracted)
+      newErrors.extract = "Please click Extract Details before submitting.";
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const handleExtractDetails = async () => {
+    if (!formData.file) {
+      setErrors((prev) => ({
+        ...prev,
+        file: "Please upload a PDF file first.",
+      }));
+      return;
+    }
+
+    setIsExtracting(true);
+    setErrors({});
+
+    try {
+      const formDataToSend = new FormData();
+      formDataToSend.append("jd_file", formData.file);
+
+      const token = localStorage.getItem("authToken");
+      const response = await api.post(
+        "/job-profiles/extract-details",
+        formDataToSend,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      if (response.data.success) {
+        const extracted = response.data.data;
+        setExtractedData({
+          knowledge: extracted.knowledge || [],
+          skills: extracted.skills || [],
+          values: extracted.values || [],
+          experience: extracted.experience || [],
+          certifications: extracted.certifications || [],
+        });
+        setHasExtracted(true);
+      }
+    } catch (error: any) {
+      console.error("Error extracting details:", error);
+      setErrorMessage(
+        "Failed to extract details from the PDF. Please try again."
+      );
+    } finally {
+      setIsExtracting(false);
+    }
+  };
+
+  const updateExtractedData = (
+    section: keyof ExtractedData,
+    index: number,
+    value: string
+  ) => {
+    if (!extractedData) return;
+
+    const updated = { ...extractedData };
+    updated[section] = [...updated[section]];
+    updated[section][index] = value;
+    setExtractedData(updated);
+  };
+
+  const addExtractedItem = (section: keyof ExtractedData) => {
+    if (!extractedData) return;
+
+    const updated = { ...extractedData };
+    updated[section] = [...updated[section], ""];
+    setExtractedData(updated);
+  };
+
+  const removeExtractedItem = (section: keyof ExtractedData, index: number) => {
+    if (!extractedData) return;
+
+    const updated = { ...extractedData };
+    updated[section] = updated[section].filter((_, i) => i !== index);
+    setExtractedData(updated);
   };
 
   const handleSave = async () => {
@@ -78,11 +251,21 @@ const AddJobProfilePage: React.FC = () => {
       }
 
       const formDataToSend = new FormData();
-      formDataToSend.append("job_profile_title", formData.jobRole);
+      formDataToSend.append("job_profile_title", formData.jobProfileTitle);
       formDataToSend.append("department_id", formData.departmentId);
+      formDataToSend.append("carder_amount", formData.carderAmount);
+      formDataToSend.append(
+        "reporting_job_role_id",
+        formData.reportingJobRoleId
+      );
       formDataToSend.append("performedByUserId", performedByUserId.toString());
+
       if (formData.file)
         formDataToSend.append("job_profile_pdf", formData.file);
+
+      if (extractedData) {
+        formDataToSend.append("extracted_data", JSON.stringify(extractedData));
+      }
 
       const token = localStorage.getItem("authToken");
       const response = await api.post("/job-profiles/create", formDataToSend, {
@@ -92,38 +275,58 @@ const AddJobProfilePage: React.FC = () => {
         },
       });
 
-      // Success
       if (response.data.success) {
-        setSuccessMessage(response.data.message);
+        const status = response.data.data?.status || "created";
+        setSuccessMessage(
+          `Job Profile successfully created with status: ${status}.`
+        );
         setTimeout(() => {
           setSuccessMessage(null);
-          navigate(-1); // Go back to previous page
+          navigate(-1);
         }, 3000);
       }
 
-      setFormData({ jobRole: "", departmentId: "", file: null });
+      setFormData({
+        jobProfileTitle: "",
+        departmentId: "",
+        carderAmount: "",
+        reportingJobRoleId: "",
+        file: null,
+      });
+      setExtractedData(null);
+      setHasExtracted(false);
+      setJobRoleSearchTerm("");
       setErrors({});
     } catch (error: any) {
       console.error("Error saving job profile:", error);
 
       if (error.response) {
         const serverData = error.response.data;
-        console.log("Server Response:", serverData);
 
-        // Map backend errors to field-level messages
         if (serverData.error === "Data already exists") {
           setErrors((prev) => ({
             ...prev,
-            jobRole:
+            jobProfileTitle:
               "Job profile with this title already exists in this department. Please choose a different title.",
           }));
+        } else if (serverData.message?.includes("Department Head")) {
+          setErrors((prev) => ({
+            ...prev,
+            departmentId:
+              "Please assign a Department Head to get the approval for this Job Profile.",
+          }));
         } else {
-          setErrorMessage(serverData.message || "Failed to save job profile.");
+          setErrorMessage(
+            serverData.message ||
+              "Something went wrong. Please try again later."
+          );
         }
       } else if (error.request) {
         setErrorMessage("No response from server. Please try again.");
       } else {
-        setErrorMessage(error.message || "Failed to save job profile.");
+        setErrorMessage(
+          error.message || "Something went wrong. Please try again later."
+        );
       }
 
       setIsSubmitting(false);
@@ -131,9 +334,90 @@ const AddJobProfilePage: React.FC = () => {
   };
 
   const handleCancel = () => {
-    setFormData({ jobRole: "", departmentId: "", file: null });
+    setFormData({
+      jobProfileTitle: "",
+      departmentId: "",
+      carderAmount: "",
+      reportingJobRoleId: "",
+      file: null,
+    });
+    setExtractedData(null);
+    setHasExtracted(false);
+    setJobRoleSearchTerm("");
     setErrors({});
-    navigate(-1); // Go back to previous page
+    navigate(-1);
+  };
+
+  const renderExtractedSection = (
+    title: string,
+    section: keyof ExtractedData
+  ) => {
+    if (!extractedData) return null;
+
+    const items = extractedData[section];
+    const hasData =
+      items && items.length > 0 && items.some((item) => item.trim());
+
+    return (
+      <div className="bg-gray-50 rounded-lg p-4">
+        <div className="flex justify-between items-center mb-3">
+          <h4 className="font-medium text-gray-900">{title}</h4>
+          <button
+            onClick={() => addExtractedItem(section)}
+            className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+            type="button"
+          >
+            + Add
+          </button>
+        </div>
+
+        {!hasData ? (
+          <p className="text-gray-500 text-sm">No extracted data</p>
+        ) : (
+          <div className="space-y-2">
+            {items.map((item, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={item}
+                  onChange={(e) =>
+                    updateExtractedData(section, index, e.target.value)
+                  }
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder={`Enter ${title.toLowerCase()}`}
+                />
+                <button
+                  onClick={() => removeExtractedItem(section, index)}
+                  className="text-red-500 hover:text-red-700 p-1"
+                  type="button"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const handleFileUpload = (file: File | null) => {
+    if (file && file.type !== "application/pdf") {
+      setErrors((prev) => ({ ...prev, file: "Please select a PDF file only" }));
+      return;
+    }
+    handleInputChange("file", file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    const file = e.dataTransfer.files[0];
+    handleFileUpload(file);
   };
 
   return (
@@ -145,7 +429,8 @@ const AddJobProfilePage: React.FC = () => {
             Add Job Profile
           </h1>
           <p className="text-gray-600">
-            Create a new job profile by filling out the form below. All fields are required.
+            Create a new job profile by filling out the form below. All fields
+            are required.
           </p>
         </div>
 
@@ -158,23 +443,27 @@ const AddJobProfilePage: React.FC = () => {
           )}
 
           <div className="space-y-6">
-            {/* Job Role */}
+            {/* Job Profile Title */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Job Role <span className="text-red-500">*</span>
+                Job Profile Title <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
-                value={formData.jobRole}
-                onChange={(e) => handleInputChange("jobRole", e.target.value)}
-                placeholder="Enter job role title"
+                value={formData.jobProfileTitle}
+                onChange={(e) =>
+                  handleInputChange("jobProfileTitle", e.target.value)
+                }
+                placeholder="Enter Job Profile Title"
                 disabled={isSubmitting}
                 className={`w-full px-4 py-3 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
-                  errors.jobRole ? "border-red-500" : "border-gray-300"
+                  errors.jobProfileTitle ? "border-red-500" : "border-gray-300"
                 } ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
               />
-              {errors.jobRole && (
-                <p className="text-red-500 text-sm mt-1">{errors.jobRole}</p>
+              {errors.jobProfileTitle && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.jobProfileTitle}
+                </p>
               )}
             </div>
 
@@ -184,58 +473,148 @@ const AddJobProfilePage: React.FC = () => {
                 Department <span className="text-red-500">*</span>
               </label>
               <div className="relative">
-                <select
-                  value={formData.departmentId}
-                  onChange={(e) =>
-                    handleInputChange("departmentId", e.target.value)
-                  }
-                  disabled={loadingDepartments || isSubmitting}
-                  className={`w-full px-4 py-3 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500 appearance-none bg-white transition-colors ${
-                    errors.departmentId ? "border-red-500" : "border-gray-300"
+                <input
+                  type="text"
+                  value={departmentSearchTerm}
+                  onChange={(e) => setDepartmentSearchTerm(e.target.value)}
+                  onFocus={() => setShowDepartmentDropdown(true)}
+                  placeholder="Search by Department Name"
+                  className="w-full px-4 py-3 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  readOnly={loadingDepartments || isSubmitting} // optional: prevent typing when loading
+                />
+
+                {showDepartmentDropdown && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-5"
+                      onClick={() => setShowDepartmentDropdown(false)}
+                    />
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                      {filteredDepartments.length > 0 ? (
+                        filteredDepartments.map((dept) => (
+                          <div
+                            key={dept.department_id}
+                            onClick={() => {
+                              handleInputChange(
+                                "departmentId",
+                                dept.department_id.toString()
+                              );
+                              setDepartmentSearchTerm(dept.department_name);
+                              setShowDepartmentDropdown(false);
+                            }}
+                            className="px-4 py-2 cursor-pointer hover:bg-gray-50"
+                          >
+                            {dept.department_name}
+                          </div>
+                        ))
+                      ) : (
+                        <div className="px-4 py-2 text-gray-500">
+                          No departments found
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+              {errors.departmentId && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.departmentId}
+                </p>
+              )}
+            </div>
+
+            {/* Carder Amount */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Carder Amount <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min="1"
+                value={formData.carderAmount}
+                onChange={(e) =>
+                  handleInputChange("carderAmount", e.target.value)
+                }
+                placeholder="Enter Carder Amount"
+                disabled={isSubmitting}
+                className={`w-full px-4 py-3 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
+                  errors.carderAmount ? "border-red-500" : "border-gray-300"
+                } ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
+              />
+              {errors.carderAmount && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.carderAmount}
+                </p>
+              )}
+            </div>
+
+            {/* Reporting Job Role */}
+            <div className="relative">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Reporting Job Role <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={jobRoleSearchTerm}
+                  onChange={(e) => handleJobRoleSearch(e.target.value)}
+                  onFocus={() => setShowJobRoleDropdown(true)}
+                  placeholder="Search by Name"
+                  disabled={isSubmitting || loadingJobRoles}
+                  className={`w-full px-4 py-3 pl-10 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
+                    errors.reportingJobRoleId
+                      ? "border-red-500"
+                      : "border-gray-300"
                   } ${
-                    loadingDepartments || isSubmitting
+                    isSubmitting || loadingJobRoles
                       ? "opacity-50 cursor-not-allowed"
                       : ""
                   }`}
-                >
-                  <option value="">
-                    {loadingDepartments ? "Loading departments..." : "Select a department"}
-                  </option>
-                  {departments.map((dept) => (
-                    <option key={dept.department_id} value={dept.department_id}>
-                      {dept.department_name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+                />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+
+                {showJobRoleDropdown && !loadingJobRoles && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                    {filteredJobRoles.map((role) => (
+                      <div
+                        key={role.job_profile_id}
+                        onClick={() =>
+                          selectJobRole(role.job_profile_id, role.job_title)
+                        } // ✅ use job_title
+                        className="px-4 py-3 cursor-pointer hover:bg-gray-50 border-b border-gray-100 last:border-b-0"
+                      >
+                        <div className="font-medium text-gray-900">
+                          {role.job_title}
+                        </div>{" "}
+                        {/* ✅ */}
+                        <div className="text-sm text-gray-500">
+                          {role.department_name}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              {errors.departmentId && (
-                <p className="text-red-500 text-sm mt-1">{errors.departmentId}</p>
+              {errors.reportingJobRoleId && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.reportingJobRoleId}
+                </p>
               )}
             </div>
 
             {/* File Upload */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Upload Job Profile (PDF) <span className="text-red-500">*</span>
+                Upload JD (PDF only) <span className="text-red-500">*</span>
               </label>
               <div
                 className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-                  errors.file ? "border-red-500 bg-red-50" : "border-blue-300 hover:border-blue-400"
+                  errors.file
+                    ? "border-red-500 bg-red-50"
+                    : "border-blue-300 hover:border-blue-400"
                 } ${isSubmitting ? "opacity-50 pointer-events-none" : ""}`}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (isSubmitting) return;
-                  const file = e.dataTransfer.files[0];
-                  if (file?.type === "application/pdf")
-                    handleInputChange("file", file);
-                  else
-                    setErrors((prev) => ({
-                      ...prev,
-                      file: "Please select a PDF file only",
-                    }));
-                }}
+                onDragOver={handleDragOver}
+                onDrop={handleDrop}
               >
                 <div className="flex flex-col items-center space-y-4">
                   <Upload className="w-12 h-12 text-blue-600" />
@@ -245,28 +624,29 @@ const AddJobProfilePage: React.FC = () => {
                         isSubmitting ? "pointer-events-none" : ""
                       }`}
                     >
-                      Click here to upload
+                      Click here to upload your file or drag and drop.
                       <input
                         type="file"
                         accept=".pdf"
                         disabled={isSubmitting}
                         onChange={(e) =>
-                          handleInputChange("file", e.target.files?.[0] || null)
+                          handleFileUpload(e.target.files?.[0] || null)
                         }
                         className="hidden"
                       />
                     </label>
-                    <p className="text-gray-600 mt-1">or drag and drop your PDF file</p>
                   </div>
-                  <p className="text-sm text-gray-500">Maximum file size: 10MB</p>
-                  
+                  <p className="text-sm text-gray-500">
+                    Supported Format : PDF
+                  </p>
+
                   {formData.file && (
                     <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
                       <div className="flex items-center text-green-700">
-                        <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                        </svg>
-                        <span className="font-medium">{formData.file.name}</span>
+                        <Check className="w-5 h-5 mr-2" />
+                        <span className="font-medium">
+                          {formData.file.name}
+                        </span>
                       </div>
                       <p className="text-sm text-green-600 mt-1">
                         File uploaded successfully
@@ -279,6 +659,52 @@ const AddJobProfilePage: React.FC = () => {
                 <p className="text-red-500 text-sm mt-1">{errors.file}</p>
               )}
             </div>
+
+            {/* Extract Details Button */}
+            {formData.file && (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={handleExtractDetails}
+                  disabled={isExtracting || isSubmitting}
+                  className={`px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium ${
+                    isExtracting || isSubmitting
+                      ? "opacity-50 cursor-not-allowed"
+                      : ""
+                  }`}
+                >
+                  {isExtracting ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2 inline-block"></div>
+                      Extracting Details...
+                    </>
+                  ) : (
+                    "Extract Details"
+                  )}
+                </button>
+              </div>
+            )}
+
+            {errors.extract && (
+              <p className="text-red-500 text-sm text-center">
+                {errors.extract}
+              </p>
+            )}
+
+            {/* Extracted Details */}
+            {extractedData && (
+              <div className="space-y-4 border-t pt-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                  Extracted Details
+                </h3>
+
+                {renderExtractedSection("Knowledge", "knowledge")}
+                {renderExtractedSection("Skills", "skills")}
+                {renderExtractedSection("Values", "values")}
+                {renderExtractedSection("Experience", "experience")}
+                {renderExtractedSection("Certifications", "certifications")}
+              </div>
+            )}
           </div>
 
           {/* Action Buttons */}
@@ -300,16 +726,26 @@ const AddJobProfilePage: React.FC = () => {
                   setShowConfirmSave(true);
                 }
               }}
-              disabled={isSubmitting}
+              disabled={isSubmitting || !hasExtracted}
               className={`px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium ${
-                isSubmitting ? "opacity-50 cursor-not-allowed" : ""
+                isSubmitting || !hasExtracted
+                  ? "opacity-50 cursor-not-allowed"
+                  : ""
               }`}
             >
-              {isSubmitting ? "Saving..." : "Save Job Profile"}
+              {isSubmitting ? "Submitting..." : "Submit"}
             </button>
           </div>
         </div>
       </div>
+
+      {/* Click outside to close job role dropdown */}
+      {showJobRoleDropdown && (
+        <div
+          className="fixed inset-0 z-5"
+          onClick={() => setShowJobRoleDropdown(false)}
+        />
+      )}
 
       {/* Success Notification */}
       {successMessage && (
@@ -320,17 +756,7 @@ const AddJobProfilePage: React.FC = () => {
           >
             <div className="flex-shrink-0">
               <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                <svg
-                  className="w-4 h-4 text-white"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                    clipRule="evenodd"
-                  />
-                </svg>
+                <Check className="w-4 h-4 text-white" />
               </div>
             </div>
             <span className="text-green-800 font-medium">{successMessage}</span>
@@ -354,10 +780,9 @@ const AddJobProfilePage: React.FC = () => {
             <button
               onClick={() => setErrorMessage(null)}
               className="ml-auto text-red-600 hover:text-red-800"
+              type="button"
             >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-              </svg>
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -369,19 +794,20 @@ const AddJobProfilePage: React.FC = () => {
           <div className="bg-white rounded-xl p-8 w-[500px] max-w-md mx-4 shadow-2xl">
             <div className="flex flex-col items-center text-center">
               <div className="w-16 h-16 rounded-full bg-yellow-100 flex items-center justify-center mb-6">
-                <span className="text-yellow-600 text-3xl font-bold">!</span>
+                <span className="text-yellow-600 text-3xl font-bold">?</span>
               </div>
               <h3 className="text-xl font-semibold mb-4 text-gray-900">
                 Confirm Job Profile Creation
               </h3>
               <p className="text-gray-600 mb-8 text-sm leading-relaxed">
-                Are you sure you want to create this job profile? It will be submitted for review and approval.
+                Are you sure you want to add this job profile?
               </p>
               <div className="flex gap-4 w-full">
                 <button
                   className="flex-1 px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium transition-colors"
                   onClick={() => setShowConfirmSave(false)}
-                  disabled={loading}
+                  disabled={isSubmitting}
+                  type="button"
                 >
                   Cancel
                 </button>
@@ -391,15 +817,16 @@ const AddJobProfilePage: React.FC = () => {
                     await handleSave();
                     setShowConfirmSave(false);
                   }}
-                  disabled={loading}
+                  disabled={isSubmitting}
+                  type="button"
                 >
-                  {loading ? (
+                  {isSubmitting ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                       Creating...
                     </>
                   ) : (
-                    "Create Job Profile"
+                    "Yes, Add Job Profile"
                   )}
                 </button>
               </div>
