@@ -8,7 +8,7 @@ type User = {
   role: string;
   jobRole: string;
   department: string;
-  status: "Active" | "Deactive"; 
+  status: "Active" | "Deactive";
   avatar: string;
 };
 
@@ -35,74 +35,74 @@ const ActivateDeactivateUser: React.FC<ActivateDeactivateUserProps> = ({
   const isDeactivating = user.status === "Active";
 
   const handleUpdateStatus = async () => {
-  try {
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    const token = localStorage.getItem("authToken");
-    if (!token) {
-      return;
-    }
-
-    // Get logged-in user from localStorage
-    const loggedUserString = localStorage.getItem("user");
-    if (!loggedUserString) {
-      return;
-    }
-    const loggedUser = JSON.parse(loggedUserString);
-    const performedByUserId = loggedUser.id; 
-
-    const newStatus = isDeactivating ? "Deactive" : "Active";
-    const is_active = newStatus === "Active";
-
-    const response = await api.put(
-      `/users/${user.id}`,
-      {
-        id: user.id,
-        is_active,
-        performedByUserId, 
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+      const token = localStorage.getItem("authToken");
+      if (!token) {
+        return;
       }
-    );
 
-    console.log("API Response:", response.data);
-    onUserStatusUpdate(user.id, newStatus);
-    onClose();
-  } catch (error: any) {
-    console.error(
-      "Error updating user status:",
-      error.response?.data || error.message
-    );
-    alert(
-      error.response?.data?.message ||
-        "Failed to update user status. Please try again."
-    );
-  } finally {
-    setLoading(false);
-  }
-};
+      // Get logged-in user from localStorage
+      const loggedUserString = localStorage.getItem("user");
+      if (!loggedUserString) {
+        return;
+      }
+      const loggedUser = JSON.parse(loggedUserString);
+      const performedByUserId = loggedUser.id;
 
+      const newStatus = isDeactivating ? "Deactive" : "Active";
+      const is_active = newStatus === "Active";
+
+      const response = await api.put(
+        `/users/${user.id}`,
+        {
+          id: user.id,
+          is_active,
+          performedByUserId,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      console.log("API Response:", response.data);
+      onUserStatusUpdate(user.id, newStatus);
+      onClose();
+    } catch (error: any) {
+      console.error(
+        "Error updating user status:",
+        error.response?.data || error.message
+      );
+      alert(
+        error.response?.data?.message ||
+          "Failed to update user status. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/20 z-50">
+    <div className="fixed inset-0 bg-blue-100/50 flex items-center justify-center z-[60] p-4">
       <div className="bg-white p-6 rounded-xl shadow-lg w-96">
         <div className="flex flex-col items-center text-center">
+          {/* Content section with border */}
           <div className="border border-gray-100 rounded-lg p-6 mb-6 w-full bg-white shadow-md">
-          <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mb-4 mx-auto">
-            <span className="text-yellow-500 text-2xl font-semibold">!</span>
-          </div>
-          <h3 className="text-lg font-semibold mb-2 text-gray-900">
-            Are you sure?
-          </h3>
-          <p className="text-gray-600 text-sm mb-6">
-            {isDeactivating
-              ? "Are you sure you want to deactivate this user? They will lose access immediately."
-              : "Are you sure you want to activate this user? They will regain access immediately."}
-          </p>
+            <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mb-4 mx-auto">
+              <span className="text-yellow-500 text-2xl font-semibold">!</span>
+            </div>
+            <h3 className="text-lg font-semibold mb-2 text-gray-900">
+              Are you sure?
+            </h3>
+            <p className="text-gray-600 text-sm mb-6">
+              {isDeactivating
+                ? "Are you sure you want to deactivate this user? They will lose access immediately."
+                : "Are you sure you want to activate this user? They will regain access immediately."}
+            </p>
           </div>
           <div className="flex gap-3 w-full">
             <button
