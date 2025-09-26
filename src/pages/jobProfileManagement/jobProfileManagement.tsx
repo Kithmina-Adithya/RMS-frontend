@@ -3,18 +3,16 @@ import { useNavigate } from "react-router-dom";
 import {
   Search,
   Plus,
-  MoreVertical,
   ChevronLeft,
   ChevronRight,
   Clock,
   RotateCcw,
-  Edit3,
   ChevronDown,
 } from "lucide-react";
 
 import { authService } from "../../services/auth";
 import api from "../../services/api";
-import ActivateDeactivateJobProfile from "./activateDeactivateJobProfile";
+
 
 // Define a type for job profiles
 type JobProfile = {
@@ -34,16 +32,13 @@ type Department = {
 };
 
 const JobProfileManagement = () => {
-  const [activeTab, setActiveTab] = useState("All");
+  const [activeTab, setActiveTab] = useState("Active Job Profiles");
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const navigate = useNavigate();
   const [openDepartmentDropdown, setOpenDepartmentDropdown] = useState(false);
-  const [openStatusDropdown, setOpenStatusDropdown] = useState(false);
 
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
@@ -59,23 +54,13 @@ const JobProfileManagement = () => {
 
   const canViewAllDepartments = ["Admin", "HR"].includes(userRole);
 
-  const [selectedJobProfileId, setSelectedJobProfileId] = useState<
-    number | null
-  >(null);
-  const [isActivateDeactivateModalOpen, setIsActivateDeactivateModalOpen] =
-    useState(false);
+
 
   // Define feature permissions
   const hasAddJobProfiles = allowedFeatureIds.includes("JP001");
   const hasViewPendingJobProfiles = allowedFeatureIds.includes("JP002");
   const hasViewActiveJobProfiles = allowedFeatureIds.includes("JP003");
   const hasViewInactiveJobProfiles = allowedFeatureIds.includes("JP004");
-  const hasViewActiveVacancies = allowedFeatureIds.includes("JP005");
-  const hasAddVacancy = allowedFeatureIds.includes("JP006");
-  const hasEditVacancy = allowedFeatureIds.includes("JP007");
-  const hasDeactivateJobProfile = allowedFeatureIds.includes("JP009");
-  const hasActivateJobProfile = allowedFeatureIds.includes("JP010");
-  const hasViewInactiveVacancies = allowedFeatureIds.includes("JP011");
 
   const [jobProfiles, setJobProfiles] = useState({
     pending: [] as JobProfile[],
@@ -281,7 +266,7 @@ const JobProfileManagement = () => {
 
   const resetFilters = () => {
     setSearchTerm("");
-    setStatusFilter("");
+    
 
     if (isDepartmentSpecificUser && userDepartmentId) {
       setDepartmentFilter(userDepartmentId.toString());
@@ -339,54 +324,7 @@ const JobProfileManagement = () => {
     return { paginatedJobs: filteredJobs.slice(startIdx, endIdx), totalPages };
   };
 
-  const tabs = ["All", "Active Vacancies", "Inactive Vacancies"];
-
-  // Action handlers
-  const handleAddVacancy = (job: { title: any; id: number }) => {
-    console.log("Adding vacancy for:", job.title);
-  };
-
-  const handleEditVacancy = (job: { title: any }) => {
-    console.log("Editing vacancy for:", job.title);
-  };
-
-  const handleDeactivateJobProfile = (job: JobProfile) => {
-    setSelectedJobProfileId(job.id);
-    setIsActivateDeactivateModalOpen(true);
-  };
-
-  const handleActivateJobProfile = (job: JobProfile) => {
-    setSelectedJobProfileId(job.id);
-    setIsActivateDeactivateModalOpen(true);
-  };
-
-  const handleJobProfileStatusUpdate = (
-    jobProfileId: number,
-    newStatus: "Active" | "Deactive"
-  ) => {
-    setJobProfiles((prev) => {
-      const updateStatus = (jobs: JobProfile[]) =>
-        jobs.map((job) =>
-          job.id === jobProfileId ? { ...job, status: newStatus } : job
-        );
-
-      return {
-        pending: updateStatus(prev.pending),
-        active: updateStatus(prev.active),
-        inactive: updateStatus(prev.inactive),
-      };
-    });
-
-    setSuccessMessage(
-      newStatus === "Active"
-        ? "Job profile activated successfully."
-        : "Job profile deactivated successfully."
-    );
-
-    setTimeout(() => setSuccessMessage(null), 3000);
-
-    fetchJobProfiles();
-  };
+  const tabs = ["Active Job Profiles", "Inactive Job Profiles", "Pending Job Profiles"];
 
   const PendingJobCard: React.FC<{ job: JobProfile }> = ({ job }) => (
     <div
@@ -405,34 +343,9 @@ const JobProfileManagement = () => {
     </div>
   );
 
-  const ActiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
-    const [showMenu, setShowMenu] = useState(false);
-
-    const hasVacancies = job.vacancies && job.vacancies > 0;
-    const canDeactivate = hasDeactivateJobProfile && !hasVacancies;
-
-    const handleMenuClick = () => {
-      setShowMenu(!showMenu);
-    };
-
-    const handleAddVacancyClick = () => {
-      setShowMenu(false);
-      handleAddVacancy(job);
-    };
-
-    const handleEditVacancyClick = () => {
-      setShowMenu(false);
-      handleEditVacancy(job);
-    };
-
-    const handleDeactivateClick = () => {
-      setShowMenu(false);
-      handleDeactivateJobProfile(job);
-    };
-
-    return (
+  const ActiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => (
       <div
-        onClick={() => !showMenu && handleCardClick(job)}
+        onClick={() =>  handleCardClick(job)}
         className="cursor-pointer bg-white rounded-2xl shadow-sm p-6 hover:shadow-md hover:ring-2 ring-green-200 hover:bg-green-50 transition-shadow"
       >
         <div className="flex items-center justify-between mb-4">
@@ -453,67 +366,6 @@ const JobProfileManagement = () => {
               </div>
             </div>
           </div>
-
-          <div className="flex items-center space-x-4">
-            {hasVacancies ? (
-              <span className="border border-gray-300 text-gray-700 px-6 py-2 rounded-full text-sm">
-                {job.vacancies} Vacancies
-              </span>
-            ) : null}
-
-            <div className="relative">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleMenuClick();
-                }}
-                className="p-2 hover:bg-green-100 rounded-full"
-              >
-                <MoreVertical className="w-4 h-4 text-gray-400" />
-              </button>
-
-              {showMenu && (
-                <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-300 rounded-lg shadow-lg p-1 min-w-[200px] flex flex-col gap-1">
-                  {hasVacancies
-                    ? hasEditVacancy && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEditVacancyClick();
-                          }}
-                          className="flex items-center gap-3 px-3 py-2 text-sm rounded w-full border border-gray-200 hover:bg-gray-100"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                          <span>Edit Vacancy</span>
-                        </button>
-                      )
-                    : hasAddVacancy && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleAddVacancyClick();
-                          }}
-                          className="flex items-center gap-3 px-3 py-2 text-sm rounded w-full border border-gray-200 hover:bg-gray-100"
-                        >
-                          <span>Add Vacancy</span>
-                        </button>
-                      )}
-
-                  {canDeactivate && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeactivateClick();
-                      }}
-                      className="bg-red-50 flex items-center gap-3 px-3 py-2 text-sm text-red-600 rounded w-full border border-red-200 hover:bg-red-100"
-                    >
-                      Deactivate Job Profile
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
         </div>
 
         <div className="flex-1">
@@ -523,29 +375,14 @@ const JobProfileManagement = () => {
 
         <div className="text-sm text-blue-600">No of Users - {job.users}</div>
 
-        {showMenu && (
-          <div
-            className="fixed inset-0 z-0"
-            onClick={() => setShowMenu(false)}
-          />
-        )}
+
       </div>
     );
-  };
+  
 
-  const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => {
-    const [showMenu, setShowMenu] = useState(false);
-
-    const handleMenuClick = () => setShowMenu(!showMenu);
-
-    const handleActivateClick = () => {
-      setShowMenu(false);
-      handleActivateJobProfile(job);
-    };
-
-    return (
+  const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) =>  (
       <div
-        onClick={() => !showMenu && handleCardClick(job)}
+        onClick={() => handleCardClick(job)}
         className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-red-200 hover:bg-red-50 transition-shadow"
       >
         <div className="flex items-center justify-between mb-4">
@@ -566,34 +403,6 @@ const JobProfileManagement = () => {
               </div>
             </div>
           </div>
-
-          <div className="relative">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleMenuClick();
-              }}
-              className="p-2 hover:bg-red-100 rounded-full"
-            >
-              <MoreVertical className="w-4 h-4 text-gray-400" />
-            </button>
-
-            {showMenu && (
-              <div className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-300 rounded-lg shadow-lg p-1 min-w-[200px] flex flex-col gap-1">
-                {hasActivateJobProfile && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleActivateClick();
-                    }}
-                    className="bg-blue-50 flex items-center gap-3 px-3 py-2 text-sm text-blue-600 rounded w-full border border-blue-200 hover:bg-blue-100"
-                  >
-                    Activate Job Profile
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
         </div>
 
         <div className="flex-1">
@@ -601,54 +410,12 @@ const JobProfileManagement = () => {
           <p className="text-lg text-gray-600">{job.department}</p>
         </div>
 
-        {showMenu && (
-          <div
-            className="fixed inset-0 z-0"
-            onClick={() => setShowMenu(false)}
-          />
-        )}
       </div>
     );
-  };
+  
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
-      {successMessage && (
-        <div className="fixed top-0 left-0 right-0 z-50">
-          <div
-            className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
-            style={{ animation: "slideInOut 3s forwards" }}
-          >
-            <div className="flex-shrink-0">
-              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                <svg
-                  className="w-4 h-4 text-gray-900 font-medium"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </div>
-            </div>
-            <span className="text-gray-900 font-medium">{successMessage}</span>
-          </div>
-        </div>
-      )}
-
-      {/* Animation CSS */}
-      <style>{`
-      @keyframes slideInOut {
-        0% { transform: translateY(-100%); opacity: 0; }
-        10% { transform: translateY(0); opacity: 1; }
-        90% { transform: translateY(0); opacity: 1; }
-        100% { transform: translateY(-100%); opacity: 0; }
-      }
-    `}</style>
-
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
@@ -684,8 +451,9 @@ const JobProfileManagement = () => {
           <div className="flex bg-gray-100 rounded-lg p-1 mb-6">
             {tabs.map((tab) => {
               const isDisabled =
-                (tab === "Active Vacancies" && !hasViewActiveVacancies) ||
-                (tab === "Inactive Vacancies" && !hasViewInactiveVacancies);
+                (tab === "Active JobProfiles" && !hasViewActiveJobProfiles) ||
+                (tab === "Inactive JobProfiles" && !hasViewInactiveJobProfiles) ||
+                (tab === "Pending JobProfiles" && !hasViewPendingJobProfiles);
 
               return (
                 <button
@@ -768,33 +536,6 @@ const JobProfileManagement = () => {
               )}
             </div>
 
-            {/* Status Filter - Custom Dropdown */}
-            <div className="relative custom-dropdown min-w-[120px]">
-              <button
-                onClick={() => setOpenStatusDropdown(!openStatusDropdown)}
-                className="w-full text-left px-3 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 flex justify-between items-center text-gray-500 focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none"
-              >
-                {statusFilter || "Job Profile Status"}
-                <ChevronDown className="w-4 h-4 ml-2" />
-              </button>
-              {openStatusDropdown && (
-                <div className="absolute mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg z-20">
-                  {["Active", "Inactive", "Pending"].map((status) => (
-                    <div
-                      key={status}
-                      onClick={() => {
-                        setStatusFilter(status);
-                        setOpenStatusDropdown(false);
-                      }}
-                      className="px-3 py-2 hover:bg-gray-100 cursor-pointer rounded-md"
-                    >
-                      {status}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
             <button
               onClick={resetFilters}
               className="flex items-center gap-2 px-4 py-2 border border-gray-300 
@@ -805,8 +546,7 @@ const JobProfileManagement = () => {
           </div>
 
           {/* Pending Job Profiles */}
-          {hasViewPendingJobProfiles &&
-            (statusFilter === "" || statusFilter === "Pending") && (
+           {activeTab === "Pending Job Profiles" && (
               <div className="mb-8 bg-white shadow-sm px-4 py-4 rounded-xl ring-2 ring-gray-100">
                 <div className="bg-yellow-100 shadow-sm rounded-lg p-4 mb-4">
                   <h2 className="text-lg font-semibold text-gray-900 mb-1">
@@ -830,8 +570,7 @@ const JobProfileManagement = () => {
             )}
 
           {/* Active Job Profiles */}
-          {hasViewActiveJobProfiles &&
-            (statusFilter === "" || statusFilter === "Active") && (
+           {activeTab === "Active Job Profiles" && (
               <div className="mb-8 bg-white shadow-sm px-4 py-4 rounded-xl ring-2 ring-gray-100">
                 <div className="bg-green-200 shadow-sm rounded-lg p-4 mb-4">
                   <h2 className="text-lg font-semibold text-gray-900 mb-1">
@@ -855,8 +594,7 @@ const JobProfileManagement = () => {
             )}
 
           {/* Inactive Job Profiles */}
-          {hasViewInactiveJobProfiles &&
-            (statusFilter === "" || statusFilter === "Inactive") && (
+           {activeTab === "Inactive Job Profiles" && (
               <div className="mb-8 bg-white shadow-sm px-4 py-4 rounded-xl ring-2 ring-gray-100">
                 <div className="bg-red-200 shadow-sm rounded-lg p-4 mb-4">
                   <h2 className="text-lg font-semibold text-gray-900 mb-1">
@@ -938,18 +676,7 @@ const JobProfileManagement = () => {
           </div>
         </div>
 
-        {isActivateDeactivateModalOpen && selectedJobProfileId && (
-          <ActivateDeactivateJobProfile
-            jobProfileId={selectedJobProfileId}
-            jobProfiles={[
-              ...jobProfiles.pending,
-              ...jobProfiles.active,
-              ...jobProfiles.inactive,
-            ]}
-            onClose={() => setIsActivateDeactivateModalOpen(false)}
-            onJobProfileStatusUpdate={handleJobProfileStatusUpdate}
-          />
-        )}
+        
       </div>
     </div>
   );
