@@ -49,14 +49,14 @@ const CloseVacancyModal: React.FC<CloseVacancyModalProps> = ({
               onClick={onClose}
               disabled={loading}
             >
-              Cancel
+              No
             </button>
             <button
               className="flex-1 px-4 py-2 rounded-lg text-white font-medium transition-colors bg-red-500 hover:bg-red-600 disabled:opacity-50"
               onClick={onConfirm}
               disabled={loading}
             >
-              {loading ? "Removing..." : "Remove"}
+              {loading ? "Yes..." : "Yes"}
             </button>
           </div>
         </div>

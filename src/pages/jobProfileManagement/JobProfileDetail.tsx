@@ -5,7 +5,7 @@ import { authService } from "../../services/auth";
 import ApproveRejectJobProfile from "./approveRejectJobProfile";
 import ActivateDeactivateJobProfile from "./activateDeactivateJobProfile";
 import DeleteJobProfile from "./deleteJobProfile";
-import { Edit, X } from "lucide-react";
+import { Edit} from "lucide-react";
 
 type JobProfile = {
   job_profile_id: number;
@@ -255,16 +255,16 @@ const JobProfileDetails: React.FC = () => {
                     <button
                       onClick={handleSubmit}
                       disabled={isLoading}
-                      className="px-6 py-2 flex items-center gap-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors disabled:bg-blue-400"
                     >
                       <span>{isLoading ? "Saving..." : "Save"}</span>
                     </button>
                     <button
                       onClick={handleCancel}
                       disabled={isLoading}
-                      className="px-6 py-2 flex items-center gap-2 bg-gray-500 text-white font-medium rounded-lg hover:bg-gray-600 transition-colors disabled:opacity-50"
+                      className="bg-white hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-lg border border-gray-300 transition-colors"
                     >
-                      <X className="w-4 h-4" /> <span>Cancel</span>
+                      <span>Cancel</span>
                     </button>
                   </div>
                 )}
@@ -289,10 +289,10 @@ const JobProfileDetails: React.FC = () => {
                     handleInputChange("job_title", e.target.value)
                   }
                   readOnly={!isEditing || isActive} // Only editable for pending profiles
-                  className={`w-full px-3 py-2 border border-gray-300 rounded-md ${
+                  className={`w-full px-3 py-2 border border-blue-300 rounded-md ${
                     isEditing && isPending
                       ? "bg-white text-gray-900 focus:outline-none focus:border-blue-500 "
-                      : "bg-white text-gray-900 focus:outline-none focus:border-gray-300 hover:border-gray-300 cursor-not-allowed"
+                      : "bg-white text-gray-900 border border-gray-300 focus:outline-none focus:border-gray-300 hover:border-gray-300 cursor-not-allowed"
                   }`}
                 />
               </div>
@@ -312,7 +312,7 @@ const JobProfileDetails: React.FC = () => {
                       handleInputChange("department_id", deptId);
                       handleInputChange("department_name", deptName);
                     }}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
                   >
                     <option value="">Select Department</option>
                     {departments.map((dept) => (
@@ -356,10 +356,10 @@ const JobProfileDetails: React.FC = () => {
                   }
                   readOnly={!isEditing}
                   min={isActive ? minimumCarderAmount : 1}
-                  className={`w-full px-3 py-2 border border-gray-300 rounded-md ${
+                  className={`w-full px-3 py-2 border border-blue-300 rounded-md ${
                     isEditing
                       ? "bg-white text-gray-900 focus:outline-none focus:border-blue-500"
-                      : "bg-white text-gray-900 focus:outline-none focus:border-gray-300 hover:border-gray-300 cursor-not-allowed "
+                      : "bg-white text-gray-900 border border-gray-300 focus:outline-none focus:border-gray-300 hover:border-gray-300 cursor-not-allowed "
                   }`}
                 />
               </div>
@@ -375,7 +375,7 @@ const JobProfileDetails: React.FC = () => {
                     onChange={(e) =>
                       handleInputChange("reporting_job_role", e.target.value)
                     }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
                   >
                     <option value="">Select Reporting Role</option>
                     {reportingRoles.map((role) => (
@@ -407,7 +407,7 @@ const JobProfileDetails: React.FC = () => {
                       onChange={(e) =>
                         handleInputChange("skills", e.target.value)
                       }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
                       rows={3}
                     />
                   </div>
@@ -422,7 +422,7 @@ const JobProfileDetails: React.FC = () => {
                       onChange={(e) =>
                         handleInputChange("knowledge", e.target.value)
                       }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
                       rows={3}
                     />
                   </div>
@@ -437,7 +437,7 @@ const JobProfileDetails: React.FC = () => {
                       onChange={(e) =>
                         handleInputChange("experience", e.target.value)
                       }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
                       rows={3}
                     />
                   </div>
@@ -452,7 +452,7 @@ const JobProfileDetails: React.FC = () => {
                       onChange={(e) =>
                         handleInputChange("values", e.target.value)
                       }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
                       rows={3}
                     />
                   </div>
@@ -467,7 +467,7 @@ const JobProfileDetails: React.FC = () => {
                       onChange={(e) =>
                         handleInputChange("certifications", e.target.value)
                       }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white text-gray-900 focus:outline-none focus:border-blue-500"
                       rows={3}
                     />
                   </div>
