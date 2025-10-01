@@ -13,7 +13,7 @@ interface Department {
 
 interface JobRole {
   job_profile_id: number;
-  job_title: string;
+  job_profile_title: string;
   department_name: string;
 }
 
@@ -107,7 +107,7 @@ const AddJobProfilePage: React.FC = () => {
 
   useEffect(() => {
     const filtered = jobRoles.filter((role) =>
-      (role.job_title || "")
+      (role.job_profile_title || "")
         .toLowerCase()
         .includes(jobRoleSearchTerm.toLowerCase())
     );
@@ -177,7 +177,7 @@ const AddJobProfilePage: React.FC = () => {
 
       const token = localStorage.getItem("authToken");
       const response = await api.post(
-        "/job-profiles/extract-details",
+        "/Job-profiles/create/PDF",
         formDataToSend,
         {
           headers: {
@@ -255,20 +255,24 @@ const AddJobProfilePage: React.FC = () => {
       formDataToSend.append("department_id", formData.departmentId);
       formDataToSend.append("carder_amount", formData.carderAmount);
       formDataToSend.append(
-        "reporting_job_role_id",
+        "reporting_job_id",
         formData.reportingJobRoleId
       );
       formDataToSend.append("performedByUserId", performedByUserId.toString());
 
       if (formData.file)
-        formDataToSend.append("job_profile_pdf", formData.file);
+        formDataToSend.append("jd_file", formData.file);
 
       if (extractedData) {
-        formDataToSend.append("extracted_data", JSON.stringify(extractedData));
+        formDataToSend.append("skills", extractedData.skills.join(", "));
+        formDataToSend.append("values", extractedData.values.join(", "));
+        formDataToSend.append("knowledge", extractedData.knowledge.join(", "));
+        formDataToSend.append("experience", extractedData.experience.join(", "));
+        formDataToSend.append("certifications", extractedData.certifications.join(", "));
       }
-
+      
       const token = localStorage.getItem("authToken");
-      const response = await api.post("/job-profiles/create", formDataToSend, {
+      const response = await api.post("/Job-profiles/create", formDataToSend, {
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "multipart/form-data",
@@ -579,12 +583,12 @@ const AddJobProfilePage: React.FC = () => {
                       <div
                         key={role.job_profile_id}
                         onClick={() =>
-                          selectJobRole(role.job_profile_id, role.job_title)
+                          selectJobRole(role.job_profile_id, role.job_profile_title)
                         } // ✅ use job_title
                         className="px-4 py-3 cursor-pointer hover:bg-gray-50 border-b border-gray-100 last:border-b-0"
                       >
                         <div className="font-medium text-gray-900">
-                          {role.job_title}
+                          {role.job_profile_title}
                         </div>{" "}
                         {/* ✅ */}
                         <div className="text-sm text-gray-500">
