@@ -69,20 +69,24 @@ const DeleteJobProfile: React.FC = () => {
         return;
       }
 
-      const response = await api.delete(`/job-profiles/${job.job_profile_id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
+      const response = await api.put(
+        `/job-profiles/delete/${job.job_profile_id}`,
+        {
+          job_profile_id: job.job_profile_id,
+          performedByUserId: currentUser?.user_id,
         },
-      });
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       console.log("API Response:", response.data);
 
       setShowModal(false);
-
-      // Optional: Show success message and redirect
       alert("Job profile deleted successfully!");
-      // You might want to navigate back to the list page here
-      // navigate('/job-profiles');
+      // Optionally redirect: navigate('/job-profiles');
     } catch (error: any) {
       console.error(
         "Error deleting job profile:",
@@ -128,28 +132,25 @@ const DeleteJobProfile: React.FC = () => {
                 <p className="text-gray-600 text-sm mb-6">
                   Are you sure you want to delete this job profile?
                 </p>
-                
               </div>
 
               <div className="flex gap-3 w-full">
-                  <button
-                    className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
-                    onClick={handleCloseModal}
-                    disabled={loading}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors font-medium"
-                    onClick={handleConfirmDelete}
-                    disabled={loading}
-                  >
-                    {loading ? "Deleting..." : "Delete"}
-                  </button>
-                </div>
-
+                <button
+                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+                  onClick={handleCloseModal}
+                  disabled={loading}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors font-medium"
+                  onClick={handleConfirmDelete}
+                  disabled={loading}
+                >
+                  {loading ? "Deleting..." : "Delete"}
+                </button>
+              </div>
             </div>
-
           </div>
         </div>
       )}
