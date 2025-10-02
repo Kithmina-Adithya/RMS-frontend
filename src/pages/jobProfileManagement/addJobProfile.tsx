@@ -173,7 +173,7 @@ const AddJobProfilePage: React.FC = () => {
 
     try {
       const formDataToSend = new FormData();
-      formDataToSend.append("jd_file", formData.file);
+      formDataToSend.append("job_profile_pdf", formData.file);
 
       const token = localStorage.getItem("authToken");
       const response = await api.post(
@@ -188,16 +188,17 @@ const AddJobProfilePage: React.FC = () => {
       );
 
       if (response.data.success) {
-        const extracted = response.data.data;
+        const jobProfile = response.data.data.jobProfile;
         setExtractedData({
-          knowledge: extracted.knowledge || [],
-          skills: extracted.skills || [],
-          values: extracted.values || [],
-          experience: extracted.experience || [],
-          certifications: extracted.certifications || [],
+          knowledge: jobProfile.Knowledge || [],
+          skills: jobProfile.Skills || [],
+          values: jobProfile.Values || [],
+          experience: jobProfile.Experience || [],
+          certifications: jobProfile.Certifications || [],
         });
         setHasExtracted(true);
       }
+      
     } catch (error: any) {
       console.error("Error extracting details:", error);
       setErrorMessage(
