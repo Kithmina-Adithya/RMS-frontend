@@ -12,9 +12,10 @@ type JobProfile = {
   job_profile_title: string;
   department_id: number;
   department_name: string;
-  career_account?: number;
+  carder_amount?: number;
   no_of_users?: number;
   reporting_job_role?: string;
+  reporting_job_id?: number;
   skills?: string;
   values?: string;
   knowledge?: string;
@@ -59,12 +60,21 @@ const JobProfileDetails: React.FC = () => {
     const fetchJob = async () => {
       try {
         const response = await api.get(`/job-profiles/${id}`);
-        if (response.data.success) {
-          setJob(response.data.data);
-          setEditedJob(response.data.data);
+if (response.data.success) {
+  const jobData = response.data.data;
 
-          if (response.data.data.status === "Active") {
-            setMinimumCarderAmount(response.data.data.no_of_users || 0);
+  // Ensure department_id exists
+  if (!jobData.department_id && jobData.department_name) {
+    const dept = departments.find(d => d.department_name === jobData.department_name);
+    if (dept) jobData.department_id = dept.id;
+  }
+
+  setJob(jobData);
+  setEditedJob({ ...jobData }); // copy to avoid mutating state directly
+
+
+          if (jobData.status === "Active") {
+            setMinimumCarderAmount(jobData.no_of_users || 0);
           }
         } else {
           console.error("Failed to fetch job profile:", response.data.message);
@@ -87,7 +97,6 @@ const JobProfileDetails: React.FC = () => {
       try {
         const response = await api.get("/job-profiles");
         if (response.data.success) {
-          // Filter only active jobs
           const activeJobs = response.data.data.filter(
             (job: any) => job.status === "Active"
           );
@@ -143,7 +152,7 @@ const JobProfileDetails: React.FC = () => {
         setErrorMessage("Please complete all mandatory fields.");
         return false;
       }
-      if (!editedJob.career_account || editedJob.career_account <= 0) {
+      if (!editedJob.carder_amount || editedJob.carder_amount <= 0) {
         setErrorMessage("Please enter a valid carder amount.");
         return false;
       }
@@ -151,8 +160,8 @@ const JobProfileDetails: React.FC = () => {
 
     if (isActive) {
       if (
-        editedJob.career_account &&
-        editedJob.career_account < minimumCarderAmount
+        editedJob.carder_amount &&
+        editedJob.carder_amount < minimumCarderAmount
       ) {
         setErrorMessage(
           "Sorry, you can't enter the Carder Amount lower than Minimum Carder Amount."
@@ -176,17 +185,61 @@ const JobProfileDetails: React.FC = () => {
     setShowConfirmation(false);
 
     try {
-      const token = authService.getToken(); // must return your JWT
+      const token = authService.getToken();
 
+      // Get performedByUserId from logged-in user
+      const loggedUserString = localStorage.getItem("user");
+      if (!loggedUserString) {
+        setErrorMessage("User not found.");
+        setIsLoading(false);
+        return;
+      }
+      const loggedUser = JSON.parse(loggedUserString);
+      const performedByUserId = loggedUser.id;
+
+      let payload: any;
       let response;
+
       if (isPending) {
-        response = await api.put(`/job-profiles/pending/${id}`, editedJob, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        // For pending: remove read-only fields
+        
+
+        const payload = {
+        job_profile_id: editedJob.job_profile_id,
+        job_profile_title: editedJob.job_profile_title,
+        department_id: Number(editedJob.department_id),
+        carder_amount: Number(editedJob.carder_amount),
+        reporting_job_id: editedJob.reporting_job_id ? Number(editedJob.reporting_job_id) : null,
+        skills: editedJob.skills || "",
+        values: editedJob.values || "",
+        knowledge: editedJob.knowledge || "",
+        experience: editedJob.experience || "",
+        certifications: editedJob.certifications || "",
+        performedByUserId
+      };
+
+      const res = await api.put(`/job-profiles/pending/${id}`, payload, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        setJob(res.data.data);
+        setIsEditing(false);
+        setSuccessMessage("Job Profile successfully updated.");
+        setTimeout(() => setSuccessMessage(""), 3000);
+      } else {
+        setErrorMessage(res.data.message || "Update failed.");
+      }
+   
       } else if (isActive) {
-        response = await api.put(`/job-profiles/update`, editedJob, {
+        // For active: only send job_profile_id, carder_amount, reporting_job_id
+        payload = {
+          job_profile_id: editedJob.job_profile_id,
+          carder_amount: editedJob.carder_amount,
+          reporting_job_id: editedJob.reporting_job_id,
+          performedByUserId,
+        };
+
+        response = await api.put(`/job-profiles/update`, payload, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -194,10 +247,13 @@ const JobProfileDetails: React.FC = () => {
       }
 
       if (response?.data?.success) {
-        setJob(editedJob);
+        setJob(response.data.data || editedJob);
         setIsEditing(false);
         setSuccessMessage("Job Profile successfully updated.");
-        setTimeout(() => setSuccessMessage(""), 5000);
+        setTimeout(() => {
+          setSuccessMessage("");
+          window.location.reload();
+        }, 3000);
       } else {
         setErrorMessage(
           response?.data?.message || "Something went wrong. Please try again."
@@ -215,74 +271,109 @@ const JobProfileDetails: React.FC = () => {
 
   const cancelSubmit = () => setShowConfirmation(false);
 
+  // Determine if field is editable based on status
+  const isFieldEditable = (field: string) => {
+    if (!isEditing) return false;
+
+    if (isPending) {
+      // Pending: can edit all fields except read-only ones
+      return ![
+        "department_name",
+        "no_of_users",
+        "created_at",
+        "updated_at",
+      ].includes(field);
+    }
+
+    if (isActive) {
+      // Active: can only edit carder_amount/career_account and reporting_job_id/reporting_job_role
+      return [
+        "carder_amount",
+        "career_account",
+        "reporting_job_id",
+        "reporting_job_role",
+      ].includes(field);
+    }
+
+    return false;
+  };
+
+  console.log("Current job status:", job.status);
+  console.log("Is editing:", isEditing);
+  console.log("Is active:", isActive);
+  console.log("Can edit carder_amount:", isFieldEditable("carder_amount"));
+
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
         {/* Messages */}
-      {successMessage && (
-        <div className="fixed top-0 left-0 right-0 z-50">
-          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
-          style={{ animation: "slideInOut 3s forwards" }}
+        {successMessage && (
+          <div className="fixed top-0 left-0 right-0 z-50">
+            <div
+              className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
+              style={{ animation: "slideInOut 3s forwards" }}
+            >
+              <div className="flex-shrink-0">
+                <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                  <svg
+                    className="w-4 h-4 text-white"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <span className="text-gray-900 font-medium">
+                {successMessage}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Animation CSS */}
+        <style>{`
+          @keyframes slideInOut {
+            0% { transform: translateY(-100%); opacity: 0; }
+            10% { transform: translateY(0); opacity: 1; }
+            90% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-100%); opacity: 0; }
+          }
+        `}</style>
+
+        {errorMessage && (
+          <div
+            className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
+            style={{ animation: "slideInOut 3s forwards" }}
           >
-            <div className="flex-shrink-0">
-              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                <svg
-                  className="w-4 h-4 text-gray-900 font-medium"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                    clipRule="evenodd"
-                  />
-                </svg>
+            <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
+              <div className="flex-shrink-0">
+                <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                  <svg
+                    className="w-4 h-4 text-white"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11h2v4h-2V7zm0 6h2v2h-2v-2z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <div className="flex-1">
+                <p className="text-red-800 font-medium text-sm">
+                  {errorMessage}
+                </p>
               </div>
             </div>
-            <span className="text-gray-900 font-medium">{successMessage}</span>
           </div>
-        </div>
-      )}
-
-       {/* Animation CSS */}
-    <style>{`
-      @keyframes slideInOut {
-        0% { transform: translateY(-100%); opacity: 0; }
-        10% { transform: translateY(0); opacity: 1; }
-        90% { transform: translateY(0); opacity: 1; }
-        100% { transform: translateY(-100%); opacity: 0; }
-      }
-    `}</style>
-
-{errorMessage && (
-        <div
-          className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
-          style={{ animation: "slideInOut 3s forwards" }}
-        >
-          <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
-            <div className="flex-shrink-0">
-              <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
-                <svg
-                  className="w-4 h-4 text-white"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11h2v4h-2V7zm0 6h2v2h-2v-2z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </div>
-            </div>
-            <div className="flex-1">
-              <p className="text-red-800 font-medium text-sm">
-                {errorMessage}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+        )}
 
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
@@ -298,6 +389,7 @@ const JobProfileDetails: React.FC = () => {
             {isPending && <DeleteJobProfile />}
             {(isActive || isInactive) && <ActivateDeactivateJobProfile />}
 
+            {/* Only show Edit button for Active or Pending status */}
             {hasEditJobProfile &&
               (isActive || isPending) &&
               (!isEditing ? (
@@ -345,9 +437,9 @@ const JobProfileDetails: React.FC = () => {
               onChange={(e) =>
                 handleInputChange("job_profile_title", e.target.value)
               }
-              readOnly={!isEditing || isActive}
+              readOnly={!isFieldEditable("job_profile_title")}
               className={`w-full px-3 py-2 border rounded-md ${
-                isEditing && isPending
+                isFieldEditable("job_profile_title")
                   ? "border-blue-300 bg-white focus:outline-none focus:border-blue-500"
                   : "border-gray-300 bg-white focus:outline-none cursor-not-allowed"
               }`}
@@ -359,28 +451,17 @@ const JobProfileDetails: React.FC = () => {
             <h3 className="text-sm font-medium text-gray-700 mb-1">
               Department
             </h3>
-            {isEditing ? (
+            {isEditing && isPending ? (
               <select
-                value={editedJob?.department_name ?? ""}
+                value={editedJob?.department_id || ""}
                 onChange={(e) => {
-                  const selectedDeptName = e.target.value;
-                  const selectedDept = departments.find(
-                    (d) => d.department_name === selectedDeptName
-                  );
-                  handleInputChange(
-                    "department_id",
-                    selectedDept ? selectedDept.id : 0
-                  );
-                  handleInputChange(
-                    "department_name",
-                    selectedDept ? selectedDept.department_name : ""
-                  );
+                  handleInputChange("department_id", e.target.value);
                 }}
                 className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white focus:outline-none focus:border-blue-500"
               >
-                <option value="">Select Department</option>
+                <option value="" hidden>Select Department</option>
                 {departments.map((dept) => (
-                  <option key={dept.id} value={dept.department_name}>
+                  <option key={dept.id} value={dept.id}>
                     {dept.department_name}
                   </option>
                 ))}
@@ -409,16 +490,17 @@ const JobProfileDetails: React.FC = () => {
               type="number"
               value={
                 isEditing
-                  ? editedJob?.career_account || ""
-                  : job.career_account || ""
+                  ? editedJob?.carder_amount || ""
+                  : job.carder_amount || ""
               }
-              onChange={(e) =>
-                handleInputChange("career_account", parseInt(e.target.value))
-              }
-              readOnly={!isEditing}
+              onChange={(e) => {
+                const value = parseInt(e.target.value);
+                handleInputChange("carder_amount", value);
+              }}
+              readOnly={!isFieldEditable("carder_amount")}
               min={isActive ? minimumCarderAmount : 1}
               className={`w-full px-3 py-2 border rounded-md ${
-                isEditing
+                isFieldEditable("carder_amount")
                   ? "border-blue-300 bg-white focus:outline-none focus:border-blue-500"
                   : "border-gray-300 bg-white focus:outline-none cursor-not-allowed"
               }`}
@@ -432,15 +514,15 @@ const JobProfileDetails: React.FC = () => {
             </h3>
             {isEditing ? (
               <select
-                value={editedJob?.reporting_job_role || ""}
+                value={editedJob?.reporting_job_id || ""}
                 onChange={(e) =>
-                  handleInputChange("reporting_job_role", e.target.value)
+                  handleInputChange("reporting_job_id", e.target.value)
                 }
                 className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white focus:outline-none focus:border-blue-500"
               >
-                <option value="">Select Reporting Role</option>
+                <option value="" hidden>Select Reporting Role</option>
                 {reportingRoles.map((role) => (
-                  <option key={role.id} value={role.name}>
+                  <option key={role.id} value={role.id}>
                     {role.name}
                   </option>
                 ))}
@@ -448,7 +530,7 @@ const JobProfileDetails: React.FC = () => {
             ) : (
               <input
                 type="text"
-                value={job.reporting_job_role || "HR Head"}
+                value={job.reporting_job_role || ""}
                 readOnly
                 className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white focus:outline-none cursor-not-allowed"
               />

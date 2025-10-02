@@ -5,15 +5,14 @@ import api from "../../services/api";
 
 type JobProfile = {
   job_profile_id: number;
-  job_title: string;
+  job_profile_title: string;
   department_id: number;
   department_name: string;
   skills?: string;
   values?: string;
   knowledge?: string;
   experience?: string;
-  is_approved: boolean;
-  is_active: boolean;
+  status: string; // "Active" | "Inactive" | "Pending"
   created_at: string;
   updated_at: string;
 };
@@ -26,6 +25,8 @@ const ActivateDeactivateJobProfile: React.FC = () => {
   const [actionType, setActionType] = useState<"activate" | "deactivate">(
     "activate"
   );
+  const [successMessage, setSuccessMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
@@ -54,16 +55,21 @@ const ActivateDeactivateJobProfile: React.FC = () => {
     return null;
   }
 
-  const isActive = job.is_active;
+  const isActive = job.status === "Active";
+  const isInactive = job.status === "Inactive";
 
   const handleActivateClick = () => {
     setActionType("activate");
     setShowModal(true);
+    setErrorMessage("");
+    setSuccessMessage("");
   };
 
   const handleDeactivateClick = () => {
     setActionType("deactivate");
     setShowModal(true);
+    setErrorMessage("");
+    setSuccessMessage("");
   };
 
   const handleCloseModal = () => {
@@ -73,27 +79,44 @@ const ActivateDeactivateJobProfile: React.FC = () => {
   const handleConfirmAction = async () => {
     try {
       setLoading(true);
+      setErrorMessage("");
 
-      const token = localStorage.getItem("authToken");
+      const token = authService.getToken();
       if (!token) {
-        alert("User not authenticated.");
+        setErrorMessage("User not authenticated.");
+        setLoading(false);
         return;
       }
 
       const loggedUserString = localStorage.getItem("user");
       if (!loggedUserString) {
-        alert("User not found.");
+        setErrorMessage("User not found.");
+        setLoading(false);
         return;
       }
       const loggedUser = JSON.parse(loggedUserString);
       const performedByUserId = loggedUser.id;
 
-      const is_active = actionType === "activate";
+      // Construct the endpoint - make sure this matches your API
+      const endpoint =
+        actionType === "activate"
+          ? `/job-profiles/activate/${job.job_profile_id}`
+          : `/job-profiles/deactivate/${job.job_profile_id}`;
 
-      const response = await api.patch(
-        `/job-profiles/${job.job_profile_id}/status`,
+      console.log("=== API REQUEST DEBUG ===");
+      console.log("Full endpoint:", endpoint);
+      console.log("Job Profile ID:", job.job_profile_id);
+      console.log("Action Type:", actionType);
+      console.log("Request Body:", {
+        job_profile_id: job.job_profile_id,
+        performedByUserId,
+      });
+      console.log("Token exists:", !!token);
+
+      const response = await api.put(
+        endpoint,
         {
-          is_active,
+          job_profile_id: job.job_profile_id,
           performedByUserId,
         },
         {
@@ -106,25 +129,36 @@ const ActivateDeactivateJobProfile: React.FC = () => {
 
       console.log("API Response:", response.data);
 
-      // Update local state
-      setJob({
-        ...job,
-        is_active: is_active,
-      });
+      if (response.data.success) {
+        // Update local state with the response data
+        setJob(response.data.data);
+        setShowModal(false);
 
-      setShowModal(false);
+        // Show success message
+        setSuccessMessage(
+          response.data.message || `Job profile ${actionType}d successfully!`
+        );
 
-      // Optional: Show success message
-      alert(`Job profile ${actionType}d successfully!`);
+        // Clear success message after 3 seconds and reload
+        setTimeout(() => {
+          setSuccessMessage("");
+          window.location.reload();
+        }, 3000);
+      } else {
+        setErrorMessage(
+          response.data.message || `Failed to ${actionType} job profile.`
+        );
+      }
     } catch (error: any) {
-      console.error(
-        "Error updating job profile status:",
-        error.response?.data || error.message
-      );
-      alert(
+      console.error("Error updating job profile status:", error);
+      console.error("Error response:", error.response);
+      
+      setErrorMessage(
         error.response?.data?.message ||
+          error.message ||
           `Failed to ${actionType} job profile. Please try again.`
       );
+      setShowModal(false);
     } finally {
       setLoading(false);
     }
@@ -132,22 +166,88 @@ const ActivateDeactivateJobProfile: React.FC = () => {
 
   return (
     <>
-      <div className="space-x-3">
-        {!isActive && hasActivateJobProfile && (
-          <button
-            onClick={handleActivateClick}
-            className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 transition"
+      {/* Success Message */}
+      {successMessage && (
+        <div className="fixed top-0 left-0 right-0 z-50">
+          <div
+            className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
+            style={{ animation: "slideInOut 3s forwards" }}
           >
-            Activate
-          </button>
-        )}
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                <svg
+                  className="w-4 h-4 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+            <span className="text-gray-900 font-medium">{successMessage}</span>
+          </div>
+        </div>
+      )}
 
+      {/* Error Message */}
+      {errorMessage && (
+        <div
+          className="fixed top-0 left-0 right-0 z-50"
+          style={{ animation: "slideInOut 5s forwards" }}
+        >
+          <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full">
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                <svg
+                  className="w-4 h-4 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11h2v4h-2V7zm0 6h2v2h-2v-2z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+            <span className="text-red-800 font-medium">{errorMessage}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Animation CSS */}
+      <style>{`
+        @keyframes slideInOut {
+          0% { transform: translateY(-100%); opacity: 0; }
+          10% { transform: translateY(0); opacity: 1; }
+          90% { transform: translateY(0); opacity: 1; }
+          100% { transform: translateY(-100%); opacity: 0; }
+        }
+      `}</style>
+
+      <div className="flex items-center space-x-3">
+        {/* Show Deactivate button when job is Active */}
         {isActive && hasDeactivateJobProfile && (
           <button
             onClick={handleDeactivateClick}
             className="px-4 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition"
           >
             Deactivate
+          </button>
+        )}
+
+        {/* Show Activate button when job is Inactive */}
+        {isInactive && hasActivateJobProfile && (
+          <button
+            onClick={handleActivateClick}
+            className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 transition"
+          >
+            Activate
           </button>
         )}
       </div>
@@ -171,28 +271,27 @@ const ActivateDeactivateJobProfile: React.FC = () => {
                     ? "Are you sure you want to deactivate this job profile? It will become a deactivated job profile for your department."
                     : "Are you sure you want to activate this job profile? It will become an active job profile for your department."}
                 </p>
-                
               </div>
               <div className="flex gap-3 w-full">
-                  <button
-                    className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
-                    onClick={handleCloseModal}
-                    disabled={loading}
-                  >
-                    No
-                  </button>
-                  <button
-                    className={`flex-1 px-4 py-2 rounded-lg text-white font-medium transition-colors ${
-                      actionType === "deactivate"
-                        ? "bg-red-500 hover:bg-red-600"
-                        : "bg-blue-500 hover:bg-blue-600"
-                    }`}
-                    onClick={handleConfirmAction}
-                    disabled={loading}
-                  >
-                    {loading ? "Saving..." : "Yes"}
-                  </button>
-                </div>
+                <button
+                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+                  onClick={handleCloseModal}
+                  disabled={loading}
+                >
+                  No
+                </button>
+                <button
+                  className={`flex-1 px-4 py-2 rounded-lg text-white font-medium transition-colors ${
+                    actionType === "deactivate"
+                      ? "bg-red-500 hover:bg-red-600"
+                      : "bg-blue-500 hover:bg-blue-600"
+                  }`}
+                  onClick={handleConfirmAction}
+                  disabled={loading}
+                >
+                  {loading ? "Saving..." : "Yes"}
+                </button>
+              </div>
             </div>
           </div>
         </div>
