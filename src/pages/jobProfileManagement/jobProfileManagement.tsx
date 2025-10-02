@@ -13,17 +13,44 @@ import {
 import { authService } from "../../services/auth";
 import api from "../../services/api";
 
+interface SingleJobProfileResponse {
+  job_profile_id: number;
+  job_profile_title: string;
+  department_name: string;
+  carder_amount: number | null;
+  reporting_job_id: number | null;
+  reporting_job_role: string;
+  knowledge: string;
+  skills: string;
+  values: string;
+  experience: string;
+  certifications: string;
+  minimum_carder_amount: number;
+  no_of_users: number;
+  vacancy_count: number;
+  status: string | null;
+}
 
 // Define a type for job profiles
+// Shared JobProfile type
 type JobProfile = {
-  id: number;
-  title: string;
-  department: string;
+  id: number;               // job_profile_id
+  title: string;            // job_profile_title
+  department: string;       // department_name
   department_id: number;
-  status: "Active" | "Deactive";
-  vacancies?: number;
-  users?: number;
+  career_account?: number;  // carder_amount
+  reporting_job_role?: string;
+  skills?: string;
+  knowledge?: string;
+  values?: string;
+  experience?: string;
+  certifications?: string;
+  no_of_users?: number;
+  vacancy_count?: number;
+  minimum_carder_amount?: number;
+  status: "Pending" | "Active" | "Inactive"; // unify is_approved + is_active
 };
+
 
 // Define a type for departments
 type Department = {
@@ -185,84 +212,156 @@ const JobProfileManagement = () => {
     }
   };
 
-  const fetchJobProfiles = async () => {
-    try {
-      let response;
+const fetchJobProfiles = async () => {
+  try {
+    let response;
 
-      if (isDepartmentSpecificUser && userDepartmentId) {
-        console.log(`Fetching job profiles for department ${userDepartmentId}`);
-        try {
-          response = await api.get(
-            `/job-profiles/department/${userDepartmentId}`
-          );
-        } catch (deptSpecificError) {
-          console.log(
-            "Department-specific endpoint failed, fetching all and filtering"
-          );
-          response = await api.get("/job-profiles");
-        }
-      } else {
+    if (isDepartmentSpecificUser && userDepartmentId) {
+      console.log(`Fetching job profiles for department ${userDepartmentId}`);
+      try {
+        response = await api.get(
+          `/job-profiles/${userDepartmentId}`
+        );
+      } catch (deptSpecificError) {
+        console.log(
+          "Department-specific endpoint failed, fetching all and filtering"
+        );
         response = await api.get("/job-profiles");
       }
+    } else {
+      response = await api.get("/job-profiles");
+    }
 
-      const data = response.data.data;
+    console.log("Job Profiles API Response:", response); // Debug log
 
-      const pending: JobProfile[] = [];
-      const active: JobProfile[] = [];
-      const inactive: JobProfile[] = [];
+    // Handle different response structures
+    const data = response.data?.data || response.data || [];
+    
+    console.log("Extracted data:", data); // Debug log
 
-      interface APIJobProfile {
-        job_profile_id: number;
-        job_title: string;
-        department_name: string;
-        department_id: number;
-        vacancies_count?: number;
-        users_count?: number;
-        is_approved: boolean;
-        is_active: boolean;
-      }
+    const pending: JobProfile[] = [];
+    const active: JobProfile[] = [];
+    const inactive: JobProfile[] = [];
 
-      data.forEach((job: APIJobProfile) => {
-        const jobData: JobProfile = {
-          id: job.job_profile_id,
-          title: job.job_title,
-          department: job.department_name,
-          department_id: job.department_id,
-          vacancies: job.vacancies_count || 0,
-          users: job.users_count || 0,
-          status: job.is_active ? "Active" : "Deactive",
-        };
+    interface APIJobProfile {
+      job_profile_id: number;
+      job_profile_title: string; // Changed from job_title
+      department_name: string;
+      department_id: number;
+      no_of_users?: number; // Changed from users_count
+      status?: string | null; // Added status field
+      // Note: is_approved and is_active are not in the API response
+    }
 
-        const shouldIncludeJob =
-          canViewAllDepartments ||
-          !isDepartmentSpecificUser ||
-          !userDepartmentId ||
-          jobData.department_id === userDepartmentId;
+    data.forEach((job: APIJobProfile) => {
+      const jobData: JobProfile = {
+        id: job.job_profile_id,
+        title: job.job_profile_title, // Fixed property name
+        department: job.department_name,
+        department_id: job.department_id,
+        vacancy_count: 0, // Not available in API response
+        no_of_users: job.no_of_users || 0, // Fixed property name
+        status: "Active", // Default status since API doesn't provide is_active
+      };
 
-        console.log(
-          `Job: ${jobData.title}, Department: ${jobData.department_id}, User Department: ${userDepartmentId}, Should Include: ${shouldIncludeJob}`
-        );
-
-        if (shouldIncludeJob) {
-          if (!job.is_approved) pending.push(jobData);
-          else if (job.is_approved && job.is_active) active.push(jobData);
-          else if (job.is_approved && !job.is_active) inactive.push(jobData);
-        }
-      });
+      const shouldIncludeJob =
+        canViewAllDepartments ||
+        !isDepartmentSpecificUser ||
+        !userDepartmentId ||
+        jobData.department_id === userDepartmentId;
 
       console.log(
-        `Filtered job profiles - Pending: ${pending.length}, Active: ${active.length}, Inactive: ${inactive.length}`
+        `Job: ${jobData.title}, Department: ${jobData.department_id}, User Department: ${userDepartmentId}, Should Include: ${shouldIncludeJob}`
       );
-      setJobProfiles({ pending, active, inactive });
-    } catch (error) {
-      console.error("Failed to fetch job profiles:", error);
+
+      if (shouldIncludeJob) {
+        // Since the API doesn't provide is_approved or is_active,
+        // we'll categorize based on status field or default to active
+        if (job.status === "pending" || job.status === "Pending") {
+          // If status is null, treat as pending
+          pending.push(jobData);
+        } else if (job.status === "active" || job.status === "Active") {
+          active.push(jobData);
+        } else if (job.status === "inactive" || job.status === "Inactive") {
+          inactive.push(jobData);
+        } 
+      }
+    });
+
+    console.log(
+      `Filtered job profiles - Pending: ${pending.length}, Active: ${active.length}, Inactive: ${inactive.length}`
+    );
+    setJobProfiles({ pending, active, inactive });
+  } catch (error) {
+    console.error("Failed to fetch job profiles:", error);
+    // Log more details about the error with proper type checking
+    if (error && typeof error === 'object' && 'response' in error) {
+      const axiosError = error as { 
+        response?: { 
+          data: unknown; 
+          status: number 
+        } 
+      };
+      if (axiosError.response) {
+        console.error("Error response:", axiosError.response.data);
+        console.error("Error status:", axiosError.response.status);
+      }
+    } else if (error instanceof Error) {
+      console.error("Error message:", error.message);
     }
-  };
+  }
+};
 
   useEffect(() => {
     fetchDepartments();
     fetchJobProfiles();
   }, []);
+
+
+  // Add this interface at the top with your other types
+
+// Add this function to fetch a single job profile
+const fetchJobProfileById = async (jobProfileId: number): Promise<SingleJobProfileResponse | null> => {
+  try {
+    console.log(`Fetching job profile with ID: ${jobProfileId}`);
+
+    const response = await api.get(`/job-profiles/${jobProfileId}`);
+
+    console.log("Single Job Profile API Response:", response);
+
+    // Extract the data from the response
+    const data = response.data?.data || response.data;
+    
+    if (!data || !data.job_profile_id) {
+      console.error("Invalid job profile data received");
+      return null;
+    }
+
+    console.log("Job Profile Details:", data);
+    
+    return data;
+  } catch (error) {
+    console.error("Failed to fetch job profile by ID:", error);
+    
+    // Proper error handling
+    if (error && typeof error === 'object' && 'response' in error) {
+      const axiosError = error as { 
+        response?: { 
+          data: unknown; 
+          status: number 
+        } 
+      };
+      if (axiosError.response) {
+        console.error("Error response:", axiosError.response.data);
+        console.error("Error status:", axiosError.response.status);
+      }
+    } else if (error instanceof Error) {
+      console.error("Error message:", error.message);
+    }
+    
+    return null;
+  }
+};
 
   const resetFilters = () => {
     setSearchTerm("");
@@ -373,7 +472,7 @@ const JobProfileManagement = () => {
           <p className="text-lg text-gray-600">{job.department}</p>
         </div>
 
-        <div className="text-sm text-blue-600">No of Users - {job.users}</div>
+        <div className="text-sm text-blue-600">No of Users - {job.no_of_users}</div>
 
 
       </div>
