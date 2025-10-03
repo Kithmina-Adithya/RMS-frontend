@@ -15,17 +15,17 @@ import { authService } from "../../services/auth";
 import api from "../../services/api";
 import AddVacancy from "./AddVacancy";
 
-// Define a type for job profiles with enhanced details
-type JobProfile = {
+// Correct Vacancy type for API response
+type Vacancy = {
   id: number;
+  jobProfileId: number;
   title: string;
   department: string;
-  department_id: number;
-  status: "Active" | "Deactive";
-  vacancies?: number;
-  users?: number;
-  start_date?: string;
-  end_date?: string;
+  department_id: number; // add this
+  vacancies: number;
+  status: "Active" | "Inactive" | "Upcoming";
+  start_date: string;
+  end_date: string;
 };
 
 // Define a type for departments
@@ -68,8 +68,8 @@ const VacancyManagement = () => {
       // Example API call (uncomment and modify based on your API)
       // const response = await api.post('/vacancies', vacancyData);
 
-      // Refresh the job profiles after adding vacancy
-      await fetchJobProfiles();
+      // Refresh the vacancies after adding vacancy
+      await fetchVacancies();
 
       // Show success message
       setNotificationMessage("Vacancy added successfully");
@@ -97,14 +97,14 @@ const VacancyManagement = () => {
   const hasViewInactiveVacancies = allowedFeatureIds.includes("VM002");
   const hasViewUpcomingVacancies = allowedFeatureIds.includes("VM003");
 
-  const [jobProfiles, setJobProfiles] = useState({
-    pending: [] as JobProfile[],
-    active: [] as JobProfile[],
-    inactive: [] as JobProfile[],
+  const [vacancies, setVacancies] = useState({
+    pending: [] as Vacancy[],
+    active: [] as Vacancy[],
+    inactive: [] as Vacancy[],
   });
 
   // Updated handleCardClick to navigate to page instead of opening modal
-  const handleCardClick = (job: JobProfile) => {
+  const handleCardClick = (job: Vacancy) => {
     navigate(`/vacancy/${job.id}`);
   };
 
@@ -117,7 +117,7 @@ const VacancyManagement = () => {
     if (location.state?.message) {
       setNotificationMessage(location.state.message);
       setShowNotification(true);
-      
+
       // Auto hide notification after 3 seconds
       setTimeout(() => {
         setShowNotification(false);
@@ -221,19 +221,19 @@ const VacancyManagement = () => {
 
       setTimeout(() => {
         const allJobs = [
-          ...jobProfiles.pending,
-          ...jobProfiles.active,
-          ...jobProfiles.inactive,
+          ...vacancies.pending,
+          ...vacancies.active,
+          ...vacancies.inactive,
         ];
         let uniqueDepartments = allJobs
           .filter(
-            (job: JobProfile, index: number, self: JobProfile[]) =>
-              job.department_id &&
+            (vac: Vacancy, index: number, self: Vacancy[]) =>
+              vac.department_id &&
               self.findIndex(
-                (j: JobProfile) => j.department_id === job.department_id
+                (j: Vacancy) => j.department_id === vac.department_id
               ) === index
           )
-          .map((job: JobProfile) => ({
+          .map((job: Vacancy) => ({
             id: job.department_id,
             name: job.department,
           }));
@@ -254,87 +254,42 @@ const VacancyManagement = () => {
     }
   };
 
-  const fetchJobProfiles = async () => {
+  const fetchVacancies = async () => {
     try {
-      let response;
-
-      if (isDepartmentSpecificUser && userDepartmentId) {
-        console.log(`Fetching job profiles for department ${userDepartmentId}`);
-        try {
-          response = await api.get(
-            `/job-profiles/department/${userDepartmentId}`
-          );
-        } catch (deptSpecificError) {
-          console.log(
-            "Department-specific endpoint failed, fetching all and filtering"
-          );
-          response = await api.get("/job-profiles");
-        }
-      } else {
-        response = await api.get("/job-profiles");
-      }
-
+      const response = await api.get("/vacancy/cards");
       const data = response.data.data;
 
-      const pending: JobProfile[] = [];
-      const active: JobProfile[] = [];
-      const inactive: JobProfile[] = [];
+      const pending: Vacancy[] = [];
+      const active: Vacancy[] = [];
+      const inactive: Vacancy[] = [];
 
-      interface APIJobProfile {
-        job_profile_id: number;
-        job_title: string;
-        department_name: string;
-        department_id: number;
-        vacancies_count?: number;
-        users_count?: number;
-        is_approved: boolean;
-        is_active: boolean;
-        start_date?: string;
-        end_date?: string;
-      }
-
-      data.forEach((job: APIJobProfile) => {
-        const jobData: JobProfile = {
-          id: job.job_profile_id,
-          title: job.job_title,
-          department: job.department_name,
-          department_id: job.department_id,
-          vacancies: job.vacancies_count || 0,
-          users: job.users_count || 0,
-          status: job.is_active ? "Active" : "Deactive",
-          start_date: job.start_date,
-          end_date: job.end_date,
+      data.forEach((vac: any) => {
+        const jobData: Vacancy = {
+          id: vac.vacancy_id,
+          jobProfileId: vac.job_profile_id,
+          title: vac.job_profile_title,
+          department: vac.department_name,
+          department_id: vac.department_id, // map it
+          vacancies: vac.count,
+          status: vac.status,
+          start_date: vac.start_date,
+          end_date: vac.end_date,
         };
 
-        const shouldIncludeJob =
-          canViewAllDepartments ||
-          !isDepartmentSpecificUser ||
-          !userDepartmentId ||
-          jobData.department_id === userDepartmentId;
-
-        console.log(
-          `Job: ${jobData.title}, Department: ${jobData.department_id}, User Department: ${userDepartmentId}, Should Include: ${shouldIncludeJob}`
-        );
-
-        if (shouldIncludeJob) {
-          if (!job.is_approved) pending.push(jobData);
-          else if (job.is_approved && job.is_active) active.push(jobData);
-          else if (job.is_approved && !job.is_active) inactive.push(jobData);
-        }
+        if (vac.status === "Active") active.push(jobData);
+        else if (vac.status === "Inactive") inactive.push(jobData);
+        else if (vac.status === "Upcoming") pending.push(jobData);
       });
 
-      console.log(
-        `Filtered job profiles - Pending: ${pending.length}, Active: ${active.length}, Inactive: ${inactive.length}`
-      );
-      setJobProfiles({ pending, active, inactive });
+      setVacancies({ pending, active, inactive });
     } catch (error) {
-      console.error("Failed to fetch job profiles:", error);
+      console.error("Failed to fetch vacancies:", error);
     }
   };
 
   useEffect(() => {
     fetchDepartments();
-    fetchJobProfiles();
+    fetchVacancies();
   }, []);
 
   // Reset page when tab changes
@@ -355,7 +310,7 @@ const VacancyManagement = () => {
     setCurrentPage(1);
   };
 
-  const filterJobProfiles = (jobs: JobProfile[]) =>
+  const filterVacancies = (jobs: Vacancy[]) =>
     jobs.filter((job) => {
       const matchesSearch = job.title
         .toLowerCase()
@@ -393,8 +348,8 @@ const VacancyManagement = () => {
     return rangeWithDots;
   };
 
-  const getPaginatedJobs = (jobs: JobProfile[]) => {
-    const filteredJobs = filterJobProfiles(jobs);
+  const getPaginatedJobs = (jobs: Vacancy[]) => {
+    const filteredJobs = filterVacancies(jobs);
     const totalPages = Math.ceil(filteredJobs.length / itemsPerPage);
     const startIdx = (currentPage - 1) * itemsPerPage;
     const endIdx = startIdx + itemsPerPage;
@@ -405,11 +360,11 @@ const VacancyManagement = () => {
   const getCurrentJobs = () => {
     switch (activeTab) {
       case "Active Vacancies":
-        return jobProfiles.active;
+        return vacancies.active;
       case "Inactive Vacancies":
-        return jobProfiles.inactive;
+        return vacancies.inactive;
       case "Upcoming Vacancies":
-        return jobProfiles.pending;
+        return vacancies.pending;
       default:
         return [];
     }
@@ -417,9 +372,9 @@ const VacancyManagement = () => {
 
   const tabs = ["Active Vacancies", "Inactive Vacancies", "Upcoming Vacancies"];
 
-  const UpcomingVacancyCard: React.FC<{ job: JobProfile }> = ({ job }) => (
+  const UpcomingVacancyCard: React.FC<{ vac: Vacancy }> = ({ vac }) => (
     <div
-      onClick={() => handleCardClick(job)}
+      onClick={() => handleCardClick(vac)}
       className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-yellow-100 hover:bg-yellow-50 transition-shadow border border-gray-100"
     >
       <div className="flex items-center justify-between mb-4">
@@ -428,27 +383,27 @@ const VacancyManagement = () => {
         </div>
 
         <span className="border border-gray-300 text-gray-700 px-6 py-2 rounded-full text-sm">
-          {job.vacancies || 0} vacancies
+          {vac.vacancies || 0} vacancies
         </span>
       </div>
 
       <div className="mb-4">
-        <h3 className="text-xl font-bold text-gray-900 mb-1">{job.title}</h3>
-        <p className="text-lg text-gray-600 mb-3">{job.department}</p>
+        <h3 className="text-xl font-bold text-gray-900 mb-1">{vac.title}</h3>
+        <p className="text-lg text-gray-600 mb-3">{vac.department}</p>
 
         <div className="flex items-center text-xs text-gray-500 mb-2">
           <Calendar className="w-3 h-3 mr-1" />
           <span>
-            {formatDate(job.start_date)} - {formatDate(job.end_date)}
+            {formatDate(vac.start_date)} - {formatDate(vac.end_date)}
           </span>
         </div>
       </div>
     </div>
   );
 
-  const ActiveVacancyCard: React.FC<{ job: JobProfile }> = ({ job }) => (
+  const ActiveVacancyCard: React.FC<{ vac: Vacancy }> = ({ vac }) => (
     <div
-      onClick={() => handleCardClick(job)}
+      onClick={() => handleCardClick(vac)}
       className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-green-200 hover:bg-green-50 transition-shadow border border-gray-100"
     >
       <div className="flex items-center justify-between mb-4">
@@ -468,27 +423,27 @@ const VacancyManagement = () => {
           </div>
         </div>
         <span className="border border-gray-300 text-gray-700 px-6 py-2 rounded-full text-sm">
-          {job.vacancies || 0} vacancies
+          {vac.vacancies || 0} vacancies
         </span>
       </div>
 
       <div className="mb-4">
-        <h3 className="text-xl font-bold text-gray-900 mb-1">{job.title}</h3>
-        <p className="text-lg text-gray-600 mb-3">{job.department}</p>
+        <h3 className="text-xl font-bold text-gray-900 mb-1">{vac.title}</h3>
+        <p className="text-lg text-gray-600 mb-3">{vac.department}</p>
 
         <div className="flex items-center text-xs text-gray-500 mb-2">
           <Calendar className="w-3 h-3 mr-1" />
           <span>
-            {formatDate(job.start_date)} - {formatDate(job.end_date)}
+            {formatDate(vac.start_date)} - {formatDate(vac.end_date)}
           </span>
         </div>
       </div>
     </div>
   );
 
-  const InactiveVacancyCard: React.FC<{ job: JobProfile }> = ({ job }) => (
+  const InactiveVacancyCard: React.FC<{ vac: Vacancy }> = ({ vac }) => (
     <div
-      onClick={() => handleCardClick(job)}
+      onClick={() => handleCardClick(vac)}
       className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-red-200 hover:bg-red-50 transition-shadow border border-gray-100"
     >
       <div className="flex items-center justify-between mb-4">
@@ -508,18 +463,18 @@ const VacancyManagement = () => {
           </div>
         </div>
         <span className="border border-gray-300 text-gray-700 px-6 py-2 rounded-full text-sm">
-          {job.vacancies || 0} vacancies
+          {vac.vacancies || 0} vacancies
         </span>
       </div>
 
       <div className="mb-4">
-        <h3 className="text-xl font-bold text-gray-900 mb-1">{job.title}</h3>
-        <p className="text-lg text-gray-600 mb-3">{job.department}</p>
+        <h3 className="text-xl font-bold text-gray-900 mb-1">{vac.title}</h3>
+        <p className="text-lg text-gray-600 mb-3">{vac.department}</p>
 
         <div className="flex items-center text-xs text-gray-500 mb-2">
           <Calendar className="w-3 h-3 mr-1" />
           <span>
-            {formatDate(job.start_date)} - {formatDate(job.end_date)}
+            {formatDate(vac.start_date)} - {formatDate(vac.end_date)}
           </span>
         </div>
       </div>
@@ -686,13 +641,13 @@ const VacancyManagement = () => {
 
             {/* Job cards grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {paginatedJobs.map((job) => {
+              {paginatedJobs.map((vac) => {
                 if (activeTab === "Upcoming Vacancies") {
-                  return <UpcomingVacancyCard key={job.id} job={job} />;
+                  return <UpcomingVacancyCard key={vac.id} vac={vac} />;
                 } else if (activeTab === "Active Vacancies") {
-                  return <ActiveVacancyCard key={job.id} job={job} />;
+                  return <ActiveVacancyCard key={vac.id} vac={vac} />;
                 } else if (activeTab === "Inactive Vacancies") {
-                  return <InactiveVacancyCard key={job.id} job={job} />;
+                  return <InactiveVacancyCard key={vac.id} vac={vac} />;
                 }
                 return null;
               })}

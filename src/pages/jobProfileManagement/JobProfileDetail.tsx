@@ -21,15 +21,19 @@ type JobProfile = {
   knowledge?: string;
   experience?: string;
   certifications?: string;
-  status?: string; // "Pending", "Active", "Inactive"
+  status?: string;
   rejection_reason?: string;
   created_at?: string;
   updated_at?: string;
 };
 
+// FIXED: Changed from 'id' to 'department_id' to match API response
 type Department = {
-  id: number;
+  department_id: number;
   department_name: string;
+  is_active?: boolean;
+  department_head_id?: number;
+  department_head_name?: string;
 };
 
 type ReportingRole = {
@@ -57,50 +61,24 @@ const JobProfileDetails: React.FC = () => {
   useEffect(() => {
     if (!id) return;
 
-    const fetchJob = async () => {
+    const fetchAllData = async () => {
       try {
-        const response = await api.get(`/job-profiles/${id}`);
-if (response.data.success) {
-  const jobData = response.data.data;
+        const [deptResponse, rolesResponse, jobResponse] = await Promise.all([
+          api.get("/departments"),
+          api.get("/job-profiles"),
+          api.get(`/job-profiles/${id}`)
+        ]);
 
-  // Ensure department_id exists
-  if (!jobData.department_id && jobData.department_name) {
-    const dept = departments.find(d => d.department_name === jobData.department_name);
-    if (dept) jobData.department_id = dept.id;
-  }
-
-  setJob(jobData);
-  setEditedJob({ ...jobData }); // copy to avoid mutating state directly
-
-
-          if (jobData.status === "Active") {
-            setMinimumCarderAmount(jobData.no_of_users || 0);
-          }
-        } else {
-          console.error("Failed to fetch job profile:", response.data.message);
+        let fetchedDepartments: Department[] = [];
+        if (deptResponse.data.success) {
+          fetchedDepartments = deptResponse.data.data;
+          setDepartments(fetchedDepartments);
         }
-      } catch (error) {
-        console.error("API Error:", error);
-      }
-    };
 
-    const fetchDepartments = async () => {
-      try {
-        const response = await api.get("/departments");
-        if (response.data.success) setDepartments(response.data.data);
-      } catch (error) {
-        console.error("Failed to fetch departments:", error);
-      }
-    };
-
-    const fetchReportingRoles = async () => {
-      try {
-        const response = await api.get("/job-profiles");
-        if (response.data.success) {
-          const activeJobs = response.data.data.filter(
+        if (rolesResponse.data.success) {
+          const activeJobs = rolesResponse.data.data.filter(
             (job: any) => job.status === "Active"
           );
-
           setReportingRoles(
             activeJobs.map((job: any) => ({
               id: job.job_profile_id,
@@ -108,17 +86,37 @@ if (response.data.success) {
             }))
           );
         }
+
+        if (jobResponse.data.success) {
+          const jobData = jobResponse.data.data;
+
+          // FIXED: Match department by name and set the correct department_id
+          if (jobData.department_name && fetchedDepartments.length > 0) {
+            const dept = fetchedDepartments.find(
+              d => d.department_name.trim().toLowerCase() === jobData.department_name.trim().toLowerCase()
+            );
+            if (dept) {
+              jobData.department_id = dept.department_id; // FIXED: Use department_id instead of id
+            }
+          }
+
+          setJob(jobData);
+          setEditedJob({ ...jobData });
+
+          if (jobData.status === "Active") {
+            setMinimumCarderAmount(jobData.no_of_users || 0);
+          }
+        }
       } catch (error) {
-        console.error("Failed to fetch reporting roles:", error);
+        console.error("API Error:", error);
+        setErrorMessage("Failed to load job profile data");
       }
     };
 
-    fetchJob();
-    fetchDepartments();
-    fetchReportingRoles();
+    fetchAllData();
   }, [id]);
 
-  if (!job) return <div className="p-6">Job profile not found.</div>;
+  if (!job) return <div className="p-6">Loading job profile...</div>;
 
   const isPending = job.status === "Pending";
   const isActive = job.status === "Active";
@@ -128,6 +126,9 @@ if (response.data.success) {
     setIsEditing(true);
     setErrorMessage("");
     setSuccessMessage("");
+    if (job) {
+      setEditedJob({ ...job });
+    }
   };
 
   const handleCancel = () => {
@@ -141,7 +142,27 @@ if (response.data.success) {
     value: string | number
   ) => {
     if (!editedJob) return;
-    setEditedJob({ ...editedJob, [field]: value });
+    
+    // FIXED: Use department_id to find the department
+    if (field === "department_id") {
+      const selectedDept = departments.find(d => d.department_id === Number(value));
+      setEditedJob({ 
+        ...editedJob, 
+        department_id: Number(value),
+        department_name: selectedDept?.department_name || ""
+      });
+    }
+    else if (field === "reporting_job_id") {
+      const selectedRole = reportingRoles.find(r => r.id === Number(value));
+      setEditedJob({ 
+        ...editedJob, 
+        reporting_job_id: Number(value),
+        reporting_job_role: selectedRole?.name || ""
+      });
+    }
+    else {
+      setEditedJob({ ...editedJob, [field]: value });
+    }
   };
 
   const validateForm = () => {
@@ -154,6 +175,11 @@ if (response.data.success) {
       }
       if (!editedJob.carder_amount || editedJob.carder_amount <= 0) {
         setErrorMessage("Please enter a valid carder amount.");
+        return false;
+      }
+      // FIXED: Check for NaN as well
+      if (!editedJob.department_id || isNaN(editedJob.department_id) || editedJob.department_id === 0) {
+        setErrorMessage("Please select a department.");
         return false;
       }
     }
@@ -187,7 +213,6 @@ if (response.data.success) {
     try {
       const token = authService.getToken();
 
-      // Get performedByUserId from logged-in user
       const loggedUserString = localStorage.getItem("user");
       if (!loggedUserString) {
         setErrorMessage("User not found.");
@@ -201,37 +226,39 @@ if (response.data.success) {
       let response;
 
       if (isPending) {
-        // For pending: remove read-only fields
+        payload = {
+          job_profile_id: editedJob.job_profile_id,
+          job_profile_title: editedJob.job_profile_title,
+          department_id: Number(editedJob.department_id),
+          carder_amount: Number(editedJob.carder_amount),
+          reporting_job_id: editedJob.reporting_job_id ? Number(editedJob.reporting_job_id) : null,
+          skills: editedJob.skills || "",
+          values: editedJob.values || "",
+          knowledge: editedJob.knowledge || "",
+          experience: editedJob.experience || "",
+          certifications: editedJob.certifications || "",
+          performedByUserId
+        };
+
+        const res = await api.put(`/job-profiles/pending/${id}`, payload, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
         
-
-        const payload = {
-        job_profile_id: editedJob.job_profile_id,
-        job_profile_title: editedJob.job_profile_title,
-        department_id: Number(editedJob.department_id),
-        carder_amount: Number(editedJob.carder_amount),
-        reporting_job_id: editedJob.reporting_job_id ? Number(editedJob.reporting_job_id) : null,
-        skills: editedJob.skills || "",
-        values: editedJob.values || "",
-        knowledge: editedJob.knowledge || "",
-        experience: editedJob.experience || "",
-        certifications: editedJob.certifications || "",
-        performedByUserId
-      };
-
-      const res = await api.put(`/job-profiles/pending/${id}`, payload, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.data.success) {
-        setJob(res.data.data);
-        setIsEditing(false);
-        setSuccessMessage("Job Profile successfully updated.");
-        setTimeout(() => setSuccessMessage(""), 3000);
-      } else {
-        setErrorMessage(res.data.message || "Update failed.");
-      }
-   
+        if (res.data.success) {
+          const updatedJob = {
+            ...res.data.data,
+            department_name: editedJob.department_name,
+            reporting_job_role: editedJob.reporting_job_role
+          };
+          setJob(updatedJob);
+          setEditedJob(updatedJob);
+          setIsEditing(false);
+          setSuccessMessage("Job Profile successfully updated.");
+          setTimeout(() => setSuccessMessage(""), 3000);
+        } else {
+          setErrorMessage(res.data.message || "Update failed.");
+        }
       } else if (isActive) {
-        // For active: only send job_profile_id, carder_amount, reporting_job_id
         payload = {
           job_profile_id: editedJob.job_profile_id,
           carder_amount: editedJob.carder_amount,
@@ -244,20 +271,24 @@ if (response.data.success) {
             Authorization: `Bearer ${token}`,
           },
         });
-      }
 
-      if (response?.data?.success) {
-        setJob(response.data.data || editedJob);
-        setIsEditing(false);
-        setSuccessMessage("Job Profile successfully updated.");
-        setTimeout(() => {
-          setSuccessMessage("");
-          window.location.reload();
-        }, 3000);
-      } else {
-        setErrorMessage(
-          response?.data?.message || "Something went wrong. Please try again."
-        );
+        if (response?.data?.success) {
+          const updatedJob = {
+            ...(response.data.data || editedJob),
+            reporting_job_role: editedJob.reporting_job_role
+          };
+          setJob(updatedJob);
+          setIsEditing(false);
+          setSuccessMessage("Job Profile successfully updated.");
+          setTimeout(() => {
+            setSuccessMessage("");
+            window.location.reload();
+          }, 3000);
+        } else {
+          setErrorMessage(
+            response?.data?.message || "Something went wrong. Please try again."
+          );
+        }
       }
     } catch (error: any) {
       setErrorMessage(
@@ -271,12 +302,10 @@ if (response.data.success) {
 
   const cancelSubmit = () => setShowConfirmation(false);
 
-  // Determine if field is editable based on status
   const isFieldEditable = (field: string) => {
     if (!isEditing) return false;
 
     if (isPending) {
-      // Pending: can edit all fields except read-only ones
       return ![
         "department_name",
         "no_of_users",
@@ -286,7 +315,6 @@ if (response.data.success) {
     }
 
     if (isActive) {
-      // Active: can only edit carder_amount/career_account and reporting_job_id/reporting_job_role
       return [
         "carder_amount",
         "career_account",
@@ -298,15 +326,9 @@ if (response.data.success) {
     return false;
   };
 
-  console.log("Current job status:", job.status);
-  console.log("Is editing:", isEditing);
-  console.log("Is active:", isActive);
-  console.log("Can edit carder_amount:", isFieldEditable("carder_amount"));
-
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
-        {/* Messages */}
         {successMessage && (
           <div className="fixed top-0 left-0 right-0 z-50">
             <div
@@ -335,7 +357,6 @@ if (response.data.success) {
           </div>
         )}
 
-        {/* Animation CSS */}
         <style>{`
           @keyframes slideInOut {
             0% { transform: translateY(-100%); opacity: 0; }
@@ -375,7 +396,6 @@ if (response.data.success) {
           </div>
         )}
 
-        {/* Header */}
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
@@ -389,7 +409,6 @@ if (response.data.success) {
             {isPending && <DeleteJobProfile />}
             {(isActive || isInactive) && <ActivateDeactivateJobProfile />}
 
-            {/* Only show Edit button for Active or Pending status */}
             {hasEditJobProfile &&
               (isActive || isPending) &&
               (!isEditing ? (
@@ -420,9 +439,7 @@ if (response.data.success) {
           </div>
         </div>
 
-        {/* Form Section */}
         <div className="bg-white rounded-lg border border-gray-300 mb-6 p-4 grid grid-cols-1 gap-4">
-          {/* Job Profile Title */}
           <div>
             <h3 className="text-sm font-medium text-gray-700 mb-1">
               Job Profile Title
@@ -446,7 +463,6 @@ if (response.data.success) {
             />
           </div>
 
-          {/* Department */}
           <div>
             <h3 className="text-sm font-medium text-gray-700 mb-1">
               Department
@@ -459,10 +475,10 @@ if (response.data.success) {
                 }}
                 className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white focus:outline-none focus:border-blue-500"
               >
-                <option value="" hidden>Select Department</option>
+                {/* FIXED: Use department_id instead of id */}
                 {departments.map((dept) => (
-                  <option key={dept.id} value={dept.id}>
-                    {dept.department_name}
+                  <option key={dept.department_id} value={dept.department_id}>
+                    {dept.department_name || "Select Department"}
                   </option>
                 ))}
               </select>
@@ -476,7 +492,6 @@ if (response.data.success) {
             )}
           </div>
 
-          {/* Carder Amount */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Carder Amount
@@ -507,7 +522,6 @@ if (response.data.success) {
             />
           </div>
 
-          {/* Reporting Job Role */}
           <div>
             <h3 className="text-sm font-medium text-gray-700 mb-1">
               Reporting Job Role
@@ -520,24 +534,22 @@ if (response.data.success) {
                 }
                 className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white focus:outline-none focus:border-blue-500"
               >
-                <option value="" hidden>Select Reporting Role</option>
                 {reportingRoles.map((role) => (
                   <option key={role.id} value={role.id}>
-                    {role.name}
+                    {role.name || "Select Reporting Role"}
                   </option>
                 ))}
               </select>
             ) : (
               <input
                 type="text"
-                value={job.reporting_job_role || ""}
+                value={job.reporting_job_role || "Select Reporting Role"}
                 readOnly
                 className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white focus:outline-none cursor-not-allowed"
               />
             )}
           </div>
 
-          {/* Pending Profile Additional Fields */}
           {isPending && isEditing && (
             <>
               {[
@@ -568,7 +580,6 @@ if (response.data.success) {
           )}
         </div>
 
-        {/* Read-only sections */}
         {(!isEditing || isActive) && (
           <div className="bg-white rounded-lg cursor-not-allowed border border-gray-300 mb-4 p-4">
             {[
@@ -595,7 +606,6 @@ if (response.data.success) {
         )}
       </div>
 
-      {/* Confirmation Modal */}
       {showConfirmation && (
         <div className="fixed inset-0 flex items-center justify-center bg-blue-100/50 z-50">
           <div className="bg-white p-6 rounded-xl shadow-lg w-96">

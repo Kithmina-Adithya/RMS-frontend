@@ -535,15 +535,7 @@ const JobProfileManagement = () => {
               </button>
               {openDepartmentDropdown && !isDepartmentSpecificUser && (
                 <div className="absolute mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg z-20">
-                  <div
-                    onClick={() => {
-                      setDepartmentFilter("");
-                      setOpenDepartmentDropdown(false);
-                    }}
-                    className="px-3 py-2 hover:bg-gray-100 cursor-pointer rounded-md"
-                  >
-                    All Departments
-                  </div>
+                  
                   {departments.map((dept) => (
                     <div
                       key={dept.id}
@@ -553,7 +545,7 @@ const JobProfileManagement = () => {
                       }}
                       className="px-3 py-2 hover:bg-gray-100 cursor-pointer rounded-md"
                     >
-                      {dept.name}
+                      {dept.name ? dept.name : "All Departments"}
                     </div>
                   ))}
                 </div>
