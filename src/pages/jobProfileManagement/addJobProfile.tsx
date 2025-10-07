@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Upload, ChevronDown, Search, X, Check } from "lucide-react";
+import { Upload, Search, X, Check } from "lucide-react";
 import api from "../../services/api";
 
 interface Department {
@@ -29,10 +29,10 @@ const AddJobProfilePage: React.FC = () => {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
-    jobProfileTitle: "",
-    departmentId: "",
-    carderAmount: "",
-    reportingJobRoleId: "",
+    job_profile_title: "",
+    department_id: "",
+    carder_amount: "",
+    reporting_job_id: "",
     file: null as File | null,
   });
 
@@ -125,28 +125,29 @@ const AddJobProfilePage: React.FC = () => {
   };
 
   const selectJobRole = (roleId: number, roleTitle: string) => {
-    handleInputChange("reportingJobRoleId", roleId.toString());
+    handleInputChange("reporting_job_id", roleId.toString());
     setJobRoleSearchTerm(roleTitle); //  job_title now
     setShowJobRoleDropdown(false);
   };
+  
 
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
 
-    if (!formData.jobProfileTitle.trim())
+    if (!formData.job_profile_title.trim())
       newErrors.jobProfileTitle = "Please enter a job profile title.";
 
-    if (!formData.departmentId.trim())
+    if (!formData.department_id.trim())
       newErrors.departmentId = "Please select a department.";
 
     if (
-      !formData.carderAmount.trim() ||
-      isNaN(Number(formData.carderAmount)) ||
-      Number(formData.carderAmount) <= 0
+      !formData.carder_amount.trim() ||
+      isNaN(Number(formData.carder_amount)) ||
+      Number(formData.carder_amount) <= 0
     )
       newErrors.carderAmount = "Please enter a valid carder amount.";
 
-    if (!formData.reportingJobRoleId.trim())
+    if (!formData.reporting_job_id.trim())
       newErrors.reportingJobRoleId = "Please select a reporting job role.";
 
     if (!formData.file)
@@ -196,6 +197,8 @@ const AddJobProfilePage: React.FC = () => {
           experience: jobProfile.Experience || [],
           certifications: jobProfile.Certifications || [],
         });
+      
+        
         setHasExtracted(true);
       }
       
@@ -241,109 +244,52 @@ const AddJobProfilePage: React.FC = () => {
   const handleSave = async () => {
     if (!validateForm()) return;
     setIsSubmitting(true);
-
+  
     try {
       const user = JSON.parse(localStorage.getItem("user") || "{}");
       const performedByUserId = user.id;
-      if (!performedByUserId) {
-        setErrors({ general: "User not found. Please login again." });
-        setIsSubmitting(false);
-        return;
-      }
-
-      const formDataToSend = new FormData();
-      formDataToSend.append("job_profile_title", formData.jobProfileTitle);
-      formDataToSend.append("department_id", formData.departmentId);
-      formDataToSend.append("carder_amount", formData.carderAmount);
-      formDataToSend.append(
-        "reporting_job_id",
-        formData.reportingJobRoleId
-      );
-      formDataToSend.append("performedByUserId", performedByUserId.toString());
-
-      if (formData.file)
-        formDataToSend.append("jd_file", formData.file);
-
-      if (extractedData) {
-        formDataToSend.append("skills", extractedData.skills.join(", "));
-        formDataToSend.append("values", extractedData.values.join(", "));
-        formDataToSend.append("knowledge", extractedData.knowledge.join(", "));
-        formDataToSend.append("experience", extractedData.experience.join(", "));
-        formDataToSend.append("certifications", extractedData.certifications.join(", "));
-      }
       
+      if (!performedByUserId) throw new Error("User not found");
+  
+      const payload = {
+        job_profile_title: formData.job_profile_title,
+        department_id: Number(formData.department_id),
+        carder_amount: Number(formData.carder_amount),
+        reporting_job_id: Number(formData.reporting_job_id),
+        performedByUserId,
+        skills: extractedData?.skills.join(", "),
+        values: extractedData?.values.join(", "),
+        knowledge: extractedData?.knowledge.join(", "),
+        experience: extractedData?.experience.join(", "),
+        certifications: extractedData?.certifications.join(", "),
+      };
+  
+      console.log("Payload to backend:", payload);
+
       const token = localStorage.getItem("authToken");
-      const response = await api.post("/Job-profiles/create", formDataToSend, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "multipart/form-data",
-        },
+      const response = await api.post("/job-profiles/create", payload, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-
+  
       if (response.data.success) {
-        const status = response.data.data?.status || "created";
-        setSuccessMessage(
-          `Job Profile successfully created with status: ${status}.`
-        );
-        setTimeout(() => {
-          setSuccessMessage(null);
-          navigate(-1);
-        }, 3000);
+        setSuccessMessage("Job Profile successfully created!");
+        navigate(-1);
       }
-
-      setFormData({
-        jobProfileTitle: "",
-        departmentId: "",
-        carderAmount: "",
-        reportingJobRoleId: "",
-        file: null,
-      });
-      setExtractedData(null);
-      setHasExtracted(false);
-      setJobRoleSearchTerm("");
-      setErrors({});
-    } catch (error: any) {
-      console.error("Error saving job profile:", error);
-
-      if (error.response) {
-        const serverData = error.response.data;
-
-        if (serverData.error === "Data already exists") {
-          setErrors((prev) => ({
-            ...prev,
-            jobProfileTitle:
-              "Job profile with this title already exists in this department. Please choose a different title.",
-          }));
-        } else if (serverData.message?.includes("Department Head")) {
-          setErrors((prev) => ({
-            ...prev,
-            departmentId:
-              "Please assign a Department Head to get the approval for this Job Profile.",
-          }));
-        } else {
-          setErrorMessage(
-            serverData.message ||
-              "Something went wrong. Please try again later."
-          );
-        }
-      } else if (error.request) {
-        setErrorMessage("No response from server. Please try again.");
-      } else {
-        setErrorMessage(
-          error.message || "Something went wrong. Please try again later."
-        );
-      }
-
+    } catch (err) {
+      console.error(err);
+      setErrorMessage("Failed to create Job Profile");
+    } finally {
       setIsSubmitting(false);
     }
   };
+  
 
   const handleCancel = () => {
     setFormData({
-      jobProfileTitle: "",
-      departmentId: "",
-      carderAmount: "",
-      reportingJobRoleId: "",
+      job_profile_title: "",
+      department_id: "",
+      carder_amount: "",
+      reporting_job_id: "",
       file: null,
     });
     setExtractedData(null);
@@ -455,9 +401,9 @@ const AddJobProfilePage: React.FC = () => {
               </label>
               <input
                 type="text"
-                value={formData.jobProfileTitle}
+                value={formData.job_profile_title}
                 onChange={(e) =>
-                  handleInputChange("jobProfileTitle", e.target.value)
+                  handleInputChange("job_profile_title", e.target.value)
                 }
                 placeholder="Enter Job Profile Title"
                 disabled={isSubmitting}
@@ -501,7 +447,7 @@ const AddJobProfilePage: React.FC = () => {
                             key={dept.department_id}
                             onClick={() => {
                               handleInputChange(
-                                "departmentId",
+                                "department_id",
                                 dept.department_id.toString()
                               );
                               setDepartmentSearchTerm(dept.department_name);
@@ -536,9 +482,9 @@ const AddJobProfilePage: React.FC = () => {
               <input
                 type="number"
                 min="1"
-                value={formData.carderAmount}
+                value={formData.carder_amount}
                 onChange={(e) =>
-                  handleInputChange("carderAmount", e.target.value)
+                  handleInputChange("carder_amount", e.target.value)
                 }
                 placeholder="Enter Carder Amount"
                 disabled={isSubmitting}
