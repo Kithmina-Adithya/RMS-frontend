@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { Edit, Trash2, Calendar, X, Search, Plus } from "lucide-react";
 import { authService } from "../../services/auth";
 import api from "../../services/api";
@@ -28,12 +28,20 @@ interface VacancyData {
 const VacancyDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const [vacancy, setVacancy] = useState<VacancyData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  // Store original data to track changes
+  const [originalData, setOriginalData] = useState({
+    cv_selectors: [] as CVSelector[],
+    interview_process: [] as string[],
+  });
 
   // Editable form state
   const [formData, setFormData] = useState({
@@ -46,13 +54,25 @@ const VacancyDetailsPage: React.FC = () => {
     interview_process: [] as string[],
   });
 
-  const [newInterviewProcess, setNewInterviewProcess] = useState("");
+  const [interviewProcessInput, setInterviewProcessInput] = useState("");
 
   // Search functionality for CV Selectors
   const [allUsers, setAllUsers] = useState<CVSelector[]>([]);
   const [selectorSearchTerm, setSelectorSearchTerm] = useState("");
   const [showSelectorDropdown, setShowSelectorDropdown] = useState(false);
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+
+  // Catch success message from navigation state
+  useEffect(() => {
+    if (location.state?.message) {
+      setSuccessMessage(location.state.message);
+      // Clear the message from location state
+      window.history.replaceState({}, document.title);
+      // Auto-hide after 5 seconds
+      const timer = setTimeout(() => setSuccessMessage(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [location]);
 
   // Fetch all users for CV selector search
   useEffect(() => {
@@ -128,9 +148,11 @@ const VacancyDetailsPage: React.FC = () => {
           jobData.cv_selectors_list ||
           []
         ).map((cv: any) => ({
-          id: cv.id,
+          id: cv.id || cv.user_id,
           name: cv.name,
         }));
+
+        const interviewProcess = jobData.interview_process || [];
 
         const vacancyData: VacancyData = {
           vacancy_id: jobData.vacancy_id,
@@ -144,19 +166,26 @@ const VacancyDetailsPage: React.FC = () => {
           start_date: jobData.start_date,
           end_date: jobData.end_date,
           selector_details: cvSelectors,
-          interview_process: jobData.interview_process || [],
+          interview_process: interviewProcess,
         };
 
         setVacancy(vacancyData);
 
-        setFormData({
+        // Set both form data and original data
+        const initialFormData = {
           job_profile_title: vacancyData.job_profile_title || "",
           count: vacancyData.count || 0,
           application_count: vacancyData.application_count || 0,
           start_date: vacancyData.start_date || "",
           end_date: vacancyData.end_date || "",
-          cv_selectors: vacancyData.selector_details || [],
-          interview_process: vacancyData.interview_process || [],
+          cv_selectors: [...cvSelectors],
+          interview_process: [...interviewProcess],
+        };
+
+        setFormData(initialFormData);
+        setOriginalData({
+          cv_selectors: [...cvSelectors],
+          interview_process: [...interviewProcess],
         });
       } catch (error) {
         console.error("Failed to fetch vacancy details:", error);
@@ -239,8 +268,8 @@ const VacancyDetailsPage: React.FC = () => {
         application_count: vacancy.application_count || 0,
         start_date: vacancy.start_date || "",
         end_date: vacancy.end_date || "",
-        cv_selectors: vacancy.selector_details || [],
-        interview_process: vacancy.interview_process || [],
+        cv_selectors: [...(vacancy.selector_details || [])],
+        interview_process: [...(vacancy.interview_process || [])],
       });
     }
   };
@@ -257,16 +286,53 @@ const VacancyDetailsPage: React.FC = () => {
     try {
       const performedByUserId = currentUser?.user_id || currentUser?.id;
 
-      const updatePayload = {
+      // Calculate added selectors (in current but not in original)
+      const addedSelectors = formData.cv_selectors
+        .filter(
+          (selector) =>
+            !originalData.cv_selectors.some((orig) => orig.id === selector.id)
+        )
+        .map((selector) => selector.id);
+
+      // Calculate removed selectors (in original but not in current)
+      const removedSelectors = originalData.cv_selectors
+        .filter(
+          (selector) =>
+            !formData.cv_selectors.some((curr) => curr.id === selector.id)
+        )
+        .map((selector) => selector.id);
+
+      // Get newly added interview processes (not in original)
+      const newlyAddedInterviewProcesses = formData.interview_process.filter(
+        (process) => !originalData.interview_process.includes(process)
+      );
+
+
+      // Build the payload according to API requirements
+      const updatePayload: any = {
         job_profile_id: vacancy.job_profile_id,
         vacancy_id: vacancy.vacancy_id,
         start_date: formData.start_date,
-        end_date: formData.end_date,
         count: formData.count,
-        cv_selectors: formData.cv_selectors.map((selector) => selector.id), 
-        interview_process: formData.interview_process,
+        end_date: formData.end_date,
         performedByUserId: performedByUserId,
       };
+
+      // Add interview_process (only newly added)
+      if (newlyAddedInterviewProcesses.length > 0) {
+        updatePayload.interview_process = newlyAddedInterviewProcesses;
+      }
+
+      // Add added_selectors (newly added selectors)
+      if (addedSelectors.length > 0) {
+        updatePayload.added_selectors = addedSelectors;
+      }
+
+      // Add removed_selectors (removed selectors)
+      if (removedSelectors.length > 0) {
+        updatePayload.removed_selectors = removedSelectors;
+      }
+
 
       console.log("Sending update payload:", updatePayload);
 
@@ -278,9 +344,11 @@ const VacancyDetailsPage: React.FC = () => {
         const updatedSelectors: CVSelector[] = (
           updatedData.selector_details || []
         ).map((cv: any) => ({
-          id: cv.id,
+          id: cv.id || cv.user_id,
           name: cv.name,
         }));
+
+        const updatedInterviewProcess = updatedData.interview_process || [];
 
         const updatedVacancy: VacancyData = {
           ...vacancy,
@@ -291,25 +359,36 @@ const VacancyDetailsPage: React.FC = () => {
           status: updatedData.status,
           max_vacancy_count: updatedData.max_vacancy_count,
           selector_details: updatedSelectors,
-          interview_process: updatedData.interview_process || [],
+          interview_process: updatedInterviewProcess,
         };
 
         setVacancy(updatedVacancy);
-        setFormData({
+
+        const newFormData = {
           job_profile_title: updatedVacancy.job_profile_title,
           count: updatedVacancy.count || 0,
           application_count: updatedVacancy.application_count || 0,
           start_date: updatedVacancy.start_date || "",
           end_date: updatedVacancy.end_date || "",
-          cv_selectors: updatedSelectors,
-          interview_process: updatedVacancy.interview_process || [],
+          cv_selectors: [...updatedSelectors],
+          interview_process: [...updatedInterviewProcess],
+        };
+
+        setFormData(newFormData);
+
+        // Update original data with the new state
+        setOriginalData({
+          cv_selectors: [...updatedSelectors],
+          interview_process: [...updatedInterviewProcess],
         });
 
         setIsEditMode(false);
         setSelectorSearchTerm("");
         setShowSelectorDropdown(false);
 
-        alert("Vacancy updated successfully!");
+        setSuccessMessage("Vacancy updated successfully!");
+        // Auto-hide after 5 seconds
+        setTimeout(() => setSuccessMessage(null), 5000);
       }
     } catch (error: any) {
       console.error("Failed to update vacancy:", error);
@@ -336,34 +415,30 @@ const VacancyDetailsPage: React.FC = () => {
   };
 
   const removeCVSelector = (selectorId: number) => {
+  console.log("Removing selector with id:", selectorId);
+  console.log("Current selectors:", formData.cv_selectors);
+
     setFormData((prev) => ({
       ...prev,
       cv_selectors: prev.cv_selectors.filter((s) => s.id !== selectorId),
     }));
   };
 
-  const toggleInterviewProcess = (process: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      interview_process: prev.interview_process.includes(process)
-        ? prev.interview_process.filter((p) => p !== process)
-        : [...prev.interview_process, process],
-    }));
-  };
-
   const addInterviewProcess = () => {
-    if (
-      newInterviewProcess.trim() &&
-      !formData.interview_process.includes(newInterviewProcess.trim())
-    ) {
+    if (!interviewProcessInput.trim()) return;
+
+    // Split by comma and process each item
+    const processes = interviewProcessInput
+      .split(',')
+      .map(p => p.trim())
+      .filter(p => p.length > 0 && !formData.interview_process.includes(p));
+
+    if (processes.length > 0) {
       setFormData((prev) => ({
         ...prev,
-        interview_process: [
-          ...prev.interview_process,
-          newInterviewProcess.trim(),
-        ],
+        interview_process: [...prev.interview_process, ...processes],
       }));
-      setNewInterviewProcess("");
+      setInterviewProcessInput("");
     }
   };
 
@@ -383,6 +458,42 @@ const VacancyDetailsPage: React.FC = () => {
     <>
       <div className="min-h-screen bg-gray-50 p-6">
         <div className="max-w-7xl mx-auto">
+          {/* Success Message */}
+          {successMessage && (
+        <div className="fixed top-0 left-0 right-0 z-50">
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
+          style={{ animation: "slideInOut 3s forwards" }}
+          >
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                <svg
+                  className="w-4 h-4 text-gray-900 font-medium"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+            <span className="text-gray-900 font-medium">{successMessage}</span>
+          </div>
+        </div>
+      )}
+
+       {/* Animation CSS */}
+    <style>{`
+      @keyframes slideInOut {
+        0% { transform: translateY(-100%); opacity: 0; }
+        10% { transform: translateY(0); opacity: 1; }
+        90% { transform: translateY(0); opacity: 1; }
+        100% { transform: translateY(-100%); opacity: 0; }
+      }
+    `}</style>
+
           {/* Header */}
           <div className="mb-6">
             <div className="flex items-center justify-between">
@@ -647,11 +758,14 @@ const VacancyDetailsPage: React.FC = () => {
                             </span>
                           </div>
                           <button
-                            onClick={() => removeCVSelector(selector.id)}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
+                              onClick={() => {
+                                console.log("Removing selector with id:", selector.id);
+                                removeCVSelector(selector.id);
+                              }}
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
                         </div>
                       ))
                     ) : (
@@ -699,12 +813,12 @@ const VacancyDetailsPage: React.FC = () => {
                   <div className="flex space-x-2 mb-3">
                     <input
                       type="text"
-                      value={newInterviewProcess}
-                      onChange={(e) => setNewInterviewProcess(e.target.value)}
+                      value={interviewProcessInput}
+                      onChange={(e) => setInterviewProcessInput(e.target.value)}
                       onKeyPress={(e) =>
                         e.key === "Enter" && addInterviewProcess()
                       }
-                      placeholder="Enter Interview Process"
+                      placeholder="Enter Interview Process and press +"
                       className="flex-1 px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
                     />
                     <button
@@ -723,20 +837,12 @@ const VacancyDetailsPage: React.FC = () => {
                         <div className="flex items-center space-x-2">
                           <input
                             type="checkbox"
-                            checked={formData.interview_process.includes(
-                              process
-                            )}
-                            onChange={() => toggleInterviewProcess(process)}
-                            className="w-4 h-4 accent-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                            checked
+                            readOnly
+                            className="w-4 h-4 accent-blue-600 border-gray-300 rounded"
                           />
                           <span className="text-gray-900">{process}</span>
                         </div>
-                        <button
-                          onClick={() => removeInterviewProcess(process)}
-                          className="text-red-600 hover:text-red-700"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
                       </label>
                     ))}
                   </div>
