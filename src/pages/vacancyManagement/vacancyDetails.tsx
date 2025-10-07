@@ -32,7 +32,6 @@ const VacancyDetailsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
-  const [isClosingVacancy, setIsClosingVacancy] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -48,7 +47,7 @@ const VacancyDetailsPage: React.FC = () => {
   });
 
   const [newInterviewProcess, setNewInterviewProcess] = useState("");
-  
+
   // Search functionality for CV Selectors
   const [allUsers, setAllUsers] = useState<CVSelector[]>([]);
   const [selectorSearchTerm, setSelectorSearchTerm] = useState("");
@@ -60,11 +59,14 @@ const VacancyDetailsPage: React.FC = () => {
     const fetchAllUsers = async () => {
       try {
         setIsLoadingUsers(true);
-        const response = await api.get('/users');
+        const response = await api.get("/users");
         const userData = response.data.data || response.data || [];
         const mappedUsers: CVSelector[] = userData.map((user: any) => ({
           id: user.user_id || user.id,
-          name: user.name || user.full_name || `${user.first_name} ${user.last_name}`.trim()
+          name:
+            user.name ||
+            user.full_name ||
+            `${user.first_name} ${user.last_name}`.trim(),
         }));
         setAllUsers(mappedUsers);
       } catch (error) {
@@ -80,9 +82,10 @@ const VacancyDetailsPage: React.FC = () => {
   }, [isEditMode]);
 
   // Filter users based on search term
-  const filteredUsers = allUsers.filter(user => 
-    user.name.toLowerCase().includes(selectorSearchTerm.toLowerCase()) &&
-    !formData.cv_selectors.some(s => s.id === user.id)
+  const filteredUsers = allUsers.filter(
+    (user) =>
+      user.name.toLowerCase().includes(selectorSearchTerm.toLowerCase()) &&
+      !formData.cv_selectors.some((s) => s.id === user.id)
   );
 
   // Fetch vacancy details
@@ -102,21 +105,31 @@ const VacancyDetailsPage: React.FC = () => {
         // Fetch job profile details if title is missing
         let jobProfileTitle = jobData.job_profile_title || "";
         let departmentName = jobData.department_name || "";
-        
+
         if (!jobProfileTitle && jobData.job_profile_id) {
           try {
-            const jobProfileResponse = await api.get(`/job-profiles/${jobData.job_profile_id}`);
+            const jobProfileResponse = await api.get(
+              `/job-profiles/${jobData.job_profile_id}`
+            );
             const jobProfileData = jobProfileResponse.data.data;
-            jobProfileTitle = jobProfileData.title || jobProfileData.job_profile_title || "";
+            jobProfileTitle =
+              jobProfileData.title || jobProfileData.job_profile_title || "";
             departmentName = jobProfileData.department_name || departmentName;
           } catch (jobProfileError) {
-            console.warn("Could not fetch job profile details:", jobProfileError);
+            console.warn(
+              "Could not fetch job profile details:",
+              jobProfileError
+            );
           }
         }
 
-        const cvSelectors: CVSelector[] = (jobData.selector_details || jobData.cv_selectors_list || []).map((cv: any) => ({
+        const cvSelectors: CVSelector[] = (
+          jobData.selector_details ||
+          jobData.cv_selectors_list ||
+          []
+        ).map((cv: any) => ({
           id: cv.id,
-          name: cv.name
+          name: cv.name,
         }));
 
         const vacancyData: VacancyData = {
@@ -190,8 +203,11 @@ const VacancyDetailsPage: React.FC = () => {
     return `${year}-${month}-${day}`;
   };
 
-  const handleDateChange = (field: 'start_date' | 'end_date', value: string) => {
-    if (field === 'start_date') {
+  const handleDateChange = (
+    field: "start_date" | "end_date",
+    value: string
+  ) => {
+    if (field === "start_date") {
       if (formData.end_date && value > formData.end_date) {
         setFormData({ ...formData, start_date: value, end_date: "" });
       } else {
@@ -211,7 +227,7 @@ const VacancyDetailsPage: React.FC = () => {
   const hasDeleteUpcomingVacancies = allowedFeatureIds.includes("VM009");
 
   const handleEditClick = () => setIsEditMode(true);
-  
+
   const handleCancelEdit = () => {
     setIsEditMode(false);
     setSelectorSearchTerm("");
@@ -230,134 +246,138 @@ const VacancyDetailsPage: React.FC = () => {
   };
 
   const handleSave = async () => {
-  if (!vacancy) return;
+    if (!vacancy) return;
 
-  if (!formData.start_date) return alert("Please select a start date.");
-  if (!formData.end_date) return alert("Please select an end date.");
-  if (formData.end_date < formData.start_date) return alert("End date cannot be before start date.");
+    if (!formData.start_date) return alert("Please select a start date.");
+    if (!formData.end_date) return alert("Please select an end date.");
+    if (formData.end_date < formData.start_date)
+      return alert("End date cannot be before start date.");
 
-  setIsSaving(true);
-  try {
-    const performedByUserId = currentUser?.user_id || currentUser?.id;
+    setIsSaving(true);
+    try {
+      const performedByUserId = currentUser?.user_id || currentUser?.id;
 
-    const updatePayload = {
-      job_profile_id: vacancy.job_profile_id,
-      vacancy_id: vacancy.vacancy_id,
-      start_date: formData.start_date,
-      end_date: formData.end_date,
-      count: formData.count,
-      cv_selectors: formData.cv_selectors.map(selector => selector.id), // ✅ Corrected key
-      interview_process: formData.interview_process,
-      performedByUserId: performedByUserId
-    };
-
-    console.log("Sending update payload:", updatePayload);
-
-    const response = await api.put(`/vacancy/update`, updatePayload);
-
-    if (response.data.success) {
-      const updatedData = response.data.data;
-      
-      const updatedSelectors: CVSelector[] = (updatedData.selector_details || []).map((cv: any) => ({
-        id: cv.id,
-        name: cv.name
-      }));
-
-      const updatedVacancy: VacancyData = {
-        ...vacancy,
-        count: updatedData.count,
-        application_count: updatedData.application_count,
-        start_date: updatedData.start_date,
-        end_date: updatedData.end_date,
-        status: updatedData.status,
-        max_vacancy_count: updatedData.max_vacancy_count,
-        selector_details: updatedSelectors,
-        interview_process: updatedData.interview_process || [],
+      const updatePayload = {
+        job_profile_id: vacancy.job_profile_id,
+        vacancy_id: vacancy.vacancy_id,
+        start_date: formData.start_date,
+        end_date: formData.end_date,
+        count: formData.count,
+        cv_selectors: formData.cv_selectors.map((selector) => selector.id), 
+        interview_process: formData.interview_process,
+        performedByUserId: performedByUserId,
       };
 
-      setVacancy(updatedVacancy);
-      setFormData({
-        job_profile_title: updatedVacancy.job_profile_title,
-        count: updatedVacancy.count || 0,
-        application_count: updatedVacancy.application_count || 0,
-        start_date: updatedVacancy.start_date || "",
-        end_date: updatedVacancy.end_date || "",
-        cv_selectors: updatedSelectors,
-        interview_process: updatedVacancy.interview_process || [],
-      });
+      console.log("Sending update payload:", updatePayload);
 
-      setIsEditMode(false);
-      setSelectorSearchTerm("");
-      setShowSelectorDropdown(false);
-      
-      alert("Vacancy updated successfully!");
-    }
-  } catch (error: any) {
-    console.error("Failed to update vacancy:", error);
-    const errorMessage = error.response?.data?.message || "Failed to update vacancy. Please try again.";
-    alert(errorMessage);
-  } finally {
-    setIsSaving(false);
-  }
-};
+      const response = await api.put(`/vacancy/update`, updatePayload);
 
+      if (response.data.success) {
+        const updatedData = response.data.data;
 
-  const handleCloseClick = () => setIsCloseModalOpen(true);
+        const updatedSelectors: CVSelector[] = (
+          updatedData.selector_details || []
+        ).map((cv: any) => ({
+          id: cv.id,
+          name: cv.name,
+        }));
 
-  const handleConfirmClose = async () => {
-    if (!vacancy) return;
-    setIsClosingVacancy(true);
-    try {
-      await api.put(`/vacancy/${vacancy.vacancy_id}/close`);
-      navigate("/vacancy", { state: { message: "Vacancy successfully removed.", type: "success" } });
-    } catch (error) {
-      console.error("Failed to close vacancy:", error);
+        const updatedVacancy: VacancyData = {
+          ...vacancy,
+          count: updatedData.count,
+          application_count: updatedData.application_count,
+          start_date: updatedData.start_date,
+          end_date: updatedData.end_date,
+          status: updatedData.status,
+          max_vacancy_count: updatedData.max_vacancy_count,
+          selector_details: updatedSelectors,
+          interview_process: updatedData.interview_process || [],
+        };
+
+        setVacancy(updatedVacancy);
+        setFormData({
+          job_profile_title: updatedVacancy.job_profile_title,
+          count: updatedVacancy.count || 0,
+          application_count: updatedVacancy.application_count || 0,
+          start_date: updatedVacancy.start_date || "",
+          end_date: updatedVacancy.end_date || "",
+          cv_selectors: updatedSelectors,
+          interview_process: updatedVacancy.interview_process || [],
+        });
+
+        setIsEditMode(false);
+        setSelectorSearchTerm("");
+        setShowSelectorDropdown(false);
+
+        alert("Vacancy updated successfully!");
+      }
+    } catch (error: any) {
+      console.error("Failed to update vacancy:", error);
+      const errorMessage =
+        error.response?.data?.message ||
+        "Failed to update vacancy. Please try again.";
+      alert(errorMessage);
     } finally {
-      setIsClosingVacancy(false);
-      setIsCloseModalOpen(false);
+      setIsSaving(false);
     }
   };
+
+  const handleCloseClick = () => setIsCloseModalOpen(true);
 
   const handleCloseModal = () => setIsCloseModalOpen(false);
 
   const addCVSelectorFromSearch = (user: CVSelector) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      cv_selectors: [...prev.cv_selectors, user]
+      cv_selectors: [...prev.cv_selectors, user],
     }));
     setSelectorSearchTerm("");
     setShowSelectorDropdown(false);
   };
 
   const removeCVSelector = (selectorId: number) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      cv_selectors: prev.cv_selectors.filter(s => s.id !== selectorId)
+      cv_selectors: prev.cv_selectors.filter((s) => s.id !== selectorId),
     }));
   };
 
   const toggleInterviewProcess = (process: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       interview_process: prev.interview_process.includes(process)
-        ? prev.interview_process.filter(p => p !== process)
-        : [...prev.interview_process, process]
+        ? prev.interview_process.filter((p) => p !== process)
+        : [...prev.interview_process, process],
     }));
   };
 
   const addInterviewProcess = () => {
-    if (newInterviewProcess.trim() && !formData.interview_process.includes(newInterviewProcess.trim())) {
-      setFormData(prev => ({ ...prev, interview_process: [...prev.interview_process, newInterviewProcess.trim()] }));
+    if (
+      newInterviewProcess.trim() &&
+      !formData.interview_process.includes(newInterviewProcess.trim())
+    ) {
+      setFormData((prev) => ({
+        ...prev,
+        interview_process: [
+          ...prev.interview_process,
+          newInterviewProcess.trim(),
+        ],
+      }));
       setNewInterviewProcess("");
     }
   };
 
   const removeInterviewProcess = (process: string) => {
-    setFormData(prev => ({ ...prev, interview_process: prev.interview_process.filter(p => p !== process) }));
+    setFormData((prev) => ({
+      ...prev,
+      interview_process: prev.interview_process.filter((p) => p !== process),
+    }));
   };
 
-  if (isLoading) return <div className="min-h-screen bg-gray-50 p-6">Loading...</div>;
-  if (error || !vacancy) return <div className="min-h-screen bg-gray-50 p-6">Vacancy not found</div>;
+  if (isLoading)
+    return <div className="min-h-screen bg-gray-50 p-6">Loading...</div>;
+  if (error || !vacancy)
+    return <div className="min-h-screen bg-gray-50 p-6">Vacancy not found</div>;
 
   return (
     <>
@@ -367,70 +387,82 @@ const VacancyDetailsPage: React.FC = () => {
           <div className="mb-6">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-gray-900 mb-2">{vacancy.job_profile_title}</h1>
+                <h1 className="text-2xl font-bold text-gray-900 mb-2">
+                  {vacancy.job_profile_title}
+                </h1>
                 <p className="text-gray-600 text-sm">
-                  Manage all vacancies with ease. Add, update, activate, or deactivate vacancies to keep your organization structured and efficient.
+                  Manage all vacancies with ease. Add, update, activate, or
+                  deactivate vacancies to keep your organization structured and
+                  efficient.
                 </p>
               </div>
               <div className="flex space-x-3">
                 {!isEditMode ? (
                   <>
                     {hasEditVacancies && vacancy.status === "Active" && (
-                      <button 
-                        onClick={handleEditClick} 
+                      <button
+                        onClick={handleEditClick}
                         className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
                       >
                         <Edit className="w-4 h-4" />
                         <span>Edit</span>
                       </button>
                     )}
-                    {hasEditUpcomingVacancies && vacancy.status === "Upcoming" && (
-                      <button 
-                        onClick={handleEditClick} 
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-2 rounded-lg flex items-center space-x-2 transition-colors"
-                      >
-                        <Edit className="w-4 h-4" />
-                        <span>Edit</span>
-                      </button>
-                    )}
-                    {hasAssignSelectors && (vacancy.status === "Active" || vacancy.status === "Upcoming") && (
-                      <button 
-                        onClick={() => navigate(`/vacancy/${vacancy.vacancy_id}/assign-selectors`)} 
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-2 rounded-lg flex items-center space-x-2 transition-colors"
-                      >
-                        <span>Assign CVs</span>
-                      </button>
-                    )}
+                    {hasEditUpcomingVacancies &&
+                      vacancy.status === "Upcoming" && (
+                        <button
+                          onClick={handleEditClick}
+                          className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                        >
+                          <Edit className="w-4 h-4" />
+                          <span>Edit</span>
+                        </button>
+                      )}
+                    {hasAssignSelectors &&
+                      (vacancy.status === "Active" ||
+                        vacancy.status === "Upcoming") && (
+                        <button
+                          onClick={() =>
+                            navigate(
+                              `/vacancy/${vacancy.vacancy_id}/assign-selectors`
+                            )
+                          }
+                          className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                        >
+                          <span>Assign CVs</span>
+                        </button>
+                      )}
                     {hasCloseVacancies && vacancy.status === "Active" && (
-                      <button 
-                        onClick={handleCloseClick} 
+                      <button
+                        onClick={handleCloseClick}
                         className="bg-white border border-red-200 text-red-500 font-medium rounded-lg hover:bg-red-50 hover:border-red-300 px-2 py-2 flex items-center space-x-2 transition-colors"
                       >
                         <span>Close Vacancy</span>
                       </button>
                     )}
-                    {hasDeleteUpcomingVacancies && vacancy.status === "Upcoming" && (
-                      <button 
-                        onClick={handleCloseClick} 
-                        className="bg-white border border-red-200 text-red-500 font-medium rounded-lg hover:bg-red-50 hover:border-red-300 px-2 py-2 flex items-center space-x-2 transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        <span>Delete</span>
-                      </button>
-                    )}
+                    {hasDeleteUpcomingVacancies &&
+                      vacancy.status === "Upcoming" && (
+                        <button
+                          onClick={handleCloseClick}
+                          className="bg-white border border-red-200 text-red-500 font-medium rounded-lg hover:bg-red-50 hover:border-red-300 px-2 py-2 flex items-center space-x-2 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span>Delete</span>
+                        </button>
+                      )}
                   </>
                 ) : (
                   <>
-                    <button 
-                      onClick={handleCancelEdit} 
-                      className="bg-white hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-lg border border-gray-300 transition-colors" 
+                    <button
+                      onClick={handleCancelEdit}
+                      className="bg-white hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-lg border border-gray-300 transition-colors"
                       disabled={isSaving}
                     >
                       Cancel
                     </button>
-                    <button 
-                      onClick={handleSave} 
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors disabled:bg-blue-400" 
+                    <button
+                      onClick={handleSave}
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors disabled:bg-blue-400"
                       disabled={isSaving}
                     >
                       {isSaving ? "Saving..." : "Save"}
@@ -445,7 +477,9 @@ const VacancyDetailsPage: React.FC = () => {
           <div className="bg-white border border-gray-200 rounded-lg p-6 space-y-6">
             {/* Job Profile - Always Read-Only */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">Job Profile</label>
+              <label className="block text-sm font-medium text-gray-900 mb-2">
+                Job Profile
+              </label>
               <div className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
                 {vacancy.job_profile_title}
               </div>
@@ -453,15 +487,22 @@ const VacancyDetailsPage: React.FC = () => {
 
             {/* No of Positions */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">No of Positions</label>
+              <label className="block text-sm font-medium text-gray-900 mb-2">
+                No of Positions
+              </label>
               {isEditMode ? (
-                <input 
-                  type="number" 
-                  value={formData.count} 
-                  onChange={(e) => setFormData({ ...formData, count: parseInt(e.target.value) || 0 })} 
-                  className="w-full px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500" 
-                  placeholder="100" 
-                  min="0" 
+                <input
+                  type="number"
+                  value={formData.count}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      count: parseInt(e.target.value) || 0,
+                    })
+                  }
+                  className="w-full px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                  placeholder="100"
+                  min="0"
                 />
               ) : (
                 <div className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
@@ -472,7 +513,9 @@ const VacancyDetailsPage: React.FC = () => {
 
             {/* Application Count */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">Application Count</label>
+              <label className="block text-sm font-medium text-gray-900 mb-2">
+                Application Count
+              </label>
               <div className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
                 {formData.application_count}
               </div>
@@ -480,14 +523,18 @@ const VacancyDetailsPage: React.FC = () => {
 
             {/* Start Date */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">Start Date</label>
-              {isEditMode ? (
-                <input 
-                  type="date" 
-                  value={formatDateForDateInput(formData.start_date)} 
-                  onChange={(e) => handleDateChange('start_date', e.target.value)} 
-                  min={getTodayDate()} 
-                  className="w-full px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500" 
+              <label className="block text-sm font-medium text-gray-900 mb-2">
+                Start Date
+              </label>
+              {isEditMode && vacancy.status === "Upcoming" ? (
+                <input
+                  type="date"
+                  value={formatDateForDateInput(formData.start_date)}
+                  onChange={(e) =>
+                    handleDateChange("start_date", e.target.value)
+                  }
+                  min={getTodayDate()}
+                  className="w-full px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
                 />
               ) : (
                 <div className="relative w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
@@ -499,15 +546,21 @@ const VacancyDetailsPage: React.FC = () => {
 
             {/* End Date */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">End Date</label>
+              <label className="block text-sm font-medium text-gray-900 mb-2">
+                End Date
+              </label>
               {isEditMode ? (
-                <input 
-                  type="date" 
-                  value={formatDateForDateInput(formData.end_date)} 
-                  onChange={(e) => handleDateChange('end_date', e.target.value)} 
-                  min={formData.start_date || getTodayDate()} 
-                  disabled={!formData.start_date} 
-                  className={`w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500 ${!formData.start_date ? 'border-gray-300 bg-white cursor-not-allowed' : 'border-blue-300'}`} 
+                <input
+                  type="date"
+                  value={formatDateForDateInput(formData.end_date)}
+                  onChange={(e) => handleDateChange("end_date", e.target.value)}
+                  min={formData.start_date || getTodayDate()}
+                  disabled={!formData.start_date}
+                  className={`w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500 ${
+                    !formData.start_date
+                      ? "border-gray-300 bg-white cursor-not-allowed"
+                      : "border-blue-300"
+                  }`}
                 />
               ) : (
                 <div className="relative w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
@@ -519,34 +572,38 @@ const VacancyDetailsPage: React.FC = () => {
 
             {/* CV Selectors */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">CV Selectors</label>
+              <label className="block text-sm font-medium text-gray-900 mb-2">
+                CV Selectors
+              </label>
               {isEditMode ? (
                 <div className="border border-gray-300 rounded-lg p-4">
                   {/* Search Bar */}
                   <div className="relative mb-4">
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                      <input 
-                        type="text" 
+                      <input
+                        type="text"
                         value={selectorSearchTerm}
                         onChange={(e) => {
                           setSelectorSearchTerm(e.target.value);
                           setShowSelectorDropdown(true);
                         }}
                         onFocus={() => setShowSelectorDropdown(true)}
-                        placeholder="Search users to add as CV selectors..." 
-                        className="w-full pl-10 pr-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500" 
+                        placeholder="Search users to add as CV selectors..."
+                        className="w-full pl-10 pr-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
                       />
                     </div>
-                    
+
                     {/* Dropdown */}
                     {showSelectorDropdown && selectorSearchTerm && (
                       <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                         {isLoadingUsers ? (
-                          <div className="px-4 py-3 text-sm text-gray-500">Loading users...</div>
+                          <div className="px-4 py-3 text-sm text-gray-500">
+                            Loading users...
+                          </div>
                         ) : filteredUsers.length > 0 ? (
-                          filteredUsers.map(user => (
-                            <div 
+                          filteredUsers.map((user) => (
+                            <div
                               key={user.id}
                               onClick={() => addCVSelectorFromSearch(user)}
                               className="px-4 py-2 hover:bg-blue-50 cursor-pointer flex items-center justify-between"
@@ -556,7 +613,9 @@ const VacancyDetailsPage: React.FC = () => {
                             </div>
                           ))
                         ) : (
-                          <div className="px-4 py-3 text-sm text-gray-500">No users found</div>
+                          <div className="px-4 py-3 text-sm text-gray-500">
+                            No users found
+                          </div>
                         )}
                       </div>
                     )}
@@ -566,17 +625,22 @@ const VacancyDetailsPage: React.FC = () => {
                   <div className="space-y-2">
                     {formData.cv_selectors.length > 0 ? (
                       formData.cv_selectors.map((selector) => (
-                        <div key={selector.id} className="flex items-center justify-between p-2 bg-blue-50 rounded-lg">
+                        <div
+                          key={selector.id}
+                          className="flex items-center justify-between p-2 bg-blue-50 rounded-lg"
+                        >
                           <div className="flex items-center space-x-2">
-                            <input 
-                              type="checkbox" 
-                              checked 
+                            <input
+                              type="checkbox"
+                              checked
                               readOnly
-                              className="w-4 h-4 accent-blue-600 border-gray-300 rounded" 
+                              className="w-4 h-4 accent-blue-600 border-gray-300 rounded"
                             />
-                            <span className="text-gray-900">{selector.name}</span>
+                            <span className="text-gray-900">
+                              {selector.name}
+                            </span>
                           </div>
-                          <button 
+                          <button
                             onClick={() => removeCVSelector(selector.id)}
                             className="text-red-600 hover:text-red-700"
                           >
@@ -585,7 +649,9 @@ const VacancyDetailsPage: React.FC = () => {
                         </div>
                       ))
                     ) : (
-                      <p className="text-gray-500 text-sm">No CV selectors assigned. Search and add users above.</p>
+                      <p className="text-gray-500 text-sm">
+                        No CV selectors assigned. Search and add users above.
+                      </p>
                     )}
                   </div>
                 </div>
@@ -594,18 +660,23 @@ const VacancyDetailsPage: React.FC = () => {
                   <div className="space-y-2">
                     {formData.cv_selectors.length > 0 ? (
                       formData.cv_selectors.map((selector) => (
-                        <label key={selector.id} className="flex items-center space-x-2">
-                          <input 
-                            type="checkbox" 
-                            checked 
-                            disabled 
-                            className="w-4 h-4 accent-blue-600 border-gray-300 rounded" 
+                        <label
+                          key={selector.id}
+                          className="flex items-center space-x-2"
+                        >
+                          <input
+                            type="checkbox"
+                            checked
+                            disabled
+                            className="w-4 h-4 accent-blue-600 border-gray-300 rounded"
                           />
                           <span className="text-gray-900">{selector.name}</span>
                         </label>
                       ))
                     ) : (
-                      <p className="text-gray-500 text-sm">No CV selectors assigned</p>
+                      <p className="text-gray-500 text-sm">
+                        No CV selectors assigned
+                      </p>
                     )}
                   </div>
                 </div>
@@ -614,20 +685,24 @@ const VacancyDetailsPage: React.FC = () => {
 
             {/* Interview Process */}
             <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">Add Interview Process (Optional)</label>
+              <label className="block text-sm font-medium text-gray-900 mb-2">
+                Add Interview Process (Optional)
+              </label>
               {isEditMode ? (
                 <div className="border border-gray-300 rounded-lg p-4">
                   <div className="flex space-x-2 mb-3">
-                    <input 
-                      type="text" 
-                      value={newInterviewProcess} 
-                      onChange={(e) => setNewInterviewProcess(e.target.value)} 
-                      onKeyPress={(e) => e.key === 'Enter' && addInterviewProcess()} 
-                      placeholder="Enter Interview Process" 
-                      className="flex-1 px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500" 
+                    <input
+                      type="text"
+                      value={newInterviewProcess}
+                      onChange={(e) => setNewInterviewProcess(e.target.value)}
+                      onKeyPress={(e) =>
+                        e.key === "Enter" && addInterviewProcess()
+                      }
+                      placeholder="Enter Interview Process"
+                      className="flex-1 px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
                     />
-                    <button 
-                      onClick={addInterviewProcess} 
+                    <button
+                      onClick={addInterviewProcess}
                       className="px-4 py-2 bg-white text-blue-600 rounded-lg hover:bg-gray-100 border border-gray-300"
                     >
                       +
@@ -635,18 +710,23 @@ const VacancyDetailsPage: React.FC = () => {
                   </div>
                   <div className="space-y-2">
                     {formData.interview_process.map((process) => (
-                      <label key={process} className="flex items-center justify-between space-x-2">
+                      <label
+                        key={process}
+                        className="flex items-center justify-between space-x-2"
+                      >
                         <div className="flex items-center space-x-2">
-                          <input 
-                            type="checkbox" 
-                            checked={formData.interview_process.includes(process)} 
-                            onChange={() => toggleInterviewProcess(process)} 
-                            className="w-4 h-4 accent-blue-600 border-gray-300 rounded focus:ring-blue-500" 
+                          <input
+                            type="checkbox"
+                            checked={formData.interview_process.includes(
+                              process
+                            )}
+                            onChange={() => toggleInterviewProcess(process)}
+                            className="w-4 h-4 accent-blue-600 border-gray-300 rounded focus:ring-blue-500"
                           />
                           <span className="text-gray-900">{process}</span>
                         </div>
-                        <button 
-                          onClick={() => removeInterviewProcess(process)} 
+                        <button
+                          onClick={() => removeInterviewProcess(process)}
                           className="text-red-600 hover:text-red-700"
                         >
                           <X className="w-4 h-4" />
@@ -660,18 +740,23 @@ const VacancyDetailsPage: React.FC = () => {
                   <div className="space-y-2">
                     {formData.interview_process.length > 0 ? (
                       formData.interview_process.map((process) => (
-                        <label key={process} className="flex items-center space-x-2">
-                          <input 
-                            type="checkbox" 
-                            checked 
-                            disabled 
-                            className="w-4 h-4 accent-blue-600 border-gray-300 rounded" 
+                        <label
+                          key={process}
+                          className="flex items-center space-x-2"
+                        >
+                          <input
+                            type="checkbox"
+                            checked
+                            disabled
+                            className="w-4 h-4 accent-blue-600 border-gray-300 rounded"
                           />
                           <span className="text-gray-900">{process}</span>
                         </label>
                       ))
                     ) : (
-                      <p className="text-gray-500 text-sm">No interview processes added</p>
+                      <p className="text-gray-500 text-sm">
+                        No interview processes added
+                      </p>
                     )}
                   </div>
                 </div>
@@ -681,12 +766,20 @@ const VacancyDetailsPage: React.FC = () => {
         </div>
       </div>
 
-      <CloseVacancyModal 
-        isOpen={isCloseModalOpen} 
-        onClose={handleCloseModal} 
-        onConfirm={handleConfirmClose} 
-        vacancyTitle={vacancy.job_profile_title} 
-        loading={isClosingVacancy} 
+      <CloseVacancyModal
+        isOpen={isCloseModalOpen}
+        onClose={handleCloseModal}
+        vacancyId={vacancy.vacancy_id}
+        vacancyTitle={vacancy.job_profile_title}
+        onSuccess={() =>
+          navigate("/vacancy", {
+            state: {
+              message: "Vacancy successfully removed.",
+              type: "success",
+            },
+          })
+        }
+        status={"Active"}
       />
     </>
   );

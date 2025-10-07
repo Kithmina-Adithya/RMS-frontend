@@ -269,7 +269,7 @@ const VacancyManagement = () => {
           jobProfileId: vac.job_profile_id,
           title: vac.job_profile_title,
           department: vac.department_name,
-          department_id: vac.department_id, // map it
+          department_id: vac.department_id, 
           vacancies: vac.count,
           status: vac.status,
           start_date: vac.start_date,
