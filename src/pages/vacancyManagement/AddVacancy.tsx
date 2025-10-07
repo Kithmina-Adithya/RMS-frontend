@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { X, Search, Calendar, Plus } from "lucide-react";
+import {X, Search, Plus } from "lucide-react";
 
 interface AddVacancyProps {
   isOpen: boolean;
@@ -92,7 +92,6 @@ const AddVacancy: React.FC<AddVacancyProps> = ({ isOpen, onClose, onSave }) => {
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
           >
-            <X className="w-6 h-6" />
           </button>
         </div>
 

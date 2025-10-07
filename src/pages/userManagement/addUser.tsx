@@ -15,7 +15,7 @@ interface Role {
 
 interface JobRole {
   job_profile_id: number;
-  job_title: string;
+  job_profile_title: string;
   designation: string;
   department_id: number;
   experience: string;
@@ -398,7 +398,7 @@ const AddUsersContent: React.FC = () => {
                     key={jobRole.job_profile_id}
                     value={jobRole.job_profile_id}
                   >
-                    {jobRole.job_title}
+                    {jobRole.job_profile_title}
                   </option>
                 ))}
               </select>

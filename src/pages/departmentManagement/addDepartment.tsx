@@ -333,7 +333,7 @@ const AddDepartment: React.FC<AddDepartmentProps> = ({
     <>
       {/* Main Modal */}
       {isOpen && (
-        <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-blue-100/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-2xl shadow-lg w-full max-w-md p-6 relative">
 
             {/* Title */}

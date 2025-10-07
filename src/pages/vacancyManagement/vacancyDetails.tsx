@@ -1,187 +1,695 @@
-import React from "react";
-import { Edit, Trash2, Home, Calendar, CheckCircle2 } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { Edit, Trash2, Calendar, X, Search, Plus } from "lucide-react";
 import { authService } from "../../services/auth";
+import api from "../../services/api";
+import CloseVacancyModal from "./closeVacancy";
 
-// Enhanced JobProfile type to include additional details
-interface VacancyDetailsProps {
-  vacancy: {
-    id: number;
-    title: string;
-    department: string;
-    department_id: number;
-    status: "Active" | "Deactive" | "Upcoming";
-    vacancies?: number;
-    users?: number;
-    start_date?: string;
-    end_date?: string;
-    cv_selectors?: string[];
-    interview_processes?: string[];
-    description?: string;
-    requirements?: string[];
-    responsibilities?: string[];
-  } | null;
-  isOpen: boolean;
-  onClose: () => void;
-  onEdit?: (id: number) => void;
-  onCloseVacancy?: (id: number) => void;
+interface CVSelector {
+  id: number;
+  name: string;
 }
 
-const VacancyDetails: React.FC<VacancyDetailsProps> = ({
-  vacancy,
-  isOpen,
-  onClose,
-}) => {
-  if (!isOpen || !vacancy) return null;
+interface VacancyData {
+  vacancy_id: number;
+  job_profile_id: number;
+  job_profile_title: string;
+  department_name: string;
+  status: "Active" | "Upcoming" | "Deactive";
+  count?: number;
+  application_count?: number;
+  max_vacancy_count?: number;
+  start_date?: string;
+  end_date?: string;
+  selector_details?: CVSelector[];
+  interview_process?: string[];
+}
 
-  // Helper function to format dates
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return "Not specified";
+const VacancyDetailsPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [vacancy, setVacancy] = useState<VacancyData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
+  const [isClosingVacancy, setIsClosingVacancy] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Editable form state
+  const [formData, setFormData] = useState({
+    job_profile_title: "",
+    count: 0,
+    application_count: 0,
+    start_date: "",
+    end_date: "",
+    cv_selectors: [] as CVSelector[],
+    interview_process: [] as string[],
+  });
+
+  const [newInterviewProcess, setNewInterviewProcess] = useState("");
+  
+  // Search functionality for CV Selectors
+  const [allUsers, setAllUsers] = useState<CVSelector[]>([]);
+  const [selectorSearchTerm, setSelectorSearchTerm] = useState("");
+  const [showSelectorDropdown, setShowSelectorDropdown] = useState(false);
+  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+
+  // Fetch all users for CV selector search
+  useEffect(() => {
+    const fetchAllUsers = async () => {
+      try {
+        setIsLoadingUsers(true);
+        const response = await api.get('/users');
+        const userData = response.data.data || response.data || [];
+        const mappedUsers: CVSelector[] = userData.map((user: any) => ({
+          id: user.user_id || user.id,
+          name: user.name || user.full_name || `${user.first_name} ${user.last_name}`.trim()
+        }));
+        setAllUsers(mappedUsers);
+      } catch (error) {
+        console.error("Failed to fetch users:", error);
+      } finally {
+        setIsLoadingUsers(false);
+      }
+    };
+
+    if (isEditMode) {
+      fetchAllUsers();
+    }
+  }, [isEditMode]);
+
+  // Filter users based on search term
+  const filteredUsers = allUsers.filter(user => 
+    user.name.toLowerCase().includes(selectorSearchTerm.toLowerCase()) &&
+    !formData.cv_selectors.some(s => s.id === user.id)
+  );
+
+  // Fetch vacancy details
+  useEffect(() => {
+    const fetchVacancyDetails = async () => {
+      if (!id) {
+        setError("No vacancy ID provided");
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        const response = await api.get(`/vacancy/${id}`);
+        const jobData = response.data.data;
+
+        // Fetch job profile details if title is missing
+        let jobProfileTitle = jobData.job_profile_title || "";
+        let departmentName = jobData.department_name || "";
+        
+        if (!jobProfileTitle && jobData.job_profile_id) {
+          try {
+            const jobProfileResponse = await api.get(`/job-profiles/${jobData.job_profile_id}`);
+            const jobProfileData = jobProfileResponse.data.data;
+            jobProfileTitle = jobProfileData.title || jobProfileData.job_profile_title || "";
+            departmentName = jobProfileData.department_name || departmentName;
+          } catch (jobProfileError) {
+            console.warn("Could not fetch job profile details:", jobProfileError);
+          }
+        }
+
+        const cvSelectors: CVSelector[] = (jobData.selector_details || jobData.cv_selectors_list || []).map((cv: any) => ({
+          id: cv.id,
+          name: cv.name
+        }));
+
+        const vacancyData: VacancyData = {
+          vacancy_id: jobData.vacancy_id,
+          job_profile_id: jobData.job_profile_id,
+          job_profile_title: jobProfileTitle,
+          department_name: departmentName,
+          count: jobData.count || 0,
+          application_count: jobData.application_count || 0,
+          max_vacancy_count: jobData.max_vacancy_count || 50,
+          status: jobData.status,
+          start_date: jobData.start_date,
+          end_date: jobData.end_date,
+          selector_details: cvSelectors,
+          interview_process: jobData.interview_process || [],
+        };
+
+        setVacancy(vacancyData);
+
+        setFormData({
+          job_profile_title: vacancyData.job_profile_title || "",
+          count: vacancyData.count || 0,
+          application_count: vacancyData.application_count || 0,
+          start_date: vacancyData.start_date || "",
+          end_date: vacancyData.end_date || "",
+          cv_selectors: vacancyData.selector_details || [],
+          interview_process: vacancyData.interview_process || [],
+        });
+      } catch (error) {
+        console.error("Failed to fetch vacancy details:", error);
+        setError("Failed to load vacancy details");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchVacancyDetails();
+  }, [id]);
+
+  const formatDateForInput = (dateString?: string) => {
+    if (!dateString) return "";
     try {
       const date = new Date(dateString);
-      return date.toLocaleDateString("en-US", {
-        day: "2-digit",
-        month: "2-digit", 
-        year: "numeric",
-      });
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      const year = date.getFullYear();
+      return `${month} / ${day} / ${year}`;
     } catch {
-      return "Invalid date";
+      return "";
     }
   };
 
-  // Get status styling
-  const getStatusStyle = (status: string) => {
-    switch (status) {
-      case "Active":
-        return "bg-green-100 text-green-800 border-green-200";
-      case "Deactive":
-        return "bg-red-100 text-red-800 border-red-200";
-      case "Upcoming":
-        return "bg-yellow-100 text-yellow-800 border-yellow-200";
-      default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
+  const formatDateForDateInput = (dateString?: string) => {
+    if (!dateString) return "";
+    try {
+      const date = new Date(dateString);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    } catch {
+      return "";
+    }
+  };
+
+  const getTodayDate = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  const handleDateChange = (field: 'start_date' | 'end_date', value: string) => {
+    if (field === 'start_date') {
+      if (formData.end_date && value > formData.end_date) {
+        setFormData({ ...formData, start_date: value, end_date: "" });
+      } else {
+        setFormData({ ...formData, start_date: value });
+      }
+    } else {
+      setFormData({ ...formData, [field]: value });
     }
   };
 
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
-  // Default CV selectors and interview processes if not provided
-  const defaultCVSelectors = ["Kithumina Adithya", "Ramesh Kalhara", "Ravindu Gajasingha"];
-  const defaultInterviewProcesses = ["HR Interview", "Technical Interview"];
-
-  const cvSelectors = vacancy.cv_selectors || defaultCVSelectors;
-  const interviewProcesses = vacancy.interview_processes || defaultInterviewProcesses;
-
   const hasEditVacancies = allowedFeatureIds.includes("VM005");
   const hasCloseVacancies = allowedFeatureIds.includes("VM006");
+  const hasAssignSelectors = allowedFeatureIds.includes("VM007");
+  const hasEditUpcomingVacancies = allowedFeatureIds.includes("VM008");
+  const hasDeleteUpcomingVacancies = allowedFeatureIds.includes("VM009");
+
+  const handleEditClick = () => setIsEditMode(true);
+  
+  const handleCancelEdit = () => {
+    setIsEditMode(false);
+    setSelectorSearchTerm("");
+    setShowSelectorDropdown(false);
+    if (vacancy) {
+      setFormData({
+        job_profile_title: vacancy.job_profile_title,
+        count: vacancy.count || 0,
+        application_count: vacancy.application_count || 0,
+        start_date: vacancy.start_date || "",
+        end_date: vacancy.end_date || "",
+        cv_selectors: vacancy.selector_details || [],
+        interview_process: vacancy.interview_process || [],
+      });
+    }
+  };
+
+  const handleSave = async () => {
+  if (!vacancy) return;
+
+  if (!formData.start_date) return alert("Please select a start date.");
+  if (!formData.end_date) return alert("Please select an end date.");
+  if (formData.end_date < formData.start_date) return alert("End date cannot be before start date.");
+
+  setIsSaving(true);
+  try {
+    const performedByUserId = currentUser?.user_id || currentUser?.id;
+
+    const updatePayload = {
+      job_profile_id: vacancy.job_profile_id,
+      vacancy_id: vacancy.vacancy_id,
+      start_date: formData.start_date,
+      end_date: formData.end_date,
+      count: formData.count,
+      cv_selectors: formData.cv_selectors.map(selector => selector.id), // ✅ Corrected key
+      interview_process: formData.interview_process,
+      performedByUserId: performedByUserId
+    };
+
+    console.log("Sending update payload:", updatePayload);
+
+    const response = await api.put(`/vacancy/update`, updatePayload);
+
+    if (response.data.success) {
+      const updatedData = response.data.data;
+      
+      const updatedSelectors: CVSelector[] = (updatedData.selector_details || []).map((cv: any) => ({
+        id: cv.id,
+        name: cv.name
+      }));
+
+      const updatedVacancy: VacancyData = {
+        ...vacancy,
+        count: updatedData.count,
+        application_count: updatedData.application_count,
+        start_date: updatedData.start_date,
+        end_date: updatedData.end_date,
+        status: updatedData.status,
+        max_vacancy_count: updatedData.max_vacancy_count,
+        selector_details: updatedSelectors,
+        interview_process: updatedData.interview_process || [],
+      };
+
+      setVacancy(updatedVacancy);
+      setFormData({
+        job_profile_title: updatedVacancy.job_profile_title,
+        count: updatedVacancy.count || 0,
+        application_count: updatedVacancy.application_count || 0,
+        start_date: updatedVacancy.start_date || "",
+        end_date: updatedVacancy.end_date || "",
+        cv_selectors: updatedSelectors,
+        interview_process: updatedVacancy.interview_process || [],
+      });
+
+      setIsEditMode(false);
+      setSelectorSearchTerm("");
+      setShowSelectorDropdown(false);
+      
+      alert("Vacancy updated successfully!");
+    }
+  } catch (error: any) {
+    console.error("Failed to update vacancy:", error);
+    const errorMessage = error.response?.data?.message || "Failed to update vacancy. Please try again.";
+    alert(errorMessage);
+  } finally {
+    setIsSaving(false);
+  }
+};
+
+
+  const handleCloseClick = () => setIsCloseModalOpen(true);
+
+  const handleConfirmClose = async () => {
+    if (!vacancy) return;
+    setIsClosingVacancy(true);
+    try {
+      await api.put(`/vacancy/${vacancy.vacancy_id}/close`);
+      navigate("/vacancy", { state: { message: "Vacancy successfully removed.", type: "success" } });
+    } catch (error) {
+      console.error("Failed to close vacancy:", error);
+    } finally {
+      setIsClosingVacancy(false);
+      setIsCloseModalOpen(false);
+    }
+  };
+
+  const handleCloseModal = () => setIsCloseModalOpen(false);
+
+  const addCVSelectorFromSearch = (user: CVSelector) => {
+    setFormData(prev => ({
+      ...prev,
+      cv_selectors: [...prev.cv_selectors, user]
+    }));
+    setSelectorSearchTerm("");
+    setShowSelectorDropdown(false);
+  };
+
+  const removeCVSelector = (selectorId: number) => {
+    setFormData(prev => ({
+      ...prev,
+      cv_selectors: prev.cv_selectors.filter(s => s.id !== selectorId)
+    }));
+  };
+
+  const toggleInterviewProcess = (process: string) => {
+    setFormData(prev => ({
+      ...prev,
+      interview_process: prev.interview_process.includes(process)
+        ? prev.interview_process.filter(p => p !== process)
+        : [...prev.interview_process, process]
+    }));
+  };
+
+  const addInterviewProcess = () => {
+    if (newInterviewProcess.trim() && !formData.interview_process.includes(newInterviewProcess.trim())) {
+      setFormData(prev => ({ ...prev, interview_process: [...prev.interview_process, newInterviewProcess.trim()] }));
+      setNewInterviewProcess("");
+    }
+  };
+
+  const removeInterviewProcess = (process: string) => {
+    setFormData(prev => ({ ...prev, interview_process: prev.interview_process.filter(p => p !== process) }));
+  };
+
+  if (isLoading) return <div className="min-h-screen bg-gray-50 p-6">Loading...</div>;
+  if (error || !vacancy) return <div className="min-h-screen bg-gray-50 p-6">Vacancy not found</div>;
 
   return (
-    <div className="fixed inset-0 bg-blue-100/50 flex items-center justify-center z-50 p-4" onClick={onClose}>
-  <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()} >
-
-        {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-2xl">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl text-gray-900">Vacancy Details</h2>
-            <div className="flex items-center space-x-3">
-              {hasEditVacancies && (
-                <button
-                  onClick={() => (vacancy.id)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
-                >
-                  <Edit className="w-4 h-4" />
-                  <span>Edit</span>
-                </button>
-              )}
-              {hasCloseVacancies && vacancy.status === "Active" && (
-                <button
-                  onClick={() => (vacancy.id)}
-                  className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>Close Vacancy</span>
-                </button>
-              )}
-              
-            </div>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="p-6">
-          {/* Main Info Card */}
-          <div className="bg-green-100 rounded-xl p-4 mb-4">
-            <div className="flex items-center justify-between mb-2">
-              <h1 className="text-xl font-bold text-gray-900">{vacancy.title}</h1>
-              <div className="flex items-center space-x-4">
-                <span className="bg-white px-4 py-2 rounded-full text-sm font-medium">
-                  {vacancy.vacancies || 0} vacancies
-                </span>
-                <span className={`px-3 py-1 rounded-full text-sm font-medium border ${getStatusStyle(vacancy.status)}`}>
-                  {vacancy.status}
-                </span>
-              </div>
-            </div>
-            
-            <div className="flex items-center text-gray-700">
-              <Home className="w-5 h-5 mr-2" />
-              <div>
-                <p className="text-sm text-gray-600">Department</p>
-                <p className="font-medium">{vacancy.department}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Timeline Section */}
-          <div className="bg-gray-50 rounded-xl p-4 mb-4">
-            <div className="flex items-center mb-4">
-              <Calendar className="w-6 h-6 mr-3 text-gray-600" />
-              <h3 className="text-sm font-semibold text-gray-900">Timeline</h3>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              <div>
-                <p className="text-sm font-medium text-green-600 mb-1">Start date</p>
-                <p className="text-sm font-semibold text-gray-900">{formatDate(vacancy.start_date)}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-red-600 mb-1">End date</p>
-                <p className="text-sm font-semibold text-gray-900">{formatDate(vacancy.end_date)}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* CV Selectors Section */}
+    <>
+      <div className="min-h-screen bg-gray-50 p-6">
+        <div className="max-w-7xl mx-auto">
+          {/* Header */}
           <div className="mb-6">
-            <h3 className="text-sm font-semibold text-gray-900 mb-4">CV Selectors</h3>
-            <div className="space-y-1 border border-gray-300 text-gray-700 px-6 py-2 rounded-lg text-sm">
-              {cvSelectors.map((selector, index) => (
-                <div key={index} className="flex items-center space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-blue-600" />
-                  <span className="text-gray-800">{selector}</span>
-                </div>
-              ))}
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900 mb-2">{vacancy.job_profile_title}</h1>
+                <p className="text-gray-600 text-sm">
+                  Manage all vacancies with ease. Add, update, activate, or deactivate vacancies to keep your organization structured and efficient.
+                </p>
+              </div>
+              <div className="flex space-x-3">
+                {!isEditMode ? (
+                  <>
+                    {hasEditVacancies && vacancy.status === "Active" && (
+                      <button 
+                        onClick={handleEditClick} 
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                      >
+                        <Edit className="w-4 h-4" />
+                        <span>Edit</span>
+                      </button>
+                    )}
+                    {hasEditUpcomingVacancies && vacancy.status === "Upcoming" && (
+                      <button 
+                        onClick={handleEditClick} 
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                      >
+                        <Edit className="w-4 h-4" />
+                        <span>Edit</span>
+                      </button>
+                    )}
+                    {hasAssignSelectors && (vacancy.status === "Active" || vacancy.status === "Upcoming") && (
+                      <button 
+                        onClick={() => navigate(`/vacancy/${vacancy.vacancy_id}/assign-selectors`)} 
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                      >
+                        <span>Assign CVs</span>
+                      </button>
+                    )}
+                    {hasCloseVacancies && vacancy.status === "Active" && (
+                      <button 
+                        onClick={handleCloseClick} 
+                        className="bg-white border border-red-200 text-red-500 font-medium rounded-lg hover:bg-red-50 hover:border-red-300 px-2 py-2 flex items-center space-x-2 transition-colors"
+                      >
+                        <span>Close Vacancy</span>
+                      </button>
+                    )}
+                    {hasDeleteUpcomingVacancies && vacancy.status === "Upcoming" && (
+                      <button 
+                        onClick={handleCloseClick} 
+                        className="bg-white border border-red-200 text-red-500 font-medium rounded-lg hover:bg-red-50 hover:border-red-300 px-2 py-2 flex items-center space-x-2 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>Delete</span>
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <button 
+                      onClick={handleCancelEdit} 
+                      className="bg-white hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-lg border border-gray-300 transition-colors" 
+                      disabled={isSaving}
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      onClick={handleSave} 
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors disabled:bg-blue-400" 
+                      disabled={isSaving}
+                    >
+                      {isSaving ? "Saving..." : "Save"}
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Interview Process Section */}
-          <div className="mb-6">
-            <h3 className="text-sm font-semibold text-gray-900 mb-4">
-              Add Interview Process (Optional)
-            </h3>
-            <div className="space-y-1 border border-gray-300 text-gray-700 px-6 py-2 rounded-lg text-sm">
-              {interviewProcesses.map((process, index) => (
-                <div key={index} className="flex items-center space-x-3">
-                  <CheckCircle2 className="w-5 h-5 text-blue-600" />
-                  <span className="text-gray-800">{process}</span>
+          {/* Form Content */}
+          <div className="bg-white border border-gray-200 rounded-lg p-6 space-y-6">
+            {/* Job Profile - Always Read-Only */}
+            <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">Job Profile</label>
+              <div className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
+                {vacancy.job_profile_title}
+              </div>
+            </div>
+
+            {/* No of Positions */}
+            <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">No of Positions</label>
+              {isEditMode ? (
+                <input 
+                  type="number" 
+                  value={formData.count} 
+                  onChange={(e) => setFormData({ ...formData, count: parseInt(e.target.value) || 0 })} 
+                  className="w-full px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500" 
+                  placeholder="100" 
+                  min="0" 
+                />
+              ) : (
+                <div className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
+                  {vacancy.count}
                 </div>
-              ))}
+              )}
+            </div>
+
+            {/* Application Count */}
+            <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">Application Count</label>
+              <div className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
+                {formData.application_count}
+              </div>
+            </div>
+
+            {/* Start Date */}
+            <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">Start Date</label>
+              {isEditMode ? (
+                <input 
+                  type="date" 
+                  value={formatDateForDateInput(formData.start_date)} 
+                  onChange={(e) => handleDateChange('start_date', e.target.value)} 
+                  min={getTodayDate()} 
+                  className="w-full px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500" 
+                />
+              ) : (
+                <div className="relative w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
+                  {formatDateForInput(vacancy.start_date)}
+                  <Calendar className="absolute right-3 top-2.5 w-5 h-5 text-gray-400" />
+                </div>
+              )}
+            </div>
+
+            {/* End Date */}
+            <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">End Date</label>
+              {isEditMode ? (
+                <input 
+                  type="date" 
+                  value={formatDateForDateInput(formData.end_date)} 
+                  onChange={(e) => handleDateChange('end_date', e.target.value)} 
+                  min={formData.start_date || getTodayDate()} 
+                  disabled={!formData.start_date} 
+                  className={`w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500 ${!formData.start_date ? 'border-gray-300 bg-white cursor-not-allowed' : 'border-blue-300'}`} 
+                />
+              ) : (
+                <div className="relative w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
+                  {formatDateForInput(vacancy.end_date)}
+                  <Calendar className="absolute right-3 top-2.5 w-5 h-5 text-gray-400" />
+                </div>
+              )}
+            </div>
+
+            {/* CV Selectors */}
+            <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">CV Selectors</label>
+              {isEditMode ? (
+                <div className="border border-gray-300 rounded-lg p-4">
+                  {/* Search Bar */}
+                  <div className="relative mb-4">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <input 
+                        type="text" 
+                        value={selectorSearchTerm}
+                        onChange={(e) => {
+                          setSelectorSearchTerm(e.target.value);
+                          setShowSelectorDropdown(true);
+                        }}
+                        onFocus={() => setShowSelectorDropdown(true)}
+                        placeholder="Search users to add as CV selectors..." 
+                        className="w-full pl-10 pr-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500" 
+                      />
+                    </div>
+                    
+                    {/* Dropdown */}
+                    {showSelectorDropdown && selectorSearchTerm && (
+                      <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                        {isLoadingUsers ? (
+                          <div className="px-4 py-3 text-sm text-gray-500">Loading users...</div>
+                        ) : filteredUsers.length > 0 ? (
+                          filteredUsers.map(user => (
+                            <div 
+                              key={user.id}
+                              onClick={() => addCVSelectorFromSearch(user)}
+                              className="px-4 py-2 hover:bg-blue-50 cursor-pointer flex items-center justify-between"
+                            >
+                              <span className="text-gray-900">{user.name}</span>
+                              <Plus className="w-4 h-4 text-blue-600" />
+                            </div>
+                          ))
+                        ) : (
+                          <div className="px-4 py-3 text-sm text-gray-500">No users found</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Selected Selectors */}
+                  <div className="space-y-2">
+                    {formData.cv_selectors.length > 0 ? (
+                      formData.cv_selectors.map((selector) => (
+                        <div key={selector.id} className="flex items-center justify-between p-2 bg-blue-50 rounded-lg">
+                          <div className="flex items-center space-x-2">
+                            <input 
+                              type="checkbox" 
+                              checked 
+                              readOnly
+                              className="w-4 h-4 accent-blue-600 border-gray-300 rounded" 
+                            />
+                            <span className="text-gray-900">{selector.name}</span>
+                          </div>
+                          <button 
+                            onClick={() => removeCVSelector(selector.id)}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-gray-500 text-sm">No CV selectors assigned. Search and add users above.</p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="border border-gray-300 rounded-lg p-4">
+                  <div className="space-y-2">
+                    {formData.cv_selectors.length > 0 ? (
+                      formData.cv_selectors.map((selector) => (
+                        <label key={selector.id} className="flex items-center space-x-2">
+                          <input 
+                            type="checkbox" 
+                            checked 
+                            disabled 
+                            className="w-4 h-4 accent-blue-600 border-gray-300 rounded" 
+                          />
+                          <span className="text-gray-900">{selector.name}</span>
+                        </label>
+                      ))
+                    ) : (
+                      <p className="text-gray-500 text-sm">No CV selectors assigned</p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Interview Process */}
+            <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">Add Interview Process (Optional)</label>
+              {isEditMode ? (
+                <div className="border border-gray-300 rounded-lg p-4">
+                  <div className="flex space-x-2 mb-3">
+                    <input 
+                      type="text" 
+                      value={newInterviewProcess} 
+                      onChange={(e) => setNewInterviewProcess(e.target.value)} 
+                      onKeyPress={(e) => e.key === 'Enter' && addInterviewProcess()} 
+                      placeholder="Enter Interview Process" 
+                      className="flex-1 px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500" 
+                    />
+                    <button 
+                      onClick={addInterviewProcess} 
+                      className="px-4 py-2 bg-white text-blue-600 rounded-lg hover:bg-gray-100 border border-gray-300"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {formData.interview_process.map((process) => (
+                      <label key={process} className="flex items-center justify-between space-x-2">
+                        <div className="flex items-center space-x-2">
+                          <input 
+                            type="checkbox" 
+                            checked={formData.interview_process.includes(process)} 
+                            onChange={() => toggleInterviewProcess(process)} 
+                            className="w-4 h-4 accent-blue-600 border-gray-300 rounded focus:ring-blue-500" 
+                          />
+                          <span className="text-gray-900">{process}</span>
+                        </div>
+                        <button 
+                          onClick={() => removeInterviewProcess(process)} 
+                          className="text-red-600 hover:text-red-700"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="border border-gray-300 rounded-lg p-4">
+                  <div className="space-y-2">
+                    {formData.interview_process.length > 0 ? (
+                      formData.interview_process.map((process) => (
+                        <label key={process} className="flex items-center space-x-2">
+                          <input 
+                            type="checkbox" 
+                            checked 
+                            disabled 
+                            className="w-4 h-4 accent-blue-600 border-gray-300 rounded" 
+                          />
+                          <span className="text-gray-900">{process}</span>
+                        </label>
+                      ))
+                    ) : (
+                      <p className="text-gray-500 text-sm">No interview processes added</p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-
         </div>
       </div>
-    </div>
+
+      <CloseVacancyModal 
+        isOpen={isCloseModalOpen} 
+        onClose={handleCloseModal} 
+        onConfirm={handleConfirmClose} 
+        vacancyTitle={vacancy.job_profile_title} 
+        loading={isClosingVacancy} 
+      />
+    </>
   );
 };
 
-export default VacancyDetails;
+export default VacancyDetailsPage;

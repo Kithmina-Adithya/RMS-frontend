@@ -11,7 +11,7 @@ interface Role {
  
 interface JobRole {
   job_profile_id: number;
-  job_title: string;
+  job_profile_title: string;
 }
  
 interface User {
@@ -62,7 +62,7 @@ const EditUsersContent: React.FC = () => {
   useEffect(() => {
     if (user && roles.length > 0 && jobRoles.length > 0) {
       const matchedRole = roles.find(r => r.role_name === user.role);
-      const matchedJobRole = jobRoles.find(j => j.job_title === user.jobRole);
+      const matchedJobRole = jobRoles.find(j => j.job_profile_title === user.jobRole);
  
       setOriginalData(user);
       setFormData({
@@ -124,7 +124,7 @@ const EditUsersContent: React.FC = () => {
  
     // find role & jobRole IDs from the names
     const originalRoleId = roles.find(r => r.role_name === originalData.role)?.role_id || 0;
-    const originalJobRoleId = jobRoles.find(j => j.job_title === originalData.jobRole)?.job_profile_id || 0;
+    const originalJobRoleId = jobRoles.find(j => j.job_profile_title === originalData.jobRole)?.job_profile_id || 0;
  
     return (
       formData.role !== originalRoleId ||
@@ -328,7 +328,7 @@ const EditUsersContent: React.FC = () => {
                 <option value={0}>Select Job Role</option>
                 {jobRoles.map((job) => (
                   <option key={job.job_profile_id} value={job.job_profile_id}>
-                    {job.job_title}
+                    {job.job_profile_title}
                   </option>
                 ))}
               </select>
