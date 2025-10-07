@@ -89,7 +89,7 @@ const VacancyManagement = () => {
   const isDepartmentSpecificUser =
     userRole === "Department_User" || userRole === "Department_Head";
 
-  const canViewAllDepartments = ["Admin", "HR"].includes(userRole);
+  
 
   // Define feature permissions
   const hasAddVacancies = allowedFeatureIds.includes("VM004");
@@ -500,9 +500,7 @@ const VacancyManagement = () => {
               )}
             </h1>
             <p className="text-gray-600">
-              Manage all vacancies with ease. Add, update, activate, or
-              deactivate vacancies to keep your organization structured and
-              efficient.
+              Manage vacancies efficiently. View active, inactive, and upcoming vacancies, and create or update vacancies as needed.
             </p>
           </div>
 
