@@ -59,7 +59,6 @@ const VacancyManagement = () => {
   const itemsPerPage = 6;
 
   //update when AddVacancy done (ramesh)
-  const [isAddVacancyOpen, setIsAddVacancyOpen] = useState(false);
   const handleSaveVacancy = async (vacancyData: VacancyFormData) => {
     try {
       // Replace this with your actual API call
@@ -506,7 +505,8 @@ const VacancyManagement = () => {
 
           {hasAddVacancies && (
             <button
-              onClick={() => setIsAddVacancyOpen(true)}
+            onClick={() => navigate("/vacancies/add")}
+
               className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
             >
               <Plus className="w-4 h-4" /> Add Vacancy
@@ -766,11 +766,7 @@ const VacancyManagement = () => {
     `}</style>
           </>
         )}
-        <AddVacancy
-          isOpen={isAddVacancyOpen}
-          onClose={() => setIsAddVacancyOpen(false)}
-          onSave={handleSaveVacancy}
-        />
+        
       </div>
     </div>
   );
