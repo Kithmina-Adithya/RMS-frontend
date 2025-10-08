@@ -26,6 +26,7 @@ interface JobRole {
   approved_by: string | null;
   created_at: string;
   updated_at: string;
+  status:string;
 }
 
 const AddUsersContent: React.FC = () => {
@@ -104,22 +105,28 @@ const AddUsersContent: React.FC = () => {
   const fetchJobRoles = async () => {
     try {
       setLoadingJobRoles(true);
-
+  
       const token = localStorage.getItem("authToken");
-
+  
       const response = await api.get("/job-profiles", {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
-
+  
       if (response.status !== 200) {
         throw new Error("Failed to fetch job roles");
       }
-
-      // If backend returns { data: [...] }
-      console.log("Job Roles fetched:", response.data.data);
-      setJobRoles(response.data.data || []);
+  
+      const allJobRoles = response.data.data || [];
+  
+      // ✅ Filter only active job profiles
+      const activeJobRoles = allJobRoles.filter(
+        (role: JobRole) => role.status?.toLowerCase() === "active"
+      );
+  
+      console.log("Active Job Roles:", activeJobRoles);
+      setJobRoles(activeJobRoles);
     } catch (error) {
       console.error("Error fetching job roles:", error);
       setErrors((prev) => ({ ...prev, jobRoles: "Failed to load job roles" }));
@@ -127,6 +134,7 @@ const AddUsersContent: React.FC = () => {
       setLoadingJobRoles(false);
     }
   };
+  
 
   // Fetch data on component mount
   useEffect(() => {

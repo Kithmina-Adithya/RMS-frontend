@@ -12,6 +12,7 @@ interface Role {
 interface JobRole {
   job_profile_id: number;
   job_profile_title: string;
+  status: string; 
 }
  
 interface User {
@@ -88,17 +89,27 @@ const EditUsersContent: React.FC = () => {
   };
  
   // Fetch job roles
-  const fetchJobRoles = async () => {
-    try {
-      const token = localStorage.getItem("authToken");
-      const res = await api.get("/job-profiles", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.data.success) setJobRoles(res.data.data);
-    } catch (err) {
-      console.error("Error fetching job roles:", err);
+  // Fetch job roles (only Active)
+const fetchJobRoles = async () => {
+  try {
+    const token = localStorage.getItem("authToken");
+    const res = await api.get("/job-profiles", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (res.data.success) {
+      // ✅ Filter only ACTIVE job profiles
+      const activeJobRoles = (res.data.data || []).filter(
+        (job: JobRole) => job.status?.toLowerCase() === "active"
+      );
+
+      setJobRoles(activeJobRoles);
     }
-  };
+  } catch (err) {
+    console.error("Error fetching job roles:", err);
+  }
+};
+
  
   useEffect(() => {
     fetchRoles();

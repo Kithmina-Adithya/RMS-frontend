@@ -15,6 +15,8 @@ interface JobRole {
   job_profile_id: number;
   job_profile_title: string;
   department_name: string;
+  department_id: number; 
+  status: string;
 }
 
 interface ExtractedData {
@@ -446,13 +448,25 @@ const AddJobProfilePage: React.FC = () => {
                           <div
                             key={dept.department_id}
                             onClick={() => {
-                              handleInputChange(
-                                "department_id",
-                                dept.department_id.toString()
-                              );
+                              const selectedDeptId = dept.department_id.toString();
+                            
+                              // ✅ update formData
+                              handleInputChange("department_id", selectedDeptId);
                               setDepartmentSearchTerm(dept.department_name);
                               setShowDepartmentDropdown(false);
+                            
+                              // ✅ filter job roles according to department_id
+                              const filtered = jobRoles.filter(
+                                (role) => role.department_id === dept.department_id &&
+                                role.status?.toLowerCase() === "active"
+                              );
+                              setFilteredJobRoles(filtered);
+                            
+                              // ✅ clear previously selected reporting job role
+                              setJobRoleSearchTerm("");
+                              handleInputChange("reporting_job_id", "");
                             }}
+                            
                             className="px-4 py-2 cursor-pointer hover:bg-gray-50"
                           >
                             {dept.department_name}
@@ -526,23 +540,28 @@ const AddJobProfilePage: React.FC = () => {
 
                 {showJobRoleDropdown && !loadingJobRoles && (
                   <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                    {filteredJobRoles.map((role) => (
-                      <div
-                        key={role.job_profile_id}
-                        onClick={() =>
-                          selectJobRole(role.job_profile_id, role.job_profile_title)
-                        } // ✅ use job_title
-                        className="px-4 py-3 cursor-pointer hover:bg-gray-50 border-b border-gray-100 last:border-b-0"
-                      >
-                        <div className="font-medium text-gray-900">
-                          {role.job_profile_title}
-                        </div>{" "}
-                        {/* ✅ */}
-                        <div className="text-sm text-gray-500">
-                          {role.department_name}
-                        </div>
-                      </div>
-                    ))}
+                    {filteredJobRoles.length > 0 ? (
+  filteredJobRoles
+    .filter((role) => role.status?.toLowerCase() === "active") // ✅ double safety
+    .map((role) => (
+
+    <div
+      key={role.job_profile_id}
+      onClick={() =>
+        selectJobRole(role.job_profile_id, role.job_profile_title)
+      }
+      className="px-4 py-3 cursor-pointer hover:bg-gray-50 border-b border-gray-100 last:border-b-0"
+    >
+      <div className="font-medium text-gray-900">
+        {role.job_profile_title}
+      </div>
+      <div className="text-sm text-gray-500">{role.department_name}</div>
+    </div>
+  ))
+) : (
+  <div className="px-4 py-3 text-gray-500">No job roles for this department</div>
+)}
+
                   </div>
                 )}
               </div>
