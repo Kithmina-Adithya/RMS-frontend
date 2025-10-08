@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { Edit, Trash2, Calendar, X, Search, Plus } from "lucide-react";
@@ -25,11 +26,17 @@ interface VacancyData {
   interview_process?: string[];
 }
 
+interface JobProfileData {
+  carder_amount: number;
+  no_of_users: number;
+}
+
 const VacancyDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
   const [vacancy, setVacancy] = useState<VacancyData | null>(null);
+  const [jobProfile, setJobProfile] = useState<JobProfileData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
@@ -108,7 +115,7 @@ const VacancyDetailsPage: React.FC = () => {
       !formData.cv_selectors.some((s) => s.id === user.id)
   );
 
-  // Fetch vacancy details
+  // Fetch vacancy details and job profile data
   useEffect(() => {
     const fetchVacancyDetails = async () => {
       if (!id) {
@@ -122,19 +129,27 @@ const VacancyDetailsPage: React.FC = () => {
         const response = await api.get(`/vacancy/${id}`);
         const jobData = response.data.data;
 
-        // Fetch job profile details if title is missing
+        // Fetch job profile details
         let jobProfileTitle = jobData.job_profile_title || "";
         let departmentName = jobData.department_name || "";
+        let jobProfileData: JobProfileData | null = null;
 
-        if (!jobProfileTitle && jobData.job_profile_id) {
+        if (jobData.job_profile_id) {
           try {
             const jobProfileResponse = await api.get(
               `/job-profiles/${jobData.job_profile_id}`
             );
-            const jobProfileData = jobProfileResponse.data.data;
-            jobProfileTitle =
-              jobProfileData.title || jobProfileData.job_profile_title || "";
-            departmentName = jobProfileData.department_name || departmentName;
+            const profileData = jobProfileResponse.data.data;
+            
+            jobProfileTitle = profileData.job_profile_title || jobProfileTitle;
+            departmentName = profileData.department_name || departmentName;
+            
+            // Store job profile data with cadre amount and current users
+            jobProfileData = {
+              carder_amount: profileData.carder_amount || 0,
+              no_of_users: profileData.no_of_users || 0,
+            };
+            setJobProfile(jobProfileData);
           } catch (jobProfileError) {
             console.warn(
               "Could not fetch job profile details:",
@@ -197,6 +212,12 @@ const VacancyDetailsPage: React.FC = () => {
 
     fetchVacancyDetails();
   }, [id]);
+
+  // Calculate maximum allowed vacancies
+  const getMaxAllowedVacancies = () => {
+    if (!jobProfile) return 0;
+    return jobProfile.carder_amount - jobProfile.no_of_users;
+  };
 
   const formatDateForInput = (dateString?: string) => {
     if (!dateString) return "";
@@ -282,6 +303,24 @@ const VacancyDetailsPage: React.FC = () => {
     if (formData.end_date < formData.start_date)
       return alert("End date cannot be before start date.");
 
+    // Validate vacancy count against cadre limit
+    if (jobProfile) {
+      const maxAllowed = getMaxAllowedVacancies();
+      
+      if (formData.count > maxAllowed) {
+        return alert(
+          `Number of vacancies cannot exceed ${maxAllowed}.\n\n` +
+          `Cadre Amount: ${jobProfile.carder_amount}\n` +
+          `Current Employees: ${jobProfile.no_of_users}\n` +
+          `Available Positions: ${maxAllowed}`
+        );
+      }
+
+      if (formData.count < 0) {
+        return alert("Number of vacancies cannot be negative.");
+      }
+    }
+
     setIsSaving(true);
     try {
       const performedByUserId = currentUser?.user_id || currentUser?.id;
@@ -329,7 +368,6 @@ const VacancyDetailsPage: React.FC = () => {
       if (removedSelectors.length > 0) {
         updatePayload.removed_selectors = removedSelectors;
       }
-
 
       console.log("Sending update payload:", updatePayload);
 
@@ -412,8 +450,8 @@ const VacancyDetailsPage: React.FC = () => {
   };
 
   const removeCVSelector = (selectorId: number) => {
-  console.log("Removing selector with id:", selectorId);
-  console.log("Current selectors:", formData.cv_selectors);
+    console.log("Removing selector with id:", selectorId);
+    console.log("Current selectors:", formData.cv_selectors);
 
     setFormData((prev) => ({
       ...prev,
@@ -439,7 +477,6 @@ const VacancyDetailsPage: React.FC = () => {
     }
   };
 
-
   if (isLoading)
     return <div className="min-h-screen bg-gray-50 p-6">Loading...</div>;
   if (error || !vacancy)
@@ -451,39 +488,39 @@ const VacancyDetailsPage: React.FC = () => {
         <div className="max-w-7xl mx-auto">
           {/* Success Message */}
           {successMessage && (
-        <div className="fixed top-0 left-0 right-0 z-50">
-          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
-          style={{ animation: "slideInOut 3s forwards" }}
-          >
-            <div className="flex-shrink-0">
-              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                <svg
-                  className="w-4 h-4 text-gray-900 font-medium"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                    clipRule="evenodd"
-                  />
-                </svg>
+            <div className="fixed top-0 left-0 right-0 z-50">
+              <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
+                style={{ animation: "slideInOut 3s forwards" }}
+              >
+                <div className="flex-shrink-0">
+                  <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                    <svg
+                      className="w-4 h-4 text-white"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </div>
+                </div>
+                <span className="text-gray-900 font-medium">{successMessage}</span>
               </div>
             </div>
-            <span className="text-gray-900 font-medium">{successMessage}</span>
-          </div>
-        </div>
-      )}
+          )}
 
-       {/* Animation CSS */}
-    <style>{`
-      @keyframes slideInOut {
-        0% { transform: translateY(-100%); opacity: 0; }
-        10% { transform: translateY(0); opacity: 1; }
-        90% { transform: translateY(0); opacity: 1; }
-        100% { transform: translateY(-100%); opacity: 0; }
-      }
-    `}</style>
+          {/* Animation CSS */}
+          <style>{`
+            @keyframes slideInOut {
+              0% { transform: translateY(-100%); opacity: 0; }
+              10% { transform: translateY(0); opacity: 1; }
+              90% { transform: translateY(0); opacity: 1; }
+              100% { transform: translateY(-100%); opacity: 0; }
+            }
+          `}</style>
 
           {/* Header */}
           <div className="mb-6">
@@ -593,25 +630,37 @@ const VacancyDetailsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* No of Positions */}
+            {/* No of Vacancies */}
             <div>
               <label className="block text-sm font-medium text-gray-900 mb-2">
-                No of Positions
+                No of Vacancies
               </label>
+              
               {isEditMode ? (
-                <input
-                  type="number"
-                  value={formData.count}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      count: parseInt(e.target.value) || 0,
-                    })
-                  }
-                  className="w-full px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
-                  placeholder="100"
-                  min="0"
-                />
+                <div>
+                  {jobProfile && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      Maximum allowed: {getMaxAllowedVacancies()} ;
+                      (Carder Amount: {jobProfile.carder_amount}, 
+                      Current Employees: {jobProfile.no_of_users})
+                    </p>
+                  )}
+                  <input
+                    type="number"
+                    value={formData.count}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        count: parseInt(e.target.value) || 0,
+                      })
+                    }
+                    className="w-full px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                    placeholder="0"
+                    min="0"
+                    max={jobProfile ? getMaxAllowedVacancies() : undefined}
+                  />
+                  
+                </div>
               ) : (
                 <div className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
                   {vacancy.count}
