@@ -126,7 +126,7 @@ function AppRoutes() {
       />
 
 <Route
-        path="/vacancies/add"
+        path="/vacancy/add"
         element={
           <ProtectedRoute>
             <Layout>

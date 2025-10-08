@@ -13,7 +13,7 @@ import {
 
 import { authService } from "../../services/auth";
 import api from "../../services/api";
-import AddVacancy from "./AddVacancy";
+
 
 // Correct Vacancy type for API response
 type Vacancy = {
@@ -34,14 +34,6 @@ type Department = {
   name: string;
 };
 
-interface VacancyFormData {
-  jobProfile: string;
-  numberOfVacancies: number;
-  startDate: string;
-  endDate: string;
-  cvSelectors: string[];
-  interviewProcess: string;
-}
 
 const VacancyManagement = () => {
   const [activeTab, setActiveTab] = useState("Active Vacancies");
@@ -58,28 +50,6 @@ const VacancyManagement = () => {
 
   const itemsPerPage = 6;
 
-  //update when AddVacancy done (ramesh)
-  const handleSaveVacancy = async (vacancyData: VacancyFormData) => {
-    try {
-      // Replace this with your actual API call
-      console.log("Saving vacancy data:", vacancyData);
-
-      // Example API call (uncomment and modify based on your API)
-      // const response = await api.post('/vacancies', vacancyData);
-
-      // Refresh the vacancies after adding vacancy
-      await fetchVacancies();
-
-      // Show success message
-      setNotificationMessage("Vacancy added successfully");
-      setShowNotification(true);
-      // You can set your success message state here
-      console.log("Vacancy added successfully");
-    } catch (error) {
-      console.error("Failed to add vacancy:", error);
-      // Handle error (show error message, etc.)
-    }
-  };
 
   // Get user's department info for filtering
   const userDepartmentId = currentUser?.department_id;
@@ -505,7 +475,7 @@ const VacancyManagement = () => {
 
           {hasAddVacancies && (
             <button
-            onClick={() => navigate("/vacancies/add")}
+            onClick={() => navigate("/vacancy/add")}
 
               className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
             >
