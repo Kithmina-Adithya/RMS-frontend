@@ -439,12 +439,6 @@ const VacancyDetailsPage: React.FC = () => {
     }
   };
 
-  const removeInterviewProcess = (process: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      interview_process: prev.interview_process.filter((p) => p !== process),
-    }));
-  };
 
   if (isLoading)
     return <div className="min-h-screen bg-gray-50 p-6">Loading...</div>;
