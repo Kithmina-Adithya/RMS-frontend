@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useLocation } from "react-router-dom";
 import { Search } from "lucide-react";
 import api from "../../services/api";
 import { useUnsavedChangesContext } from "../../components/UnsavedChangesContext";
@@ -30,7 +30,6 @@ const AssignCVs: React.FC<AssignCVsProps> = ({
   onSave: propOnSave,
 }) => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const location = useLocation();
   const locationState = location.state as {
     vacancy_id?: number;

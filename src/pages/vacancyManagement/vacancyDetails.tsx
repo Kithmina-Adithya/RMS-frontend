@@ -302,11 +302,8 @@ const VacancyDetailsPage: React.FC = () => {
         )
         .map((selector) => selector.id);
 
-      // Get newly added interview processes (not in original)
-      const newlyAddedInterviewProcesses = formData.interview_process.filter(
-        (process) => !originalData.interview_process.includes(process)
-      );
-
+      // Send all interview processes (existing + newly added)
+      const allInterviewProcesses = formData.interview_process;
 
       // Build the payload according to API requirements
       const updatePayload: any = {
@@ -318,9 +315,9 @@ const VacancyDetailsPage: React.FC = () => {
         performedByUserId: performedByUserId,
       };
 
-      // Add interview_process (only newly added)
-      if (newlyAddedInterviewProcesses.length > 0) {
-        updatePayload.interview_process = newlyAddedInterviewProcesses;
+      // Add interview_process (all processes)
+      if (allInterviewProcesses.length > 0) {
+        updatePayload.interview_process = allInterviewProcesses;
       }
 
       // Add added_selectors (newly added selectors)

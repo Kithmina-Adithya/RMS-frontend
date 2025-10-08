@@ -19,7 +19,7 @@ import AddJobProfilePage from "../pages/jobProfileManagement/addJobProfile.tsx";
 import VacancyManagement from "../pages/vacancyManagement/vacancyManagement.tsx";
 import VacancyDetailsPage from "../pages/vacancyManagement/vacancyDetails";
 import AssignCVs from "../pages/vacancyManagement/assignCvs.tsx";
-import AddVacancyPage from "../pages/vacancyManagement/addVacancy.tsx";
+import AddVacancyPage from "../pages/vacancyManagement/AddVacancy.tsx";
 
 
 // Role-based route guard component
