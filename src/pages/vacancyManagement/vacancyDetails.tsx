@@ -535,7 +535,13 @@ const VacancyDetailsPage: React.FC = () => {
                         <button
                           onClick={() =>
                             navigate(
-                              `/vacancy/${vacancy.vacancy_id}/assign-selectors`
+                              `/vacancy/${vacancy.vacancy_id}/assign-selectors`,
+                              {
+                                state: {
+                                  vacancy_id: vacancy.vacancy_id,
+                                  job_profile_id: vacancy.job_profile_id
+                                },
+                              }
                             )
                           }
                           className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-2 rounded-lg flex items-center space-x-2 transition-colors"
