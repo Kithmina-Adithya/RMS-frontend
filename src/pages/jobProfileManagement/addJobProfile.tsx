@@ -148,9 +148,6 @@ const AddJobProfilePage: React.FC = () => {
     )
       newErrors.carderAmount = "Please enter a valid carder amount.";
 
-    if (!formData.reporting_job_id.trim())
-      newErrors.reportingJobRoleId = "Please select a reporting job role.";
-
     if (!formData.file)
       newErrors.file = "Please upload a valid JD in PDF format.";
 
@@ -254,7 +251,7 @@ const AddJobProfilePage: React.FC = () => {
         job_profile_title: formData.job_profile_title,
         department_id: Number(formData.department_id),
         carder_amount: Number(formData.carder_amount),
-        reporting_job_id: Number(formData.reporting_job_id),
+        reporting_job_id: formData.reporting_job_id ? Number(formData.reporting_job_id) : null,
         performedByUserId,
         skills: extractedData?.skills.join(", "),
         values: extractedData?.values.join(", "),
@@ -447,7 +444,7 @@ const AddJobProfilePage: React.FC = () => {
                               const selectedDeptId =
                                 dept.department_id.toString();
 
-                              // ✅ update formData
+                              //  update formData
                               handleInputChange(
                                 "department_id",
                                 selectedDeptId
@@ -455,7 +452,7 @@ const AddJobProfilePage: React.FC = () => {
                               setDepartmentSearchTerm(dept.department_name);
                               setShowDepartmentDropdown(false);
 
-                              // ✅ filter job roles according to department_id
+                              //  filter job roles according to department_id
                               const filtered = jobRoles.filter(
                                 (role) =>
                                   role.department_id === dept.department_id &&
@@ -463,7 +460,7 @@ const AddJobProfilePage: React.FC = () => {
                               );
                               setFilteredJobRoles(filtered);
 
-                              // ✅ clear previously selected reporting job role
+                              //  clear previously selected reporting job role
                               setJobRoleSearchTerm("");
                               handleInputChange("reporting_job_id", "");
                             }}
@@ -516,7 +513,7 @@ const AddJobProfilePage: React.FC = () => {
             {/* Reporting Job Role */}
             <div className="relative">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Reporting Job Role <span className="text-red-500">*</span>
+                Reporting Job Role (Optional)
               </label>
               <div className="relative">
                 <input
@@ -544,7 +541,7 @@ const AddJobProfilePage: React.FC = () => {
                       filteredJobRoles
                         .filter(
                           (role) => role.status?.toLowerCase() === "active"
-                        ) // ✅ double safety
+                        ) 
                         .map((role) => (
                           <div
                             key={role.job_profile_id}
