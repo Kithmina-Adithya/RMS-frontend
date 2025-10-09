@@ -14,14 +14,13 @@ import {
 import { authService } from "../../services/auth";
 import api from "../../services/api";
 
-
 // Correct Vacancy type for API response
 type Vacancy = {
   id: number;
   jobProfileId: number;
   title: string;
   department: string;
-  department_id: number; // add this
+  department_id: number;
   vacancies: number;
   status: "Active" | "Inactive" | "Upcoming";
   start_date: string;
@@ -33,7 +32,6 @@ type Department = {
   id: number;
   name: string;
 };
-
 
 const VacancyManagement = () => {
   const [activeTab, setActiveTab] = useState("Active Vacancies");
@@ -48,8 +46,7 @@ const VacancyManagement = () => {
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
 
-  const itemsPerPage = 6;
-
+  const itemsPerPage = 12; // Changed from 6 to 12
 
   // Get user's department info for filtering
   const userDepartmentId = currentUser?.department_id;
@@ -57,8 +54,6 @@ const VacancyManagement = () => {
 
   const isDepartmentSpecificUser =
     userRole === "Department_User" || userRole === "Department_Head";
-
-  
 
   // Define feature permissions
   const hasAddVacancies = allowedFeatureIds.includes("VM004");
@@ -238,7 +233,7 @@ const VacancyManagement = () => {
           jobProfileId: vac.job_profile_id,
           title: vac.job_profile_title,
           department: vac.department_name,
-          department_id: vac.department_id, 
+          department_id: vac.department_id,
           vacancies: vac.count,
           status: vac.status,
           start_date: vac.start_date,
@@ -260,11 +255,6 @@ const VacancyManagement = () => {
     fetchDepartments();
     fetchVacancies();
   }, []);
-
-  // Reset page when tab changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeTab]);
 
   const resetFilters = () => {
     setSearchTerm("");
@@ -469,14 +459,14 @@ const VacancyManagement = () => {
               )}
             </h1>
             <p className="text-gray-600">
-              Manage vacancies efficiently. View active, inactive, and upcoming vacancies, and create or update vacancies as needed.
+              Manage vacancies efficiently. View active, inactive, and upcoming
+              vacancies, and create or update vacancies as needed.
             </p>
           </div>
 
           {hasAddVacancies && (
             <button
-            onClick={() => navigate("/vacancy/add")}
-
+              onClick={() => navigate("/vacancy/add")}
               className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
             >
               <Plus className="w-4 h-4" /> Add Vacancy
@@ -495,7 +485,12 @@ const VacancyManagement = () => {
               return (
                 <button
                   key={tab}
-                  onClick={() => !isDisabled && setActiveTab(tab)}
+                  onClick={() => {
+                    if (!isDisabled) {
+                      setActiveTab(tab);
+                      setCurrentPage(1); // Reset to page 1 when changing tabs
+                    }
+                  }}
                   className={`flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors ${
                     activeTab === tab
                       ? "bg-white text-blue-600 shadow-sm"
@@ -521,7 +516,10 @@ const VacancyManagement = () => {
                 type="text"
                 placeholder="Search by Vacancy Name"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1); // Reset to page 1 when searching
+                }}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none"
               />
             </div>
@@ -554,6 +552,7 @@ const VacancyManagement = () => {
                       onClick={() => {
                         setDepartmentFilter(dept.id.toString());
                         setOpenDepartmentDropdown(false);
+                        setCurrentPage(1); // Reset to page 1 when filtering
                       }}
                       className="px-3 py-2 hover:bg-gray-100 cursor-pointer rounded-md"
                     >
@@ -630,7 +629,7 @@ const VacancyManagement = () => {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
+          {totalPages > 0 && (
             <div className="bg-white px-6 py-4 flex items-center justify-between border-t border-gray-200">
               {/* Previous Button */}
               <button
@@ -715,28 +714,27 @@ const VacancyManagement = () => {
 
             {/* Animation CSS */}
             <style>{`
-      @keyframes slideInOut {
-        0% {
-          transform: translateY(-100%);
-          opacity: 0;
-        }
-        10% {
-          transform: translateY(0);
-          opacity: 1;
-        }
-        90% {
-          transform: translateY(0);
-          opacity: 1;
-        }
-        100% {
-          transform: translateY(-100%);
-          opacity: 0;
-        }
-      }
-    `}</style>
+              @keyframes slideInOut {
+                0% {
+                  transform: translateY(-100%);
+                  opacity: 0;
+                }
+                10% {
+                  transform: translateY(0);
+                  opacity: 1;
+                }
+                90% {
+                  transform: translateY(0);
+                  opacity: 1;
+                }
+                100% {
+                  transform: translateY(-100%);
+                  opacity: 0;
+                }
+              }
+            `}</style>
           </>
         )}
-        
       </div>
     </div>
   );
