@@ -54,10 +54,11 @@ const JobProfileManagement = () => {
 
   // Get user's department info for filtering
   const userDepartmentId = currentUser?.department_id;
+  const userRoleId = currentUser?.role_id;
   const userRole = currentUser?.role_name;
 
-  const isDepartmentSpecificUser =
-    userRole === "Department_User" || userRole === "Department_Head";
+  // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
+  const isDepartmentSpecificUser = userRoleId === 3 || userRoleId === 4;
 
   const canViewAllDepartments = ["Admin", "HR"].includes(userRole);
 
@@ -86,20 +87,25 @@ const JobProfileManagement = () => {
 
       let response;
 
+      // For Department Head (role_id: 3) or Department User (role_id: 4), fetch their specific department
       if (isDepartmentSpecificUser && userDepartmentId) {
         console.log(
-          `Fetching department ${userDepartmentId} for department-specific user`
+          `Fetching department ${userDepartmentId} for department-specific user (Role ID: ${userRoleId})`
         );
 
         try {
+          // Try fetching specific department first
           response = await api.get(`/departments/${userDepartmentId}`);
-        } catch (singleDeptError) {
+        } catch (error) {
           console.log(
-            "Single department endpoint failed, fetching all and filtering"
+            "Single department endpoint failed, fetching all and filtering",
+            error
           );
+          // Fallback: fetch all departments and filter client-side
           response = await api.get("/departments");
         }
       } else {
+        // For Admin/HR, fetch all departments
         response = await api.get("/departments");
       }
 
@@ -192,26 +198,30 @@ const JobProfileManagement = () => {
     try {
       let response;
 
+      // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
       if (isDepartmentSpecificUser && userDepartmentId) {
-        console.log(`Fetching job profiles for department ${userDepartmentId}`);
-        try {
-          response = await api.get(`/job-profiles/${userDepartmentId}`);
-        } catch (deptSpecificError) {
-          console.log(
-            "Department-specific endpoint failed, fetching all and filtering"
-          );
-          response = await api.get("/job-profiles");
-        }
+        console.log(`User role ID: ${userRoleId} (Department Head: 3, Department User: 4)`);
+        console.log(`User department ID: ${userDepartmentId}`);
+        console.log(`Fetching job profiles for department ${userDepartmentId} using /job-profiles/department/${userDepartmentId}`);
+        
+        // Fetch job profiles for specific department
+        response = await api.get(`/job-profiles/department/${userDepartmentId}`);
       } else {
+        // Fetch all job profiles for Admin/HR
+        console.log("Fetching all job profiles");
         response = await api.get("/job-profiles");
       }
 
       console.log("Job Profiles API Response:", response);
 
       // Handle different response structures
-      const data = response.data?.data || response.data || [];
+      const rawData = response.data?.data || response.data || [];
+      
+      // Ensure data is always an array (handle single object response)
+      const data = Array.isArray(rawData) ? rawData : [rawData];
 
       console.log("Extracted data:", data);
+      console.log("Is Array:", Array.isArray(data));
 
       const pending: JobProfile[] = [];
       const active: JobProfile[] = [];
@@ -237,6 +247,7 @@ const JobProfileManagement = () => {
           status: "Active",
         };
 
+        // Filter by department for Department Head (role_id: 3) and Department User (role_id: 4)
         const shouldIncludeJob =
           canViewAllDepartments ||
           !isDepartmentSpecificUser ||
@@ -244,7 +255,7 @@ const JobProfileManagement = () => {
           jobData.department_id === userDepartmentId;
 
         console.log(
-          `Job: ${jobData.title}, Department: ${jobData.department_id}, User Department: ${userDepartmentId}, Should Include: ${shouldIncludeJob}`
+          `Job: ${jobData.title}, Department: ${jobData.department_id}, User Department: ${userDepartmentId}, User Role ID: ${userRoleId}, Is Dept Specific: ${isDepartmentSpecificUser}, Should Include: ${shouldIncludeJob}`
         );
 
         if (shouldIncludeJob) {
