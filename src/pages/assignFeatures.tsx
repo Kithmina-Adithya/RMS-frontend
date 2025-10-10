@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Search, ChevronDown } from "lucide-react";
+import { Search } from "lucide-react";
 import notFound from "../assets/images/assignFeatures/NotFound.png";
 import api from "../services/api";
 import { useUnsavedChangesContext } from "../components/UnsavedChangesContext";
@@ -57,12 +57,9 @@ const AssignFeaturesContent: React.FC = () => {
         const token = localStorage.getItem("authToken");
 
         // 1. Get all features
-        const featuresRes = await api.get(
-          "/features",
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
-        );
+        const featuresRes = await api.get("/features", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         const featureData: Feature[] = featuresRes.data.data;
         setFeatures(featureData);
         setFilteredFeatures(featureData);
@@ -80,10 +77,9 @@ const AssignFeaturesContent: React.FC = () => {
 
         // 3. Fetch assigned features for each role
         for (const [roleKey, roleId] of Object.entries(roleIdMap)) {
-          const roleRes = await api.get(
-            `/features/role/${roleId}`,
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
+          const roleRes = await api.get(`/features/role/${roleId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
           const assigned: Feature[] = roleRes.data.data;
 
           assigned.forEach((f) => {
@@ -208,11 +204,9 @@ const AssignFeaturesContent: React.FC = () => {
           console.log("Sending payload for role:", roleKey, payload);
 
           try {
-            const response = await api.post(
-              "/features/assign/role",
-              payload,
-              { headers: { Authorization: `Bearer ${token}` } }
-            );
+            const response = await api.post("/features/assign/role", payload, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
             console.log(`Success for role ${roleKey}:`, response.data);
             return response;
           } catch (error) {
@@ -373,7 +367,6 @@ const AssignFeaturesContent: React.FC = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
           />
-          <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
         </div>
       </div>
 
