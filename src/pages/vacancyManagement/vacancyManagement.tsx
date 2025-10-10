@@ -51,7 +51,7 @@ const VacancyManagement = () => {
   // Get user's department info for filtering
   const userDepartmentId = currentUser?.department_id;
   const userRoleId = currentUser?.role_id;
-  const userRole = currentUser?.role_name;
+
 
   // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
   const isDepartmentSpecificUser = userRoleId === 3 || userRoleId === 4;
