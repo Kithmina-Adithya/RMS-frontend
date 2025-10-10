@@ -474,9 +474,9 @@ const JobProfileDetails: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-3">
-            {isPending && <ApproveRejectJobProfile />}
-            {isPending && <DeleteJobProfile />}
-            {(isActive || isInactive) && <ActivateDeactivateJobProfile />}
+            {isPending && !isEditing && <ApproveRejectJobProfile />}
+            {isPending && !isEditing && <DeleteJobProfile />}
+            {(isActive || isInactive) &&  !isEditing && <ActivateDeactivateJobProfile />}
 
             {hasEditJobProfile &&
               (isActive || isPending) &&
