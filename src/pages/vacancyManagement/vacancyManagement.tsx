@@ -50,10 +50,11 @@ const VacancyManagement = () => {
 
   // Get user's department info for filtering
   const userDepartmentId = currentUser?.department_id;
-  const userRole = currentUser?.role_name;
+  const userRoleId = currentUser?.role_id;
 
-  const isDepartmentSpecificUser =
-    userRole === "Department_User" || userRole === "Department_Head";
+
+  // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
+  const isDepartmentSpecificUser = userRoleId === 3 || userRoleId === 4;
 
   // Define feature permissions
   const hasAddVacancies = allowedFeatureIds.includes("VM004");
@@ -114,16 +115,18 @@ const VacancyManagement = () => {
 
       let response;
 
+      // For Department Head (role_id: 3) or Department User (role_id: 4), fetch their specific department
       if (isDepartmentSpecificUser && userDepartmentId) {
         console.log(
-          `Fetching department ${userDepartmentId} for department-specific user`
+          `Fetching department ${userDepartmentId} for department-specific user (Role ID: ${userRoleId})`
         );
 
         try {
           response = await api.get(`/departments/${userDepartmentId}`);
-        } catch (singleDeptError) {
+        } catch (error) {
           console.log(
-            "Single department endpoint failed, fetching all and filtering"
+            "Single department endpoint failed, fetching all and filtering",
+            error
           );
           response = await api.get("/departments");
         }
@@ -220,34 +223,69 @@ const VacancyManagement = () => {
 
   const fetchVacancies = async () => {
     try {
-      const response = await api.get("/vacancy/cards");
-      const data = response.data.data;
+      let response;
+
+      // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
+      if (isDepartmentSpecificUser && userDepartmentId) {
+        // Fetch vacancies for specific department
+        response = await api.get(`/vacancy/department/${userDepartmentId}`);
+      } else {
+        response = await api.get("/vacancy/cards");
+      }
+
+      // Handle different response structures
+      const rawData = response.data?.data || response.data || [];
+      
+      // Ensure data is always an array (handle single object response)
+      const data = Array.isArray(rawData) ? rawData : [rawData];
 
       const pending: Vacancy[] = [];
       const active: Vacancy[] = [];
       const inactive: Vacancy[] = [];
 
       data.forEach((vac: any) => {
+        console.log("Processing vacancy:", vac);
+        
         const jobData: Vacancy = {
           id: vac.vacancy_id,
           jobProfileId: vac.job_profile_id,
           title: vac.job_profile_title,
           department: vac.department_name,
-          department_id: vac.department_id,
+          department_id: vac.department_id || userDepartmentId || 0, // Use userDepartmentId if department_id is not in response
           vacancies: vac.count,
           status: vac.status,
           start_date: vac.start_date,
           end_date: vac.end_date,
         };
 
-        if (vac.status === "Active") active.push(jobData);
-        else if (vac.status === "Inactive") inactive.push(jobData);
-        else if (vac.status === "Upcoming") pending.push(jobData);
+        console.log(`Vacancy: ${jobData.title}, Status: ${jobData.status}, Department: ${jobData.department}`);
+
+        if (vac.status === "Active") {
+          active.push(jobData);
+        } else if (vac.status === "Inactive") {
+          inactive.push(jobData);
+        } else if (vac.status === "Upcoming") {
+          pending.push(jobData);
+        } else {
+          console.warn(`Unknown vacancy status: ${vac.status}`);
+        }
       });
 
       setVacancies({ pending, active, inactive });
     } catch (error) {
       console.error("Failed to fetch vacancies:", error);
+      if (error && typeof error === "object" && "response" in error) {
+        const axiosError = error as {
+          response?: {
+            data: unknown;
+            status: number;
+          };
+        };
+        if (axiosError.response) {
+          console.error("Error response:", axiosError.response.data);
+          console.error("Error status:", axiosError.response.status);
+        }
+      }
     }
   };
 
