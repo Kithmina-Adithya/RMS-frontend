@@ -14,7 +14,6 @@ import { authService } from "../../services/auth";
 import api from "../../services/api";
 
 // Define a type for job profiles
-
 type JobProfile = {
   id: number;
   title: string;
@@ -51,14 +50,15 @@ const JobProfileManagement = () => {
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
 
-  const itemsPerPage = 6;
+  const itemsPerPage = 12; // Changed from 6 to 12
 
   // Get user's department info for filtering
   const userDepartmentId = currentUser?.department_id;
+  const userRoleId = currentUser?.role_id;
   const userRole = currentUser?.role_name;
 
-  const isDepartmentSpecificUser =
-    userRole === "Department_User" || userRole === "Department_Head";
+  // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
+  const isDepartmentSpecificUser = userRoleId === 3 || userRoleId === 4;
 
   const canViewAllDepartments = ["Admin", "HR"].includes(userRole);
 
@@ -87,20 +87,25 @@ const JobProfileManagement = () => {
 
       let response;
 
+      // For Department Head (role_id: 3) or Department User (role_id: 4), fetch their specific department
       if (isDepartmentSpecificUser && userDepartmentId) {
         console.log(
-          `Fetching department ${userDepartmentId} for department-specific user`
+          `Fetching department ${userDepartmentId} for department-specific user (Role ID: ${userRoleId})`
         );
 
         try {
+          // Try fetching specific department first
           response = await api.get(`/departments/${userDepartmentId}`);
-        } catch (singleDeptError) {
+        } catch (error) {
           console.log(
-            "Single department endpoint failed, fetching all and filtering"
+            "Single department endpoint failed, fetching all and filtering",
+            error
           );
+          // Fallback: fetch all departments and filter client-side
           response = await api.get("/departments");
         }
       } else {
+        // For Admin/HR, fetch all departments
         response = await api.get("/departments");
       }
 
@@ -193,26 +198,36 @@ const JobProfileManagement = () => {
     try {
       let response;
 
+      // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
       if (isDepartmentSpecificUser && userDepartmentId) {
-        console.log(`Fetching job profiles for department ${userDepartmentId}`);
-        try {
-          response = await api.get(`/job-profiles/${userDepartmentId}`);
-        } catch (deptSpecificError) {
-          console.log(
-            "Department-specific endpoint failed, fetching all and filtering"
-          );
-          response = await api.get("/job-profiles");
-        }
+        console.log(
+          `User role ID: ${userRoleId} (Department Head: 3, Department User: 4)`
+        );
+        console.log(`User department ID: ${userDepartmentId}`);
+        console.log(
+          `Fetching job profiles for department ${userDepartmentId} using /job-profiles/department/${userDepartmentId}`
+        );
+
+        // Fetch job profiles for specific department
+        response = await api.get(
+          `/job-profiles/department/${userDepartmentId}`
+        );
       } else {
+        // Fetch all job profiles for Admin/HR
+        console.log("Fetching all job profiles");
         response = await api.get("/job-profiles");
       }
 
       console.log("Job Profiles API Response:", response);
 
       // Handle different response structures
-      const data = response.data?.data || response.data || [];
+      const rawData = response.data?.data || response.data || [];
+
+      // Ensure data is always an array (handle single object response)
+      const data = Array.isArray(rawData) ? rawData : [rawData];
 
       console.log("Extracted data:", data);
+      console.log("Is Array:", Array.isArray(data));
 
       const pending: JobProfile[] = [];
       const active: JobProfile[] = [];
@@ -238,6 +253,7 @@ const JobProfileManagement = () => {
           status: "Active",
         };
 
+        // Filter by department for Department Head (role_id: 3) and Department User (role_id: 4)
         const shouldIncludeJob =
           canViewAllDepartments ||
           !isDepartmentSpecificUser ||
@@ -245,7 +261,7 @@ const JobProfileManagement = () => {
           jobData.department_id === userDepartmentId;
 
         console.log(
-          `Job: ${jobData.title}, Department: ${jobData.department_id}, User Department: ${userDepartmentId}, Should Include: ${shouldIncludeJob}`
+          `Job: ${jobData.title}, Department: ${jobData.department_id}, User Department: ${userDepartmentId}, User Role ID: ${userRoleId}, Is Dept Specific: ${isDepartmentSpecificUser}, Should Include: ${shouldIncludeJob}`
         );
 
         if (shouldIncludeJob) {
@@ -313,6 +329,11 @@ const JobProfileManagement = () => {
       return matchesSearch && matchesDepartment;
     });
 
+  const filteredCounts = {
+    pending: filterJobProfiles(jobProfiles.pending).length,
+    active: filterJobProfiles(jobProfiles.active).length,
+    inactive: filterJobProfiles(jobProfiles.inactive).length,
+  };
   const getPageNumbers = (current: number, total: number) => {
     const delta = 2;
     const range: number[] = [];
@@ -344,6 +365,20 @@ const JobProfileManagement = () => {
     const startIdx = (currentPage - 1) * itemsPerPage;
     const endIdx = startIdx + itemsPerPage;
     return { paginatedJobs: filteredJobs.slice(startIdx, endIdx), totalPages };
+  };
+
+  // Get current jobs based on active tab
+  const getCurrentJobs = () => {
+    switch (activeTab) {
+      case "Pending Job Profiles":
+        return jobProfiles.pending;
+      case "Active Job Profiles":
+        return jobProfiles.active;
+      case "Inactive Job Profiles":
+        return jobProfiles.inactive;
+      default:
+        return [];
+    }
   };
 
   const tabs = [
@@ -437,6 +472,9 @@ const JobProfileManagement = () => {
     </div>
   );
 
+  // Get paginated data for current tab
+  const { paginatedJobs, totalPages } = getPaginatedJobs(getCurrentJobs());
+
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
@@ -474,15 +512,28 @@ const JobProfileManagement = () => {
           <div className="flex bg-gray-100 rounded-lg p-1 mb-6">
             {tabs.map((tab) => {
               const isDisabled =
-                (tab === "Active JobProfiles" && !hasViewActiveJobProfiles) ||
-                (tab === "Inactive JobProfiles" &&
+                (tab === "Active Job Profiles" && !hasViewActiveJobProfiles) ||
+                (tab === "Inactive Job Profiles" &&
                   !hasViewInactiveJobProfiles) ||
-                (tab === "Pending JobProfiles" && !hasViewPendingJobProfiles);
+                (tab === "Pending Job Profiles" && !hasViewPendingJobProfiles);
+
+              // Get count for this tab
+              const count =
+                tab === "Active Job Profiles"
+                  ? filteredCounts.active
+                  : tab === "Inactive Job Profiles"
+                  ? filteredCounts.inactive
+                  : filteredCounts.pending;
 
               return (
                 <button
                   key={tab}
-                  onClick={() => !isDisabled && setActiveTab(tab)}
+                  onClick={() => {
+                    if (!isDisabled) {
+                      setActiveTab(tab);
+                      setCurrentPage(1);
+                    }
+                  }}
                   className={`flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors ${
                     activeTab === tab
                       ? "bg-white text-blue-600 shadow-sm"
@@ -494,7 +545,7 @@ const JobProfileManagement = () => {
                   }`}
                   disabled={isDisabled}
                 >
-                  {tab}
+                  {tab} <span>({count})</span>
                 </button>
               );
             })}
@@ -508,7 +559,10 @@ const JobProfileManagement = () => {
                 type="text"
                 placeholder="Search by Job Profile Name"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1); // Reset to page 1 when searching
+                }}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none"
               />
             </div>
@@ -535,17 +589,17 @@ const JobProfileManagement = () => {
               </button>
               {openDepartmentDropdown && !isDepartmentSpecificUser && (
                 <div className="absolute mt-1 w-full bg-white border border-gray-300 rounded-lg shadow-lg z-20">
-                  
                   {departments.map((dept) => (
                     <div
                       key={dept.id}
                       onClick={() => {
                         setDepartmentFilter(dept.id.toString());
                         setOpenDepartmentDropdown(false);
+                        setCurrentPage(1); // Reset to page 1 when filtering
                       }}
                       className="px-3 py-2 hover:bg-gray-100 cursor-pointer rounded-md"
                     >
-                      {dept.name ? dept.name : "All Departments"}
+                      {dept.name}
                     </div>
                   ))}
                 </div>
@@ -573,11 +627,11 @@ const JobProfileManagement = () => {
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filterJobProfiles(jobProfiles.pending).map((job) => (
+                {paginatedJobs.map((job) => (
                   <PendingJobCard key={job.id} job={job} />
                 ))}
               </div>
-              {filterJobProfiles(jobProfiles.pending).length === 0 && (
+              {paginatedJobs.length === 0 && (
                 <div className="text-center py-8 text-gray-500">
                   No pending job profiles found.
                 </div>
@@ -597,11 +651,11 @@ const JobProfileManagement = () => {
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filterJobProfiles(jobProfiles.active).map((job) => (
+                {paginatedJobs.map((job) => (
                   <ActiveJobCard key={job.id} job={job} />
                 ))}
               </div>
-              {filterJobProfiles(jobProfiles.active).length === 0 && (
+              {paginatedJobs.length === 0 && (
                 <div className="text-center py-8 text-gray-500">
                   No active job profiles found.
                 </div>
@@ -621,11 +675,11 @@ const JobProfileManagement = () => {
                 </p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filterJobProfiles(jobProfiles.inactive).map((job) => (
+                {paginatedJobs.map((job) => (
                   <InactiveJobCard key={job.id} job={job} />
                 ))}
               </div>
-              {filterJobProfiles(jobProfiles.inactive).length === 0 && (
+              {paginatedJobs.length === 0 && (
                 <div className="text-center py-8 text-gray-500">
                   No inactive job profiles found.
                 </div>
@@ -634,62 +688,54 @@ const JobProfileManagement = () => {
           )}
 
           {/* Pagination */}
-          <div className="bg-white px-6 py-4 flex items-center justify-between border-t border-gray-200">
-            {/* Previous Button */}
-            <button
-              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
-              className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4 mr-1" />
-              Previous
-            </button>
+          {totalPages > 0 && (
+            <div className="bg-white px-6 py-4 flex items-center justify-between border-t border-gray-200">
+              {/* Previous Button */}
+              <button
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4 mr-1" />
+                Previous
+              </button>
 
-            {/* Page Numbers */}
-            <div className="flex gap-1">
-              {getPageNumbers(
-                currentPage,
-                getPaginatedJobs(jobProfiles.active).totalPages
-              ).map((page, idx) =>
-                page === "..." ? (
-                  <span key={idx} className="px-3 py-2 text-sm text-gray-400">
-                    ...
-                  </span>
-                ) : (
-                  <button
-                    key={idx}
-                    onClick={() => setCurrentPage(page as number)}
-                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                      currentPage === page
-                        ? "bg-blue-600 text-white"
-                        : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
-                    }`}
-                  >
-                    {page}
-                  </button>
-                )
-              )}
-            </div>
-
-            {/* Next Button */}
-            <button
-              onClick={() =>
-                setCurrentPage((prev) =>
-                  Math.min(
-                    prev + 1,
-                    getPaginatedJobs(jobProfiles.active).totalPages
+              {/* Page Numbers */}
+              <div className="flex gap-1">
+                {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+                  page === "..." ? (
+                    <span key={idx} className="px-3 py-2 text-sm text-gray-400">
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={idx}
+                      onClick={() => setCurrentPage(page as number)}
+                      className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                        currentPage === page
+                          ? "bg-blue-600 text-white"
+                          : "text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                      }`}
+                    >
+                      {page}
+                    </button>
                   )
-                )
-              }
-              disabled={
-                currentPage === getPaginatedJobs(jobProfiles.active).totalPages
-              }
-              className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              Next
-              <ChevronRight className="w-4 h-4 ml-1" />
-            </button>
-          </div>
+                )}
+              </div>
+
+              {/* Next Button */}
+              <button
+                onClick={() =>
+                  setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                }
+                disabled={currentPage === totalPages}
+                className="flex items-center px-3 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                Next
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

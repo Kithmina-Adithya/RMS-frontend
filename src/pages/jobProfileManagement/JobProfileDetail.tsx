@@ -27,7 +27,6 @@ type JobProfile = {
   updated_at?: string;
 };
 
-// FIXED: Changed from 'id' to 'department_id' to match API response
 type Department = {
   department_id: number;
   department_name: string;
@@ -39,6 +38,7 @@ type Department = {
 type ReportingRole = {
   id: number;
   name: string;
+  department_id: number;
 };
 
 const JobProfileDetails: React.FC = () => {
@@ -47,7 +47,8 @@ const JobProfileDetails: React.FC = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editedJob, setEditedJob] = useState<JobProfile | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [reportingRoles, setReportingRoles] = useState<ReportingRole[]>([]);
+  const [allReportingRoles, setAllReportingRoles] = useState<ReportingRole[]>([]);
+  const [filteredReportingRoles, setFilteredReportingRoles] = useState<ReportingRole[]>([]);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -75,28 +76,28 @@ const JobProfileDetails: React.FC = () => {
           setDepartments(fetchedDepartments);
         }
 
+        let rolesWithDept: ReportingRole[] = [];
         if (rolesResponse.data.success) {
           const activeJobs = rolesResponse.data.data.filter(
             (job: any) => job.status === "Active"
           );
-          setReportingRoles(
-            activeJobs.map((job: any) => ({
-              id: job.job_profile_id,
-              name: job.job_profile_title,
-            }))
-          );
+          rolesWithDept = activeJobs.map((job: any) => ({
+            id: job.job_profile_id,
+            name: job.job_profile_title,
+            department_id: job.department_id
+          }));
+          setAllReportingRoles(rolesWithDept);
         }
 
         if (jobResponse.data.success) {
           const jobData = jobResponse.data.data;
 
-          // FIXED: Match department by name and set the correct department_id
           if (jobData.department_name && fetchedDepartments.length > 0) {
             const dept = fetchedDepartments.find(
               d => d.department_name.trim().toLowerCase() === jobData.department_name.trim().toLowerCase()
             );
             if (dept) {
-              jobData.department_id = dept.department_id; // FIXED: Use department_id instead of id
+              jobData.department_id = dept.department_id;
             }
           }
 
@@ -105,6 +106,14 @@ const JobProfileDetails: React.FC = () => {
 
           if (jobData.status === "Active") {
             setMinimumCarderAmount(jobData.no_of_users || 0);
+          }
+
+          // Filter reporting roles by department
+          if (jobData.department_id && rolesWithDept.length > 0) {
+            const filtered = rolesWithDept.filter(
+              (role: ReportingRole) => role.department_id === jobData.department_id
+            );
+            setFilteredReportingRoles(filtered);
           }
         }
       } catch (error) {
@@ -128,6 +137,13 @@ const JobProfileDetails: React.FC = () => {
     setSuccessMessage("");
     if (job) {
       setEditedJob({ ...job });
+      // Filter roles when entering edit mode
+      if (job.department_id) {
+        const filtered = allReportingRoles.filter(
+          role => role.department_id === job.department_id
+        );
+        setFilteredReportingRoles(filtered);
+      }
     }
   };
 
@@ -143,20 +159,29 @@ const JobProfileDetails: React.FC = () => {
   ) => {
     if (!editedJob) return;
     
-    // FIXED: Use department_id to find the department
     if (field === "department_id") {
       const selectedDept = departments.find(d => d.department_id === Number(value));
+      
+      // Filter reporting roles by selected department
+      const filtered = allReportingRoles.filter(
+        role => role.department_id === Number(value)
+      );
+      setFilteredReportingRoles(filtered);
+      
+      // Clear reporting job role when department changes
       setEditedJob({ 
         ...editedJob, 
         department_id: Number(value),
-        department_name: selectedDept?.department_name || ""
+        department_name: selectedDept?.department_name || "",
+        reporting_job_id: undefined,
+        reporting_job_role: ""
       });
     }
     else if (field === "reporting_job_id") {
-      const selectedRole = reportingRoles.find(r => r.id === Number(value));
+      const selectedRole = filteredReportingRoles.find(r => r.id === Number(value));
       setEditedJob({ 
         ...editedJob, 
-        reporting_job_id: Number(value),
+        reporting_job_id: value ? Number(value) : undefined,
         reporting_job_role: selectedRole?.name || ""
       });
     }
@@ -177,7 +202,6 @@ const JobProfileDetails: React.FC = () => {
         setErrorMessage("Please enter a valid carder amount.");
         return false;
       }
-      // FIXED: Check for NaN as well
       if (!editedJob.department_id || isNaN(editedJob.department_id) || editedJob.department_id === 0) {
         setErrorMessage("Please select a department.");
         return false;
@@ -212,15 +236,36 @@ const JobProfileDetails: React.FC = () => {
 
     try {
       const token = authService.getToken();
+      const userStr = localStorage.getItem("user");
 
-      const loggedUserString = localStorage.getItem("user");
-      if (!loggedUserString) {
-        setErrorMessage("User not found.");
+      if (!token) {
+        setErrorMessage("Authentication token not found. Please log in again.");
         setIsLoading(false);
         return;
       }
-      const loggedUser = JSON.parse(loggedUserString);
-      const performedByUserId = loggedUser.id;
+
+      if (!userStr) {
+        setErrorMessage("User data not found. Please log in again.");
+        setIsLoading(false);
+        return;
+      }
+
+      let user;
+      try {
+        user = JSON.parse(userStr);
+      } catch (parseError) {
+        setErrorMessage("Invalid user data. Please log in again.");
+        setIsLoading(false);
+        return;
+      }
+
+      const performedByUserId = user.id || user.user_id || user.userId;
+
+      if (!performedByUserId) {
+        setErrorMessage("User ID not found. Please log in again.");
+        setIsLoading(false);
+        return;
+      }
 
       let payload: any;
       let response;
@@ -240,13 +285,16 @@ const JobProfileDetails: React.FC = () => {
           performedByUserId
         };
 
-        const res = await api.put(`/job-profiles/pending/${id}`, payload, {
-          headers: { Authorization: `Bearer ${token}` }
+        response = await api.put(`/job-profiles/pending/${id}`, payload, {
+          headers: { 
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          }
         });
         
-        if (res.data.success) {
+        if (response.data.success) {
           const updatedJob = {
-            ...res.data.data,
+            ...response.data.data,
             department_name: editedJob.department_name,
             reporting_job_role: editedJob.reporting_job_role
           };
@@ -256,19 +304,20 @@ const JobProfileDetails: React.FC = () => {
           setSuccessMessage("Job Profile successfully updated.");
           setTimeout(() => setSuccessMessage(""), 3000);
         } else {
-          setErrorMessage(res.data.message || "Update failed.");
+          setErrorMessage(response.data.message || "Update failed.");
         }
       } else if (isActive) {
         payload = {
           job_profile_id: editedJob.job_profile_id,
           carder_amount: editedJob.carder_amount,
-          reporting_job_id: editedJob.reporting_job_id,
+          reporting_job_id: editedJob.reporting_job_id ? Number(editedJob.reporting_job_id) : null,
           performedByUserId,
         };
 
         response = await api.put(`/job-profiles/update`, payload, {
           headers: {
             Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
           },
         });
 
@@ -291,10 +340,30 @@ const JobProfileDetails: React.FC = () => {
         }
       }
     } catch (error: any) {
-      setErrorMessage(
-        error.response?.data?.message ||
-          "Something went wrong. Please try again."
-      );
+      console.error("Error updating job profile:", error);
+
+      if (error.response?.status === 401) {
+        setErrorMessage(
+          "Your session has expired. Please log in again to continue."
+        );
+        setTimeout(() => {
+          localStorage.removeItem("authToken");
+          localStorage.removeItem("user");
+          window.location.href = "/login";
+        }, 2000);
+      } else if (error.response?.status === 403) {
+        setErrorMessage(
+          "You don't have permission to update job profiles. Please contact your administrator."
+        );
+      } else if (error.response?.data?.message) {
+        setErrorMessage(error.response.data.message);
+      } else if (error.message) {
+        setErrorMessage(`Error: ${error.message}`);
+      } else {
+        setErrorMessage(
+          "Something went wrong. Please check your connection and try again."
+        );
+      }
     } finally {
       setIsLoading(false);
     }
@@ -369,7 +438,7 @@ const JobProfileDetails: React.FC = () => {
         {errorMessage && (
           <div
             className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
-            style={{ animation: "slideInOut 3s forwards" }}
+            style={{ animation: "slideInOut 5s forwards" }}
           >
             <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
               <div className="flex-shrink-0">
@@ -405,9 +474,9 @@ const JobProfileDetails: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-3">
-            {isPending && <ApproveRejectJobProfile />}
-            {isPending && <DeleteJobProfile />}
-            {(isActive || isInactive) && <ActivateDeactivateJobProfile />}
+            {isPending && !isEditing && <ApproveRejectJobProfile />}
+            {isPending && !isEditing && <DeleteJobProfile />}
+            {(isActive || isInactive) &&  !isEditing && <ActivateDeactivateJobProfile />}
 
             {hasEditJobProfile &&
               (isActive || isPending) &&
@@ -475,10 +544,10 @@ const JobProfileDetails: React.FC = () => {
                 }}
                 className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white focus:outline-none focus:border-blue-500"
               >
-                {/* FIXED: Use department_id instead of id */}
+                <option value="">Select Department</option>
                 {departments.map((dept) => (
                   <option key={dept.department_id} value={dept.department_id}>
-                    {dept.department_name || "Select Department"}
+                    {dept.department_name}
                   </option>
                 ))}
               </select>
@@ -524,7 +593,7 @@ const JobProfileDetails: React.FC = () => {
 
           <div>
             <h3 className="text-sm font-medium text-gray-700 mb-1">
-              Reporting Job Role
+              Reporting Job Role (Optional)
             </h3>
             {isEditing ? (
               <select
@@ -534,16 +603,17 @@ const JobProfileDetails: React.FC = () => {
                 }
                 className="w-full px-3 py-2 border border-blue-300 rounded-md bg-white focus:outline-none focus:border-blue-500"
               >
-                {reportingRoles.map((role) => (
+                <option value="">Select Reporting Role</option>
+                {filteredReportingRoles.map((role) => (
                   <option key={role.id} value={role.id}>
-                    {role.name || "Select Reporting Role"}
+                    {role.name}
                   </option>
                 ))}
               </select>
             ) : (
               <input
                 type="text"
-                value={job.reporting_job_role || "Select Reporting Role"}
+                value={job.reporting_job_role || "No Reporting Role"}
                 readOnly
                 className="w-full px-3 py-2 border border-gray-300 rounded-md bg-white focus:outline-none cursor-not-allowed"
               />
@@ -629,15 +699,24 @@ const JobProfileDetails: React.FC = () => {
             <div className="flex gap-3 w-full">
               <button
                 onClick={cancelSubmit}
-                className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
+                disabled={isLoading}
+                className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50"
               >
                 No
               </button>
               <button
                 onClick={confirmSubmit}
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                disabled={isLoading}
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center"
               >
-                Yes
+                {isLoading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Updating...
+                  </>
+                ) : (
+                  "Yes"
+                )}
               </button>
             </div>
           </div>

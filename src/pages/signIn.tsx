@@ -91,6 +91,7 @@ const SignIn: React.FC = () => {
 
       // Successful login
       localStorage.setItem("user", JSON.stringify(user));
+      console.log("User data stored:", user);
       if (token) localStorage.setItem("authToken", token);
       navigate("/dashboard");
     } catch (error: any) {

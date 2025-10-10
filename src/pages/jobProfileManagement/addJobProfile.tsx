@@ -15,7 +15,7 @@ interface JobRole {
   job_profile_id: number;
   job_profile_title: string;
   department_name: string;
-  department_id: number; 
+  department_id: number;
   status: string;
 }
 
@@ -128,10 +128,9 @@ const AddJobProfilePage: React.FC = () => {
 
   const selectJobRole = (roleId: number, roleTitle: string) => {
     handleInputChange("reporting_job_id", roleId.toString());
-    setJobRoleSearchTerm(roleTitle); //  job_title now
+    setJobRoleSearchTerm(roleTitle);
     setShowJobRoleDropdown(false);
   };
-  
 
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
@@ -149,14 +148,13 @@ const AddJobProfilePage: React.FC = () => {
     )
       newErrors.carderAmount = "Please enter a valid carder amount.";
 
-    if (!formData.reporting_job_id.trim())
-      newErrors.reportingJobRoleId = "Please select a reporting job role.";
-
     if (!formData.file)
       newErrors.file = "Please upload a valid JD in PDF format.";
 
     if (!hasExtracted)
       newErrors.extract = "Please click Extract Details before submitting.";
+
+    // Reporting job role is optional, so no validation needed
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -199,11 +197,9 @@ const AddJobProfilePage: React.FC = () => {
           experience: jobProfile.Experience || [],
           certifications: jobProfile.Certifications || [],
         });
-      
-        
+
         setHasExtracted(true);
       }
-      
     } catch (error: any) {
       console.error("Error extracting details:", error);
       setErrorMessage(
@@ -246,45 +242,63 @@ const AddJobProfilePage: React.FC = () => {
   const handleSave = async () => {
     if (!validateForm()) return;
     setIsSubmitting(true);
-  
+
     try {
       const user = JSON.parse(localStorage.getItem("user") || "{}");
       const performedByUserId = user.id;
-      
+
       if (!performedByUserId) throw new Error("User not found");
-  
-      const payload = {
-        job_profile_title: formData.job_profile_title,
+
+      // Filter out empty strings and join
+      const filterAndJoin = (arr: string[] | undefined) => {
+        if (!arr) return "";
+        return arr.filter(item => item && item.trim()).join(", ");
+      };
+
+      const payload: any = {
+        job_profile_title: formData.job_profile_title.trim(),
         department_id: Number(formData.department_id),
         carder_amount: Number(formData.carder_amount),
-        reporting_job_id: Number(formData.reporting_job_id),
         performedByUserId,
-        skills: extractedData?.skills.join(", "),
-        values: extractedData?.values.join(", "),
-        knowledge: extractedData?.knowledge.join(", "),
-        experience: extractedData?.experience.join(", "),
-        certifications: extractedData?.certifications.join(", "),
+        skills: filterAndJoin(extractedData?.skills),
+        values: filterAndJoin(extractedData?.values),
+        knowledge: filterAndJoin(extractedData?.knowledge),
+        experience: filterAndJoin(extractedData?.experience),
+        certifications: filterAndJoin(extractedData?.certifications),
       };
-  
+
+      // Only add reporting_job_id if it's actually selected
+      if (formData.reporting_job_id && formData.reporting_job_id.trim()) {
+        payload.reporting_job_id = Number(formData.reporting_job_id);
+      }
+
       console.log("Payload to backend:", payload);
 
       const token = localStorage.getItem("authToken");
       const response = await api.post("/job-profiles/create", payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
-  
+
       if (response.data.success) {
         setSuccessMessage("Job Profile successfully created!");
-        navigate(-1);
+        setTimeout(() => {
+          navigate(-1);
+        }, 1500);
       }
-    } catch (err) {
-      console.error(err);
-      setErrorMessage("Failed to create Job Profile");
+    } catch (err: any) {
+      console.error("Full error:", err);
+      console.error("Error response:", err?.response?.data);
+      
+      const errorMsg = err?.response?.data?.message 
+        || err?.response?.data?.error 
+        || err?.message 
+        || "Failed to create Job Profile";
+      
+      setErrorMessage(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
   };
-  
 
   const handleCancel = () => {
     setFormData({
@@ -432,8 +446,8 @@ const AddJobProfilePage: React.FC = () => {
                   onChange={(e) => setDepartmentSearchTerm(e.target.value)}
                   onFocus={() => setShowDepartmentDropdown(true)}
                   placeholder="Search by Department Name"
-                  className="w-full px-4 py-3 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  readOnly={loadingDepartments || isSubmitting} // optional: prevent typing when loading
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  readOnly={loadingDepartments || isSubmitting}
                 />
 
                 {showDepartmentDropdown && (
@@ -448,25 +462,26 @@ const AddJobProfilePage: React.FC = () => {
                           <div
                             key={dept.department_id}
                             onClick={() => {
-                              const selectedDeptId = dept.department_id.toString();
-                            
-                              // ✅ update formData
-                              handleInputChange("department_id", selectedDeptId);
+                              const selectedDeptId =
+                                dept.department_id.toString();
+
+                              handleInputChange(
+                                "department_id",
+                                selectedDeptId
+                              );
                               setDepartmentSearchTerm(dept.department_name);
                               setShowDepartmentDropdown(false);
-                            
-                              // ✅ filter job roles according to department_id
+
                               const filtered = jobRoles.filter(
-                                (role) => role.department_id === dept.department_id &&
-                                role.status?.toLowerCase() === "active"
+                                (role) =>
+                                  role.department_id === dept.department_id &&
+                                  role.status?.toLowerCase() === "active"
                               );
                               setFilteredJobRoles(filtered);
-                            
-                              // ✅ clear previously selected reporting job role
+
                               setJobRoleSearchTerm("");
                               handleInputChange("reporting_job_id", "");
                             }}
-                            
                             className="px-4 py-2 cursor-pointer hover:bg-gray-50"
                           >
                             {dept.department_name}
@@ -516,7 +531,7 @@ const AddJobProfilePage: React.FC = () => {
             {/* Reporting Job Role */}
             <div className="relative">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Reporting Job Role <span className="text-red-500">*</span>
+                Reporting Job Role (Optional)
               </label>
               <div className="relative">
                 <input
@@ -541,27 +556,34 @@ const AddJobProfilePage: React.FC = () => {
                 {showJobRoleDropdown && !loadingJobRoles && (
                   <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                     {filteredJobRoles.length > 0 ? (
-  filteredJobRoles
-    .filter((role) => role.status?.toLowerCase() === "active") // ✅ double safety
-    .map((role) => (
-
-    <div
-      key={role.job_profile_id}
-      onClick={() =>
-        selectJobRole(role.job_profile_id, role.job_profile_title)
-      }
-      className="px-4 py-3 cursor-pointer hover:bg-gray-50 border-b border-gray-100 last:border-b-0"
-    >
-      <div className="font-medium text-gray-900">
-        {role.job_profile_title}
-      </div>
-      <div className="text-sm text-gray-500">{role.department_name}</div>
-    </div>
-  ))
-) : (
-  <div className="px-4 py-3 text-gray-500">No job roles for this department</div>
-)}
-
+                      filteredJobRoles
+                        .filter(
+                          (role) => role.status?.toLowerCase() === "active"
+                        )
+                        .map((role) => (
+                          <div
+                            key={role.job_profile_id}
+                            onClick={() =>
+                              selectJobRole(
+                                role.job_profile_id,
+                                role.job_profile_title
+                              )
+                            }
+                            className="px-4 py-3 cursor-pointer hover:bg-gray-50 border-b border-gray-100 last:border-b-0"
+                          >
+                            <div className="font-medium text-gray-900">
+                              {role.job_profile_title}
+                            </div>
+                            <div className="text-sm text-gray-500">
+                              {role.department_name}
+                            </div>
+                          </div>
+                        ))
+                    ) : (
+                      <div className="px-4 py-3 text-gray-500">
+                        No job roles for this department
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

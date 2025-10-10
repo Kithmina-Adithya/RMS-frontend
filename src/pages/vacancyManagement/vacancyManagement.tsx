@@ -13,7 +13,6 @@ import {
 
 import { authService } from "../../services/auth";
 import api from "../../services/api";
-import AddVacancy from "./AddVacancy";
 
 // Correct Vacancy type for API response
 type Vacancy = {
@@ -21,7 +20,7 @@ type Vacancy = {
   jobProfileId: number;
   title: string;
   department: string;
-  department_id: number; // add this
+  department_id: number;
   vacancies: number;
   status: "Active" | "Inactive" | "Upcoming";
   start_date: string;
@@ -33,15 +32,6 @@ type Department = {
   id: number;
   name: string;
 };
-
-interface VacancyFormData {
-  jobProfile: string;
-  numberOfVacancies: number;
-  startDate: string;
-  endDate: string;
-  cvSelectors: string[];
-  interviewProcess: string;
-}
 
 const VacancyManagement = () => {
   const [activeTab, setActiveTab] = useState("Active Vacancies");
@@ -56,39 +46,14 @@ const VacancyManagement = () => {
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
 
-  const itemsPerPage = 6;
-
-  //update when AddVacancy done (ramesh)
-  const handleSaveVacancy = async (vacancyData: VacancyFormData) => {
-    try {
-      // Replace this with your actual API call
-      console.log("Saving vacancy data:", vacancyData);
-
-      // Example API call (uncomment and modify based on your API)
-      // const response = await api.post('/vacancies', vacancyData);
-
-      // Refresh the vacancies after adding vacancy
-      await fetchVacancies();
-
-      // Show success message
-      setNotificationMessage("Vacancy added successfully");
-      setShowNotification(true);
-      // You can set your success message state here
-      console.log("Vacancy added successfully");
-    } catch (error) {
-      console.error("Failed to add vacancy:", error);
-      // Handle error (show error message, etc.)
-    }
-  };
+  const itemsPerPage = 12; // Changed from 6 to 12
 
   // Get user's department info for filtering
   const userDepartmentId = currentUser?.department_id;
-  const userRole = currentUser?.role_name;
+  const userRoleId = currentUser?.role_id;
 
-  const isDepartmentSpecificUser =
-    userRole === "Department_User" || userRole === "Department_Head";
-
-  
+  // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
+  const isDepartmentSpecificUser = userRoleId === 3 || userRoleId === 4;
 
   // Define feature permissions
   const hasAddVacancies = allowedFeatureIds.includes("VM004");
@@ -149,16 +114,18 @@ const VacancyManagement = () => {
 
       let response;
 
+      // For Department Head (role_id: 3) or Department User (role_id: 4), fetch their specific department
       if (isDepartmentSpecificUser && userDepartmentId) {
         console.log(
-          `Fetching department ${userDepartmentId} for department-specific user`
+          `Fetching department ${userDepartmentId} for department-specific user (Role ID: ${userRoleId})`
         );
 
         try {
           response = await api.get(`/departments/${userDepartmentId}`);
-        } catch (singleDeptError) {
+        } catch (error) {
           console.log(
-            "Single department endpoint failed, fetching all and filtering"
+            "Single department endpoint failed, fetching all and filtering",
+            error
           );
           response = await api.get("/departments");
         }
@@ -255,34 +222,71 @@ const VacancyManagement = () => {
 
   const fetchVacancies = async () => {
     try {
-      const response = await api.get("/vacancy/cards");
-      const data = response.data.data;
+      let response;
+
+      // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
+      if (isDepartmentSpecificUser && userDepartmentId) {
+        // Fetch vacancies for specific department
+        response = await api.get(`/vacancy/department/${userDepartmentId}`);
+      } else {
+        response = await api.get("/vacancy/cards");
+      }
+
+      // Handle different response structures
+      const rawData = response.data?.data || response.data || [];
+
+      // Ensure data is always an array (handle single object response)
+      const data = Array.isArray(rawData) ? rawData : [rawData];
 
       const pending: Vacancy[] = [];
       const active: Vacancy[] = [];
       const inactive: Vacancy[] = [];
 
       data.forEach((vac: any) => {
+        console.log("Processing vacancy:", vac);
+
         const jobData: Vacancy = {
           id: vac.vacancy_id,
           jobProfileId: vac.job_profile_id,
           title: vac.job_profile_title,
           department: vac.department_name,
-          department_id: vac.department_id, // map it
+          department_id: vac.department_id || userDepartmentId || 0, // Use userDepartmentId if department_id is not in response
           vacancies: vac.count,
           status: vac.status,
           start_date: vac.start_date,
           end_date: vac.end_date,
         };
 
-        if (vac.status === "Active") active.push(jobData);
-        else if (vac.status === "Inactive") inactive.push(jobData);
-        else if (vac.status === "Upcoming") pending.push(jobData);
+        console.log(
+          `Vacancy: ${jobData.title}, Status: ${jobData.status}, Department: ${jobData.department}`
+        );
+
+        if (vac.status === "Active") {
+          active.push(jobData);
+        } else if (vac.status === "Inactive") {
+          inactive.push(jobData);
+        } else if (vac.status === "Upcoming") {
+          pending.push(jobData);
+        } else {
+          console.warn(`Unknown vacancy status: ${vac.status}`);
+        }
       });
 
       setVacancies({ pending, active, inactive });
     } catch (error) {
       console.error("Failed to fetch vacancies:", error);
+      if (error && typeof error === "object" && "response" in error) {
+        const axiosError = error as {
+          response?: {
+            data: unknown;
+            status: number;
+          };
+        };
+        if (axiosError.response) {
+          console.error("Error response:", axiosError.response.data);
+          console.error("Error status:", axiosError.response.status);
+        }
+      }
     }
   };
 
@@ -290,11 +294,6 @@ const VacancyManagement = () => {
     fetchDepartments();
     fetchVacancies();
   }, []);
-
-  // Reset page when tab changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeTab]);
 
   const resetFilters = () => {
     setSearchTerm("");
@@ -321,6 +320,12 @@ const VacancyManagement = () => {
         matchesDepartment = job.department_id.toString() === departmentFilter;
       return matchesSearch && matchesDepartment;
     });
+
+  const filteredCounts = {
+    pending: filterVacancies(vacancies.pending).length,
+    active: filterVacancies(vacancies.active).length,
+    inactive: filterVacancies(vacancies.inactive).length,
+  };
 
   const getPageNumbers = (current: number, total: number) => {
     const delta = 2;
@@ -499,14 +504,14 @@ const VacancyManagement = () => {
               )}
             </h1>
             <p className="text-gray-600">
-              Manage vacancies efficiently. View active, inactive, and upcoming vacancies, and create or update vacancies as needed.
+              Manage vacancies efficiently. View active, inactive, and upcoming
+              vacancies, and create or update vacancies as needed.
             </p>
           </div>
 
           {hasAddVacancies && (
             <button
-            onClick={() => navigate("/vacancies/add")}
-
+              onClick={() => navigate("/vacancy/add")}
               className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2"
             >
               <Plus className="w-4 h-4" /> Add Vacancy
@@ -522,10 +527,23 @@ const VacancyManagement = () => {
                 (tab === "Inactive Vacancies" && !hasViewInactiveVacancies) ||
                 (tab === "Upcoming Vacancies" && !hasViewUpcomingVacancies);
 
+              // Get count for this tab
+              const count =
+                tab === "Active Vacancies"
+                  ? filteredCounts.active
+                  : tab === "Inactive Vacancies"
+                  ? filteredCounts.inactive
+                  : filteredCounts.pending;
+
               return (
                 <button
                   key={tab}
-                  onClick={() => !isDisabled && setActiveTab(tab)}
+                  onClick={() => {
+                    if (!isDisabled) {
+                      setActiveTab(tab);
+                      setCurrentPage(1); // Reset to page 1 when changing tabs
+                    }
+                  }}
                   className={`flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors ${
                     activeTab === tab
                       ? "bg-white text-blue-600 shadow-sm"
@@ -537,7 +555,7 @@ const VacancyManagement = () => {
                   }`}
                   disabled={isDisabled}
                 >
-                  {tab}
+                  {tab} <span>({count})</span>
                 </button>
               );
             })}
@@ -551,7 +569,10 @@ const VacancyManagement = () => {
                 type="text"
                 placeholder="Search by Vacancy Name"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1); // Reset to page 1 when searching
+                }}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none"
               />
             </div>
@@ -584,6 +605,7 @@ const VacancyManagement = () => {
                       onClick={() => {
                         setDepartmentFilter(dept.id.toString());
                         setOpenDepartmentDropdown(false);
+                        setCurrentPage(1); // Reset to page 1 when filtering
                       }}
                       className="px-3 py-2 hover:bg-gray-100 cursor-pointer rounded-md"
                     >
@@ -660,7 +682,7 @@ const VacancyManagement = () => {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
+          {totalPages > 0 && (
             <div className="bg-white px-6 py-4 flex items-center justify-between border-t border-gray-200">
               {/* Previous Button */}
               <button
@@ -745,28 +767,27 @@ const VacancyManagement = () => {
 
             {/* Animation CSS */}
             <style>{`
-      @keyframes slideInOut {
-        0% {
-          transform: translateY(-100%);
-          opacity: 0;
-        }
-        10% {
-          transform: translateY(0);
-          opacity: 1;
-        }
-        90% {
-          transform: translateY(0);
-          opacity: 1;
-        }
-        100% {
-          transform: translateY(-100%);
-          opacity: 0;
-        }
-      }
-    `}</style>
+              @keyframes slideInOut {
+                0% {
+                  transform: translateY(-100%);
+                  opacity: 0;
+                }
+                10% {
+                  transform: translateY(0);
+                  opacity: 1;
+                }
+                90% {
+                  transform: translateY(0);
+                  opacity: 1;
+                }
+                100% {
+                  transform: translateY(-100%);
+                  opacity: 0;
+                }
+              }
+            `}</style>
           </>
         )}
-        
       </div>
     </div>
   );
