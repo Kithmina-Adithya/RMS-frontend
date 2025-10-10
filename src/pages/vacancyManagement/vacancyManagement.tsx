@@ -50,10 +50,11 @@ const VacancyManagement = () => {
 
   // Get user's department info for filtering
   const userDepartmentId = currentUser?.department_id;
+  const userRoleId = currentUser?.role_id;
   const userRole = currentUser?.role_name;
 
-  const isDepartmentSpecificUser =
-    userRole === "Department_User" || userRole === "Department_Head";
+  // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
+  const isDepartmentSpecificUser = userRoleId === 3 || userRoleId === 4;
 
   // Define feature permissions
   const hasAddVacancies = allowedFeatureIds.includes("VM004");
@@ -114,16 +115,18 @@ const VacancyManagement = () => {
 
       let response;
 
+      // For Department Head (role_id: 3) or Department User (role_id: 4), fetch their specific department
       if (isDepartmentSpecificUser && userDepartmentId) {
         console.log(
-          `Fetching department ${userDepartmentId} for department-specific user`
+          `Fetching department ${userDepartmentId} for department-specific user (Role ID: ${userRoleId})`
         );
 
         try {
           response = await api.get(`/departments/${userDepartmentId}`);
-        } catch (singleDeptError) {
+        } catch (error) {
           console.log(
-            "Single department endpoint failed, fetching all and filtering"
+            "Single department endpoint failed, fetching all and filtering",
+            error
           );
           response = await api.get("/departments");
         }
@@ -220,7 +223,22 @@ const VacancyManagement = () => {
 
   const fetchVacancies = async () => {
     try {
-      const response = await api.get("/vacancy/cards");
+      let response;
+
+      // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
+      if (isDepartmentSpecificUser && userDepartmentId) {
+        console.log(`User role ID: ${userRoleId} (Department Head: 3, Department User: 4)`);
+        console.log(`User department ID: ${userDepartmentId}`);
+        console.log(`Fetching vacancies for department ${userDepartmentId} using /vacancy/department/${userDepartmentId}`);
+        
+        // Fetch vacancies for specific department
+        response = await api.get(`/vacancy/department/${userDepartmentId}`);
+      } else {
+        // Fetch all vacancies for Admin/HR
+        console.log("Fetching all vacancies");
+        response = await api.get("/vacancy/cards");
+      }
+
       const data = response.data.data;
 
       const pending: Vacancy[] = [];
