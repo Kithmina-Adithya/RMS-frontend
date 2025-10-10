@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { X, Search } from "lucide-react";
+import { X, Search,Plus } from "lucide-react";
 import api from "../../services/api";
 
 interface VacancyFormData {
@@ -9,7 +9,7 @@ interface VacancyFormData {
   startDate: string;
   endDate: string;
   cvSelectors: number[];
-  interviewProcess: string;
+  interviewProcesses: string[];
 }
 
 interface JobProfile {
@@ -39,13 +39,17 @@ const AddVacancyPage: React.FC = () => {
     startDate: "",
     endDate: "",
     cvSelectors: [],
-    interviewProcess: "",
+    interviewProcesses: [],
   });
 
   const [jobProfiles, setJobProfiles] = useState<JobProfile[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [loadingProfiles, setLoadingProfiles] = useState(true);
   const [loadingUsers, setLoadingUsers] = useState(true);
+  const [newInterviewProcess, setNewInterviewProcess] = useState("");
+
+  const [showSuccess, setShowSuccess] = useState(false);
+const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [jobProfileSearch, setJobProfileSearch] = useState("");
   const [cvSelectorSearch, setCvSelectorSearch] = useState("");
@@ -134,7 +138,8 @@ const AddVacancyPage: React.FC = () => {
 
     const storedUser = localStorage.getItem("user");
     if (!storedUser) {
-      alert("No logged-in user found");
+      setErrorMessage("No logged-in user found");
+      setTimeout(() => setErrorMessage(null), 3000);
       return;
     }
 
@@ -146,24 +151,15 @@ const AddVacancyPage: React.FC = () => {
       start_date: formData.startDate,
       end_date: formData.endDate,
       cv_selectors: formData.cvSelectors,
-      interview_process: formData.interviewProcess
-        ? [formData.interviewProcess]
-        : [],
+      interview_process: formData.interviewProcesses,
       performedByUserId,
     };
     if (selectedJobProfile) {
       const maxAllowed = getMaxAllowedVacancies();
       if (formData.numberOfVacancies > maxAllowed) {
-        return alert(
-          `Number of vacancies cannot exceed ${maxAllowed}.\n\n` +
-            `Cadre Amount: ${selectedJobProfile.carder_amount}\n` +
-            `Current Employees: ${selectedJobProfile.no_of_users}\n` +
-            `Available Positions: ${maxAllowed}`
-        );
-      }
-
-      if (formData.numberOfVacancies < 0) {
-        return alert("Number of vacancies cannot be negative.");
+        setErrorMessage(`Number of vacancies cannot exceed ${maxAllowed}.`);
+        setTimeout(() => setErrorMessage(null), 3000);
+        return;
       }
     }
 
@@ -174,14 +170,19 @@ const AddVacancyPage: React.FC = () => {
       });
 
       if (res.data.success) {
-        alert("Vacancy created successfully!");
-        navigate(-1);
+        setShowSuccess(true);
+        setTimeout(() => {
+          setShowSuccess(false);
+          navigate(-1);
+        }, 1500);
       } else {
-        alert("Failed to create vacancy: " + res.data.message);
+        setErrorMessage(res.data.message || "Failed to create vacancy");
+        setTimeout(() => setErrorMessage(null), 3000);
       }
     } catch (err) {
       console.error("Error creating vacancy:", err);
-      alert("Something went wrong while creating the vacancy");
+      setErrorMessage("Something went wrong while creating the vacancy");
+      setTimeout(() => setErrorMessage(null), 3000);
     }
   };
 
@@ -189,6 +190,76 @@ const AddVacancyPage: React.FC = () => {
 
   return (
     <div className="flex-1 p-6 bg-gray-50 min-h-screen">
+      {/* ✅ Success Notification */}
+{showSuccess && (
+  <div
+    className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
+    style={{ animation: "slideInOut 3s forwards" }}
+  >
+    <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
+      <div className="flex-shrink-0">
+        <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+          <svg
+            className="w-4 h-4 text-white"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+          >
+            <path
+              fillRule="evenodd"
+              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </div>
+      </div>
+      <div className="flex-1">
+        <p className="text-green-800 font-medium text-sm">
+          Vacancy created successfully!
+        </p>
+      </div>
+    </div>
+  </div>
+)}
+
+{/* ❌ Error Notification */}
+{errorMessage && (
+  <div
+    className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
+    style={{ animation: "slideInOut 3s forwards" }}
+  >
+    <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
+      <div className="flex-shrink-0">
+        <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+          <svg
+            className="w-4 h-4 text-white"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+          >
+            <path
+              fillRule="evenodd"
+              d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11h2v4h-2V7zm0 6h2v2h-2v-2z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </div>
+      </div>
+      <div className="flex-1">
+        <p className="text-red-800 font-medium text-sm">{errorMessage}</p>
+      </div>
+    </div>
+  </div>
+)}
+
+{/* 🔄 Slide animation */}
+<style>{`
+  @keyframes slideInOut {
+    0% { transform: translateY(-100%); opacity: 0; }
+    10% { transform: translateY(0); opacity: 1; }
+    90% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(-100%); opacity: 0; }
+  }
+`}</style>
+
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Add Vacancy</h1>
         <p className="text-gray-600">
@@ -199,56 +270,58 @@ const AddVacancyPage: React.FC = () => {
       <div className="bg-white rounded-2xl shadow-sm p-8">
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Job Profile */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Job Profile <span className="text-red-500">*</span>
-            </label>
+          {/* Job Profile */}
+<div>
+  <label className="block text-sm font-medium text-gray-700 mb-2">
+    Job Profile <span className="text-red-500">*</span>
+  </label>
 
-            {loadingProfiles ? (
-              <p className="text-gray-500 text-sm">Loading job profiles...</p>
-            ) : (
-              <>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                  <input
-                    type="text"
-                    placeholder="Search by Job Profile"
-                    value={jobProfileSearch}
-                    onChange={(e) => setJobProfileSearch(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    required
-                  />
-                </div>
+  {loadingProfiles ? (
+    <p className="text-gray-500 text-sm">Loading job profiles...</p>
+  ) : (
+    <>
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+        <input
+          type="text"
+          placeholder="Search by Job Profile"
+          value={jobProfileSearch}
+          onChange={(e) => setJobProfileSearch(e.target.value)}
+          className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          required
+        />
+      </div>
 
-                {jobProfileSearch && (
-                  <div className="mt-1 max-h-40 overflow-y-auto border border-gray-200 rounded-lg bg-white shadow-sm">
-                    {filteredJobProfiles.length > 0 ? (
-                      filteredJobProfiles.map((profile) => (
-                        <div
-                          key={profile.job_profile_id}
-                          onClick={() => {
-                            setFormData((prev) => ({
-                              ...prev,
-                              jobProfileId: profile.job_profile_id,
-                            }));
-                            setJobProfileSearch(profile.job_profile_title);
-                            setSelectedJobProfile(profile);
-                          }}
-                          className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
-                        >
-                          {profile.job_profile_title}
-                        </div>
-                      ))
-                    ) : (
-                      <div className="px-3 py-2 text-gray-500 text-sm">
-                        No matching job profiles
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+      {/* Only show dropdown when searching AND no job profile is selected */}
+      {jobProfileSearch && !formData.jobProfileId && (
+        <div className="mt-1 max-h-40 overflow-y-auto border border-gray-200 rounded-lg bg-white shadow-sm">
+          {filteredJobProfiles.length > 0 ? (
+            filteredJobProfiles.map((profile) => (
+              <div
+                key={profile.job_profile_id}
+                onClick={() => {
+                  setFormData((prev) => ({
+                    ...prev,
+                    jobProfileId: profile.job_profile_id,
+                  }));
+                  setJobProfileSearch(profile.job_profile_title);
+                  setSelectedJobProfile(profile);
+                }}
+                className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
+              >
+                {profile.job_profile_title}
+              </div>
+            ))
+          ) : (
+            <div className="px-3 py-2 text-gray-500 text-sm">
+              No matching job profiles
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  )}
+</div>
 
           {/* Number of Vacancies */}
           <div>
@@ -288,39 +361,44 @@ const AddVacancyPage: React.FC = () => {
           </div>
 
           {/* Start Date */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Start Date <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="date"
-              value={formData.startDate}
-              onChange={(e) =>
-                setFormData((prev) => ({ ...prev, startDate: e.target.value }))
-              }
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              required
-              min={today}
-            />
-          </div>
+          {/* Start & End Dates in one line */}
+<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+  {/* Start Date */}
+  <div>
+    <label className="block text-sm font-medium text-gray-700 mb-2">
+      Start Date <span className="text-red-500">*</span>
+    </label>
+    <input
+      type="date"
+      value={formData.startDate}
+      onChange={(e) =>
+        setFormData((prev) => ({ ...prev, startDate: e.target.value }))
+      }
+      className="w-full px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+      required
+      min={today}
+    />
+  </div>
 
-          {/* End Date */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              End Date <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="date"
-              value={formData.endDate}
-              onChange={(e) =>
-                setFormData((prev) => ({ ...prev, endDate: e.target.value }))
-              }
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              required
-              min={formData.startDate}
-              disabled={!formData.startDate}
-            />
-          </div>
+  {/* End Date */}
+  <div>
+    <label className="block text-sm font-medium text-gray-700 mb-2">
+      End Date <span className="text-red-500">*</span>
+    </label>
+    <input
+      type="date"
+      value={formData.endDate}
+      onChange={(e) =>
+        setFormData((prev) => ({ ...prev, endDate: e.target.value }))
+      }
+      className="w-full px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+      required
+      min={formData.startDate}
+      disabled={!formData.startDate}
+    />
+  </div>
+</div>
+
 
           {/* CV Selectors */}
           <div>
@@ -407,23 +485,71 @@ const AddVacancyPage: React.FC = () => {
           </div>
 
           {/* Interview Process */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Interview Process (Optional)
-            </label>
-            <input
-              type="text"
-              placeholder="Enter Interview Process"
-              value={formData.interviewProcess}
-              onChange={(e) =>
+          {/* Interview Process */}
+<div>
+  <label className="block text-sm font-medium text-gray-700 mb-2">
+    Interview Process (Optional)
+  </label>
+
+  <div className="relative">
+    <input
+      type="text"
+      placeholder="Enter Interview Process"
+      value={newInterviewProcess}
+      onChange={(e) => setNewInterviewProcess(e.target.value)}
+      className="w-full pl-4 pr-10 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+    />
+    <button
+      type="button"
+      onClick={() => {
+        if (newInterviewProcess.trim() !== "") {
+          setFormData((prev) => ({
+            ...prev,
+            interviewProcesses: [
+              ...prev.interviewProcesses,
+              newInterviewProcess.trim(),
+            ],
+          }));
+          setNewInterviewProcess("");
+        }
+      }}
+      className="absolute right-2 top-1/2 transform -translate-y-1/2 text-blue-600 hover:text-blue-800"
+    >
+      <Plus className="w-5 h-5" />
+    </button>
+  </div>
+
+  {formData.interviewProcesses.length > 0 && (
+    <div className="mt-2">
+      <p className="text-sm text-gray-600 mb-2">Added Processes:</p>
+      <div className="flex flex-wrap gap-2">
+        {formData.interviewProcesses.map((process, index) => (
+          <span
+            key={index}
+            className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-green-100 text-green-800"
+          >
+            {process}
+            <button
+              type="button"
+              onClick={() =>
                 setFormData((prev) => ({
                   ...prev,
-                  interviewProcess: e.target.value,
+                  interviewProcesses: prev.interviewProcesses.filter(
+                    (_, i) => i !== index
+                  ),
                 }))
               }
-              className="w-full pl-4 pr-10 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
+              className="ml-1 text-green-600 hover:text-green-800"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        ))}
+      </div>
+    </div>
+  )}
+</div>
+
 
           {/* Buttons */}
           <div className="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-200">
