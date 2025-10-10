@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { Edit, Trash2, Calendar, X, Search, Plus } from "lucide-react";
@@ -81,6 +80,15 @@ const VacancyDetailsPage: React.FC = () => {
     }
   }, [location]);
 
+  useEffect(() => {
+    if (vacancy?.job_profile_title) {
+      navigate(location.pathname, {
+        replace: true,
+        state: { job_profile_title: vacancy.job_profile_title },
+      });
+    }
+  }, [vacancy?.job_profile_title]);
+
   // Fetch all users for CV selector search
   useEffect(() => {
     const fetchAllUsers = async () => {
@@ -140,10 +148,10 @@ const VacancyDetailsPage: React.FC = () => {
               `/job-profiles/${jobData.job_profile_id}`
             );
             const profileData = jobProfileResponse.data.data;
-            
+
             jobProfileTitle = profileData.job_profile_title || jobProfileTitle;
             departmentName = profileData.department_name || departmentName;
-            
+
             // Store job profile data with cadre amount and current users
             jobProfileData = {
               carder_amount: profileData.carder_amount || 0,
@@ -306,13 +314,13 @@ const VacancyDetailsPage: React.FC = () => {
     // Validate vacancy count against cadre limit
     if (jobProfile) {
       const maxAllowed = getMaxAllowedVacancies();
-      
+
       if (formData.count > maxAllowed) {
         return alert(
           `Number of vacancies cannot exceed ${maxAllowed}.\n\n` +
-          `Cadre Amount: ${jobProfile.carder_amount}\n` +
-          `Current Employees: ${jobProfile.no_of_users}\n` +
-          `Available Positions: ${maxAllowed}`
+            `Cadre Amount: ${jobProfile.carder_amount}\n` +
+            `Current Employees: ${jobProfile.no_of_users}\n` +
+            `Available Positions: ${maxAllowed}`
         );
       }
 
@@ -464,9 +472,9 @@ const VacancyDetailsPage: React.FC = () => {
 
     // Split by comma and process each item
     const processes = interviewProcessInput
-      .split(',')
-      .map(p => p.trim())
-      .filter(p => p.length > 0 && !formData.interview_process.includes(p));
+      .split(",")
+      .map((p) => p.trim())
+      .filter((p) => p.length > 0 && !formData.interview_process.includes(p));
 
     if (processes.length > 0) {
       setFormData((prev) => ({
@@ -489,7 +497,8 @@ const VacancyDetailsPage: React.FC = () => {
           {/* Success Message */}
           {successMessage && (
             <div className="fixed top-0 left-0 right-0 z-50">
-              <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
+              <div
+                className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
                 style={{ animation: "slideInOut 3s forwards" }}
               >
                 <div className="flex-shrink-0">
@@ -507,7 +516,9 @@ const VacancyDetailsPage: React.FC = () => {
                     </svg>
                   </div>
                 </div>
-                <span className="text-gray-900 font-medium">{successMessage}</span>
+                <span className="text-gray-900 font-medium">
+                  {successMessage}
+                </span>
               </div>
             </div>
           )}
@@ -567,7 +578,7 @@ const VacancyDetailsPage: React.FC = () => {
                               {
                                 state: {
                                   vacancy_id: vacancy.vacancy_id,
-                                  job_profile_id: vacancy.job_profile_id
+                                  job_profile_id: vacancy.job_profile_id,
                                 },
                               }
                             )
@@ -635,14 +646,14 @@ const VacancyDetailsPage: React.FC = () => {
               <label className="block text-sm font-medium text-gray-900 mb-2">
                 No of Vacancies
               </label>
-              
+
               {isEditMode ? (
                 <div>
                   {jobProfile && (
-                    <p className="text-xs text-gray-500 mt-1">
-                      Maximum allowed: {getMaxAllowedVacancies()} ;
-                      (Carder Amount: {jobProfile.carder_amount}, 
-                      Current Employees: {jobProfile.no_of_users})
+                    <p className="text-xs text-gray-500 mb-1">
+                      Maximum allowed: {getMaxAllowedVacancies()} ; (Carder
+                      Amount: {jobProfile.carder_amount}, Current Employees:{" "}
+                      {jobProfile.no_of_users})
                     </p>
                   )}
                   <input
@@ -659,7 +670,6 @@ const VacancyDetailsPage: React.FC = () => {
                     min="0"
                     max={jobProfile ? getMaxAllowedVacancies() : undefined}
                   />
-                  
                 </div>
               ) : (
                 <div className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
@@ -678,53 +688,58 @@ const VacancyDetailsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Start Date */}
-            <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">
-                Start Date
-              </label>
-              {isEditMode && vacancy.status === "Upcoming" ? (
-                <input
-                  type="date"
-                  value={formatDateForDateInput(formData.start_date)}
-                  onChange={(e) =>
-                    handleDateChange("start_date", e.target.value)
-                  }
-                  min={getTodayDate()}
-                  className="w-full px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
-                />
-              ) : (
-                <div className="relative w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
-                  {formatDateForInput(vacancy.start_date)}
-                  <Calendar className="absolute right-3 top-2.5 w-5 h-5 text-gray-400" />
-                </div>
-              )}
-            </div>
+            {/* Start Date and End Date - INLINE */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Start Date */}
+              <div>
+                <label className="block text-sm font-medium text-gray-900 mb-2">
+                  Start Date
+                </label>
+                {isEditMode && vacancy.status === "Upcoming" ? (
+                  <input
+                    type="date"
+                    value={formatDateForDateInput(formData.start_date)}
+                    onChange={(e) =>
+                      handleDateChange("start_date", e.target.value)
+                    }
+                    min={getTodayDate()}
+                    className="w-full px-4 py-2 border border-blue-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                  />
+                ) : (
+                  <div className="relative w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
+                    {formatDateForInput(vacancy.start_date)}
+                    <Calendar className="absolute right-3 top-2.5 w-5 h-5 text-gray-400" />
+                  </div>
+                )}
+              </div>
 
-            {/* End Date */}
-            <div>
-              <label className="block text-sm font-medium text-gray-900 mb-2">
-                End Date
-              </label>
-              {isEditMode ? (
-                <input
-                  type="date"
-                  value={formatDateForDateInput(formData.end_date)}
-                  onChange={(e) => handleDateChange("end_date", e.target.value)}
-                  min={formData.start_date || getTodayDate()}
-                  disabled={!formData.start_date}
-                  className={`w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500 ${
-                    !formData.start_date
-                      ? "border-gray-300 bg-white cursor-not-allowed"
-                      : "border-blue-300"
-                  }`}
-                />
-              ) : (
-                <div className="relative w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
-                  {formatDateForInput(vacancy.end_date)}
-                  <Calendar className="absolute right-3 top-2.5 w-5 h-5 text-gray-400" />
-                </div>
-              )}
+              {/* End Date */}
+              <div>
+                <label className="block text-sm font-medium text-gray-900 mb-2">
+                  End Date
+                </label>
+                {isEditMode ? (
+                  <input
+                    type="date"
+                    value={formatDateForDateInput(formData.end_date)}
+                    onChange={(e) =>
+                      handleDateChange("end_date", e.target.value)
+                    }
+                    min={formData.start_date || getTodayDate()}
+                    disabled={!formData.start_date}
+                    className={`w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500 ${
+                      !formData.start_date
+                        ? "border-gray-300 bg-white cursor-not-allowed"
+                        : "border-blue-300"
+                    }`}
+                  />
+                ) : (
+                  <div className="relative w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 cursor-not-allowed">
+                    {formatDateForInput(vacancy.end_date)}
+                    <Calendar className="absolute right-3 top-2.5 w-5 h-5 text-gray-400" />
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* CV Selectors */}
@@ -798,14 +813,17 @@ const VacancyDetailsPage: React.FC = () => {
                             </span>
                           </div>
                           <button
-                              onClick={() => {
-                                console.log("Removing selector with id:", selector.id);
-                                removeCVSelector(selector.id);
-                              }}
-                              className="text-red-600 hover:text-red-700"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
+                            onClick={() => {
+                              console.log(
+                                "Removing selector with id:",
+                                selector.id
+                              );
+                              removeCVSelector(selector.id);
+                            }}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
                         </div>
                       ))
                     ) : (

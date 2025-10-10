@@ -52,7 +52,6 @@ const VacancyManagement = () => {
   const userDepartmentId = currentUser?.department_id;
   const userRoleId = currentUser?.role_id;
 
-
   // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
   const isDepartmentSpecificUser = userRoleId === 3 || userRoleId === 4;
 
@@ -235,7 +234,7 @@ const VacancyManagement = () => {
 
       // Handle different response structures
       const rawData = response.data?.data || response.data || [];
-      
+
       // Ensure data is always an array (handle single object response)
       const data = Array.isArray(rawData) ? rawData : [rawData];
 
@@ -245,7 +244,7 @@ const VacancyManagement = () => {
 
       data.forEach((vac: any) => {
         console.log("Processing vacancy:", vac);
-        
+
         const jobData: Vacancy = {
           id: vac.vacancy_id,
           jobProfileId: vac.job_profile_id,
@@ -258,7 +257,9 @@ const VacancyManagement = () => {
           end_date: vac.end_date,
         };
 
-        console.log(`Vacancy: ${jobData.title}, Status: ${jobData.status}, Department: ${jobData.department}`);
+        console.log(
+          `Vacancy: ${jobData.title}, Status: ${jobData.status}, Department: ${jobData.department}`
+        );
 
         if (vac.status === "Active") {
           active.push(jobData);
@@ -319,6 +320,12 @@ const VacancyManagement = () => {
         matchesDepartment = job.department_id.toString() === departmentFilter;
       return matchesSearch && matchesDepartment;
     });
+
+  const filteredCounts = {
+    pending: filterVacancies(vacancies.pending).length,
+    active: filterVacancies(vacancies.active).length,
+    inactive: filterVacancies(vacancies.inactive).length,
+  };
 
   const getPageNumbers = (current: number, total: number) => {
     const delta = 2;
@@ -520,6 +527,14 @@ const VacancyManagement = () => {
                 (tab === "Inactive Vacancies" && !hasViewInactiveVacancies) ||
                 (tab === "Upcoming Vacancies" && !hasViewUpcomingVacancies);
 
+              // Get count for this tab
+              const count =
+                tab === "Active Vacancies"
+                  ? filteredCounts.active
+                  : tab === "Inactive Vacancies"
+                  ? filteredCounts.inactive
+                  : filteredCounts.pending;
+
               return (
                 <button
                   key={tab}
@@ -540,7 +555,7 @@ const VacancyManagement = () => {
                   }`}
                   disabled={isDisabled}
                 >
-                  {tab}
+                  {tab} <span>({count})</span>
                 </button>
               );
             })}

@@ -200,12 +200,18 @@ const JobProfileManagement = () => {
 
       // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
       if (isDepartmentSpecificUser && userDepartmentId) {
-        console.log(`User role ID: ${userRoleId} (Department Head: 3, Department User: 4)`);
+        console.log(
+          `User role ID: ${userRoleId} (Department Head: 3, Department User: 4)`
+        );
         console.log(`User department ID: ${userDepartmentId}`);
-        console.log(`Fetching job profiles for department ${userDepartmentId} using /job-profiles/department/${userDepartmentId}`);
-        
+        console.log(
+          `Fetching job profiles for department ${userDepartmentId} using /job-profiles/department/${userDepartmentId}`
+        );
+
         // Fetch job profiles for specific department
-        response = await api.get(`/job-profiles/department/${userDepartmentId}`);
+        response = await api.get(
+          `/job-profiles/department/${userDepartmentId}`
+        );
       } else {
         // Fetch all job profiles for Admin/HR
         console.log("Fetching all job profiles");
@@ -216,7 +222,7 @@ const JobProfileManagement = () => {
 
       // Handle different response structures
       const rawData = response.data?.data || response.data || [];
-      
+
       // Ensure data is always an array (handle single object response)
       const data = Array.isArray(rawData) ? rawData : [rawData];
 
@@ -323,6 +329,11 @@ const JobProfileManagement = () => {
       return matchesSearch && matchesDepartment;
     });
 
+  const filteredCounts = {
+    pending: filterJobProfiles(jobProfiles.pending).length,
+    active: filterJobProfiles(jobProfiles.active).length,
+    inactive: filterJobProfiles(jobProfiles.inactive).length,
+  };
   const getPageNumbers = (current: number, total: number) => {
     const delta = 2;
     const range: number[] = [];
@@ -506,13 +517,21 @@ const JobProfileManagement = () => {
                   !hasViewInactiveJobProfiles) ||
                 (tab === "Pending Job Profiles" && !hasViewPendingJobProfiles);
 
+              // Get count for this tab
+              const count =
+                tab === "Active Job Profiles"
+                  ? filteredCounts.active
+                  : tab === "Inactive Job Profiles"
+                  ? filteredCounts.inactive
+                  : filteredCounts.pending;
+
               return (
                 <button
                   key={tab}
                   onClick={() => {
                     if (!isDisabled) {
                       setActiveTab(tab);
-                      setCurrentPage(1); // Reset to page 1 when changing tabs
+                      setCurrentPage(1);
                     }
                   }}
                   className={`flex-1 py-2 px-4 text-sm font-medium rounded-md transition-colors ${
@@ -526,7 +545,7 @@ const JobProfileManagement = () => {
                   }`}
                   disabled={isDisabled}
                 >
-                  {tab}
+                  {tab} <span>({count})</span>
                 </button>
               );
             })}

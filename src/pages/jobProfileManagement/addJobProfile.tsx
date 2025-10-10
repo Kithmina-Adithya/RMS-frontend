@@ -128,7 +128,7 @@ const AddJobProfilePage: React.FC = () => {
 
   const selectJobRole = (roleId: number, roleTitle: string) => {
     handleInputChange("reporting_job_id", roleId.toString());
-    setJobRoleSearchTerm(roleTitle); //  job_title now
+    setJobRoleSearchTerm(roleTitle);
     setShowJobRoleDropdown(false);
   };
 
@@ -153,6 +153,8 @@ const AddJobProfilePage: React.FC = () => {
 
     if (!hasExtracted)
       newErrors.extract = "Please click Extract Details before submitting.";
+
+    // Reporting job role is optional, so no validation needed
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -247,18 +249,28 @@ const AddJobProfilePage: React.FC = () => {
 
       if (!performedByUserId) throw new Error("User not found");
 
-      const payload = {
-        job_profile_title: formData.job_profile_title,
+      // Filter out empty strings and join
+      const filterAndJoin = (arr: string[] | undefined) => {
+        if (!arr) return "";
+        return arr.filter(item => item && item.trim()).join(", ");
+      };
+
+      const payload: any = {
+        job_profile_title: formData.job_profile_title.trim(),
         department_id: Number(formData.department_id),
         carder_amount: Number(formData.carder_amount),
-        reporting_job_id: formData.reporting_job_id ? Number(formData.reporting_job_id) : null,
         performedByUserId,
-        skills: extractedData?.skills.join(", "),
-        values: extractedData?.values.join(", "),
-        knowledge: extractedData?.knowledge.join(", "),
-        experience: extractedData?.experience.join(", "),
-        certifications: extractedData?.certifications.join(", "),
+        skills: filterAndJoin(extractedData?.skills),
+        values: filterAndJoin(extractedData?.values),
+        knowledge: filterAndJoin(extractedData?.knowledge),
+        experience: filterAndJoin(extractedData?.experience),
+        certifications: filterAndJoin(extractedData?.certifications),
       };
+
+      // Only add reporting_job_id if it's actually selected
+      if (formData.reporting_job_id && formData.reporting_job_id.trim()) {
+        payload.reporting_job_id = Number(formData.reporting_job_id);
+      }
 
       console.log("Payload to backend:", payload);
 
@@ -269,11 +281,20 @@ const AddJobProfilePage: React.FC = () => {
 
       if (response.data.success) {
         setSuccessMessage("Job Profile successfully created!");
-        navigate(-1);
+        setTimeout(() => {
+          navigate(-1);
+        }, 1500);
       }
-    } catch (err) {
-      console.error(err);
-      setErrorMessage("Failed to create Job Profile");
+    } catch (err: any) {
+      console.error("Full error:", err);
+      console.error("Error response:", err?.response?.data);
+      
+      const errorMsg = err?.response?.data?.message 
+        || err?.response?.data?.error 
+        || err?.message 
+        || "Failed to create Job Profile";
+      
+      setErrorMessage(errorMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -426,7 +447,7 @@ const AddJobProfilePage: React.FC = () => {
                   onFocus={() => setShowDepartmentDropdown(true)}
                   placeholder="Search by Department Name"
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  readOnly={loadingDepartments || isSubmitting} // optional: prevent typing when loading
+                  readOnly={loadingDepartments || isSubmitting}
                 />
 
                 {showDepartmentDropdown && (
@@ -444,7 +465,6 @@ const AddJobProfilePage: React.FC = () => {
                               const selectedDeptId =
                                 dept.department_id.toString();
 
-                              //  update formData
                               handleInputChange(
                                 "department_id",
                                 selectedDeptId
@@ -452,7 +472,6 @@ const AddJobProfilePage: React.FC = () => {
                               setDepartmentSearchTerm(dept.department_name);
                               setShowDepartmentDropdown(false);
 
-                              //  filter job roles according to department_id
                               const filtered = jobRoles.filter(
                                 (role) =>
                                   role.department_id === dept.department_id &&
@@ -460,7 +479,6 @@ const AddJobProfilePage: React.FC = () => {
                               );
                               setFilteredJobRoles(filtered);
 
-                              //  clear previously selected reporting job role
                               setJobRoleSearchTerm("");
                               handleInputChange("reporting_job_id", "");
                             }}
@@ -541,7 +559,7 @@ const AddJobProfilePage: React.FC = () => {
                       filteredJobRoles
                         .filter(
                           (role) => role.status?.toLowerCase() === "active"
-                        ) 
+                        )
                         .map((role) => (
                           <div
                             key={role.job_profile_id}

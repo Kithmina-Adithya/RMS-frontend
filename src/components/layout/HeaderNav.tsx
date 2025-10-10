@@ -25,7 +25,10 @@ const HeaderNav = () => {
     "/settings": "Settings",
   };
 
-  const state = location.state as { title?: string };
+  const state = location.state as {
+    title?: string;
+    job_profile_title?: string;
+  };
 
   // Function to handle navigation
   const handleNavigate = (path: string) => {
@@ -35,30 +38,50 @@ const HeaderNav = () => {
   // Function to get dynamic route title
   const getDynamicRouteTitle = (pathSegments: string[]) => {
     // Handle vacancy details route (/vacancy/:id)
-    if (pathSegments[0] === "vacancy" && pathSegments[1] && pathSegments.length === 2) {
-      return "Vacancy Details";
+    if (
+      pathSegments[0] === "vacancy" &&
+      pathSegments[1] &&
+      pathSegments.length === 2
+    ) {
+      return state?.job_profile_title || "Vacancy Details";
     }
-    
-    // Handle vacancy edit route (/vacancy/edit/:id)
-    if (pathSegments[0] === "vacancy" && pathSegments[1] === "edit" && pathSegments[2]) {
-      return "Edit Vacancy";
+
+    // Handle vacancy assign selectors route (/vacancy/:id/assign-selectors)
+    if (
+      pathSegments[0] === "vacancy" &&
+      pathSegments[2] === "assign-selectors" &&
+      pathSegments.length === 3
+    ) {
+      return "Assign CV Selectors";
     }
-    
+
     // Handle job profile details route (/job-profile/:id)
-    if (pathSegments[0] === "job-profile" && pathSegments[1] && pathSegments.length === 2) {
+    if (
+      pathSegments[0] === "job-profile" &&
+      pathSegments[1] &&
+      pathSegments.length === 2
+    ) {
       return state.title;
     }
-    
+
     // Handle user edit route (/users/editusers/:id)
-    if (pathSegments[0] === "users" && pathSegments[1] === "editusers" && pathSegments[2]) {
+    if (
+      pathSegments[0] === "users" &&
+      pathSegments[1] === "editusers" &&
+      pathSegments[2]
+    ) {
       return "Edit User";
     }
-    
+
     // Handle customize features route (/users/customizefeatures/:id)
-    if (pathSegments[0] === "users" && pathSegments[1] === "customizefeatures" && pathSegments[2]) {
+    if (
+      pathSegments[0] === "users" &&
+      pathSegments[1] === "customizefeatures" &&
+      pathSegments[2]
+    ) {
       return "Customize Features";
     }
-    
+
     return null;
   };
 
