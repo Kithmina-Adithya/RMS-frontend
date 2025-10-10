@@ -227,45 +227,65 @@ const VacancyManagement = () => {
 
       // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
       if (isDepartmentSpecificUser && userDepartmentId) {
-        console.log(`User role ID: ${userRoleId} (Department Head: 3, Department User: 4)`);
-        console.log(`User department ID: ${userDepartmentId}`);
-        console.log(`Fetching vacancies for department ${userDepartmentId} using /vacancy/department/${userDepartmentId}`);
-        
         // Fetch vacancies for specific department
         response = await api.get(`/vacancy/department/${userDepartmentId}`);
       } else {
-        // Fetch all vacancies for Admin/HR
-        console.log("Fetching all vacancies");
         response = await api.get("/vacancy/cards");
       }
 
-      const data = response.data.data;
+      // Handle different response structures
+      const rawData = response.data?.data || response.data || [];
+      
+      // Ensure data is always an array (handle single object response)
+      const data = Array.isArray(rawData) ? rawData : [rawData];
 
       const pending: Vacancy[] = [];
       const active: Vacancy[] = [];
       const inactive: Vacancy[] = [];
 
       data.forEach((vac: any) => {
+        console.log("Processing vacancy:", vac);
+        
         const jobData: Vacancy = {
           id: vac.vacancy_id,
           jobProfileId: vac.job_profile_id,
           title: vac.job_profile_title,
           department: vac.department_name,
-          department_id: vac.department_id,
+          department_id: vac.department_id || userDepartmentId || 0, // Use userDepartmentId if department_id is not in response
           vacancies: vac.count,
           status: vac.status,
           start_date: vac.start_date,
           end_date: vac.end_date,
         };
 
-        if (vac.status === "Active") active.push(jobData);
-        else if (vac.status === "Inactive") inactive.push(jobData);
-        else if (vac.status === "Upcoming") pending.push(jobData);
+        console.log(`Vacancy: ${jobData.title}, Status: ${jobData.status}, Department: ${jobData.department}`);
+
+        if (vac.status === "Active") {
+          active.push(jobData);
+        } else if (vac.status === "Inactive") {
+          inactive.push(jobData);
+        } else if (vac.status === "Upcoming") {
+          pending.push(jobData);
+        } else {
+          console.warn(`Unknown vacancy status: ${vac.status}`);
+        }
       });
 
       setVacancies({ pending, active, inactive });
     } catch (error) {
       console.error("Failed to fetch vacancies:", error);
+      if (error && typeof error === "object" && "response" in error) {
+        const axiosError = error as {
+          response?: {
+            data: unknown;
+            status: number;
+          };
+        };
+        if (axiosError.response) {
+          console.error("Error response:", axiosError.response.data);
+          console.error("Error status:", axiosError.response.status);
+        }
+      }
     }
   };
 
