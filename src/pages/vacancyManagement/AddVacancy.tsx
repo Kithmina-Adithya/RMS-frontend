@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { X, Search,Plus } from "lucide-react";
 import api from "../../services/api";
+import { useUnsavedChangesContext } from "../../components/UnsavedChangesContext";
+
 
 interface VacancyFormData {
   jobProfileId: number;
@@ -32,6 +34,8 @@ interface User {
 
 const AddVacancyPage: React.FC = () => {
   const navigate = useNavigate();
+  const { setHasUnsavedChanges } = useUnsavedChangesContext();
+
 
   const [formData, setFormData] = useState<VacancyFormData>({
     jobProfileId: 0,
@@ -41,6 +45,23 @@ const AddVacancyPage: React.FC = () => {
     cvSelectors: [],
     interviewProcesses: [],
   });
+
+  // store the initial empty state for comparison
+const initialFormState: VacancyFormData = {
+  jobProfileId: 0,
+  numberOfVacancies: 0,
+  startDate: "",
+  endDate: "",
+  cvSelectors: [],
+  interviewProcesses: [],
+};
+
+// detect unsaved changes
+useEffect(() => {
+  const hasChanges = JSON.stringify(formData) !== JSON.stringify(initialFormState);
+  setHasUnsavedChanges(hasChanges);
+}, [formData, setHasUnsavedChanges]);
+
 
   const [jobProfiles, setJobProfiles] = useState<JobProfile[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -170,6 +191,7 @@ const [errorMessage, setErrorMessage] = useState<string | null>(null);
       });
 
       if (res.data.success) {
+        setHasUnsavedChanges(false);
         setShowSuccess(true);
         setTimeout(() => {
           setShowSuccess(false);
@@ -186,7 +208,17 @@ const [errorMessage, setErrorMessage] = useState<string | null>(null);
     }
   };
 
-  const handleCancel = () => navigate(-1);
+  const handleCancel = () => {
+    setHasUnsavedChanges(false); // ✅ Reset unsaved change flag
+    navigate(-1);
+  };
+  
+  useEffect(() => {
+    return () => {
+      setHasUnsavedChanges(false);
+    };
+  }, [setHasUnsavedChanges]);
+  
 
   return (
     <div className="flex-1 p-6 bg-gray-50 min-h-screen">
