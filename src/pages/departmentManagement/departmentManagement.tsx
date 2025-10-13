@@ -271,13 +271,15 @@ const DepartmentManagement: React.FC = () => {
     };
 
     return (
-      <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/20 z-50">
+      <div className="fixed inset-0 flex items-center justify-center bg-blue-100/50 z-50">
         <div className="bg-white p-6 rounded-xl shadow-lg w-96">
-          <div className="flex flex-col items-center">
-            <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mb-4">
+          <div className="flex flex-col items-center text-center">
+          {/* Content section with border */}
+          <div className="border border-gray-100 rounded-lg p-6 mb-6 w-full bg-white shadow-md">
+            <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mb-4 mx-auto">
               <span className="text-yellow-500 text-2xl font-semibold">!</span>
             </div>
-            <h3 className="text-lg font-semibold mb-2 text-gray-900">
+            <h3 className="text-lg font-semibold mb-2 text-gray-900 mx-auto">
               Are you sure?
             </h3>
             <p className="text-gray-600 text-center text-sm mb-6">
@@ -285,6 +287,7 @@ const DepartmentManagement: React.FC = () => {
                 ? "Are you sure you want to deactivate this department? They will lose access immediately."
                 : "Are you sure you want to activate this department? They will regain access immediately."}
             </p>
+            </div>
             <div className="flex gap-3 w-full">
               <button
                 className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
@@ -383,13 +386,15 @@ const DepartmentManagement: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Success Message */}
-      {successMessage && (
+       {successMessage && (
         <div className="fixed top-0 left-0 right-0 z-50">
-          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full">
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full"
+          style={{ animation: "slideInOut 3s forwards" }}
+          >
             <div className="flex-shrink-0">
               <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
                 <svg
-                  className="w-4 h-4 text-white"
+                  className="w-4 h-4 text-gray-900 font-medium"
                   fill="currentColor"
                   viewBox="0 0 20 20"
                 >
@@ -405,6 +410,16 @@ const DepartmentManagement: React.FC = () => {
           </div>
         </div>
       )}
+
+       {/* Animation CSS */}
+    <style>{`
+      @keyframes slideInOut {
+        0% { transform: translateY(-100%); opacity: 0; }
+        10% { transform: translateY(0); opacity: 1; }
+        90% { transform: translateY(0); opacity: 1; }
+        100% { transform: translateY(-100%); opacity: 0; }
+      }
+    `}</style>
 
       {/* Error Message */}
       {errorMessage && (

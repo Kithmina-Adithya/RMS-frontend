@@ -14,7 +14,7 @@ const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/20 z-50">
+    <div className="fixed inset-0 flex items-center justify-center bg-blue-100/50 z-50">
       <div className="bg-white rounded-lg shadow-xl p-6 w-96 mx-4">
         {/* Warning Icon */}
         <div className="flex justify-center mb-4">
@@ -37,13 +37,13 @@ const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
         <div className="flex gap-3">
           <button
             onClick={onStay}
-            className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             No
           </button>
           <button
             onClick={onLeave}
-            className="flex-1 px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+            className="flex-1 px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
           >
             Yes
           </button>

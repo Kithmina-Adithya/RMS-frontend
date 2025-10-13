@@ -12,9 +12,11 @@ const HeaderNav = () => {
     "/users/addusers": "Add Users",
     "/users/editusers": "Edit User",
     "/users/customizefeatures": "Customize Features",
-    "/departments": "Department Management",
-    "/job-profile": "Job Profile",
+    "/departments": "Departments",
+    "/job-profile": "Job Profiles",
     "/job-profile/addjob-profile": "Add Job Profile",
+    "/vacancy": "Vacancies",
+    "/vacancy/add": "Add Vacancy",
     "/candidates": "Candidate Management",
     "/maintenance": "System Maintenance",
     "/system/assignfeatures": "Assign Features",
@@ -23,11 +25,64 @@ const HeaderNav = () => {
     "/settings": "Settings",
   };
 
-  const state = location.state as { title?: string };
+  const state = location.state as {
+    title?: string;
+    job_profile_title?: string;
+  };
 
   // Function to handle navigation
   const handleNavigate = (path: string) => {
     navigate(path);
+  };
+
+  // Function to get dynamic route title
+  const getDynamicRouteTitle = (pathSegments: string[]) => {
+    // Handle vacancy details route (/vacancy/:id)
+    if (
+      pathSegments[0] === "vacancy" &&
+      pathSegments[1] &&
+      pathSegments.length === 2
+    ) {
+      return state?.job_profile_title || "Vacancy Details";
+    }
+
+    // Handle vacancy assign selectors route (/vacancy/:id/assign-selectors)
+    if (
+      pathSegments[0] === "vacancy" &&
+      pathSegments[2] === "assign-selectors" &&
+      pathSegments.length === 3
+    ) {
+      return "Assign CV Selectors";
+    }
+
+    // Handle job profile details route (/job-profile/:id)
+    if (
+      pathSegments[0] === "job-profile" &&
+      pathSegments[1] &&
+      pathSegments.length === 2
+    ) {
+      return state.title;
+    }
+
+    // Handle user edit route (/users/editusers/:id)
+    if (
+      pathSegments[0] === "users" &&
+      pathSegments[1] === "editusers" &&
+      pathSegments[2]
+    ) {
+      return "Edit User";
+    }
+
+    // Handle customize features route (/users/customizefeatures/:id)
+    if (
+      pathSegments[0] === "users" &&
+      pathSegments[1] === "customizefeatures" &&
+      pathSegments[2]
+    ) {
+      return "Customize Features";
+    }
+
+    return null;
   };
 
   // Function to get breadcrumb items
@@ -51,11 +106,11 @@ const HeaderNav = () => {
       }
     }
 
-    // Add sub-level if exists and it's a mapped route
+    // Handle different path lengths
     if (pathSegments.length > 1) {
       const fullPath = `/${pathSegments[0]}/${pathSegments[1]}`;
 
-      // Check if it's a mapped route first
+      // Check if it's a mapped static route first
       if (routeTitles[fullPath]) {
         breadcrumbs.push({
           title: routeTitles[fullPath],
@@ -63,23 +118,44 @@ const HeaderNav = () => {
           isActive: pathSegments.length === 2,
         });
       }
-      // If not a mapped route, check if it's a dynamic route
-      else if (pathSegments.length === 2 && state?.title) {
+      // Check if it's a dynamic route
+      else {
+        const dynamicTitle = getDynamicRouteTitle(pathSegments);
+        if (dynamicTitle) {
+          breadcrumbs.push({
+            title: dynamicTitle,
+            path: location.pathname,
+            isActive: true,
+          });
+        }
+        // Fallback to state title if available
+        else if (state?.title) {
+          breadcrumbs.push({
+            title: state.title,
+            path: location.pathname,
+            isActive: true,
+          });
+        }
+      }
+    }
+
+    // Add third level if exists (for routes like /users/editusers/:id)
+    if (pathSegments.length > 2) {
+      const dynamicTitle = getDynamicRouteTitle(pathSegments);
+      if (dynamicTitle && breadcrumbs.length === 1) {
+        // If we haven't added the second level yet, add it
+        breadcrumbs.push({
+          title: dynamicTitle,
+          path: location.pathname,
+          isActive: true,
+        });
+      } else if (state?.title && breadcrumbs.length === 1) {
         breadcrumbs.push({
           title: state.title,
           path: location.pathname,
           isActive: true,
         });
       }
-    }
-
-    // Add third level if exists
-    if (pathSegments.length > 2 && state?.title) {
-      breadcrumbs.push({
-        title: state.title,
-        path: location.pathname,
-        isActive: true,
-      });
     }
 
     return breadcrumbs;
