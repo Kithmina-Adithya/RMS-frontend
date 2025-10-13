@@ -20,6 +20,7 @@ import VacancyManagement from "../pages/vacancyManagement/vacancyManagement.tsx"
 import VacancyDetailsPage from "../pages/vacancyManagement/vacancyDetails";
 import AssignCVs from "../pages/vacancyManagement/assignCvs.tsx";
 import AddVacancyPage from "../pages/vacancyManagement/AddVacancy.tsx";
+import CandidateManagement from "../pages/candidateManagement/candidateManagement.tsx";
 
 
 // Role-based route guard component
@@ -161,7 +162,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Layout>
-              <div>Candidates Content</div>
+              <CandidateManagement />
             </Layout>
           </ProtectedRoute>
         }

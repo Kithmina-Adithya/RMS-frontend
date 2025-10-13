@@ -5,16 +5,17 @@ import {
   Users,
   Building2,
   Briefcase,
-  UserCircle,
   Settings,
   SlidersHorizontal,
   ChevronDown,
-  CheckSquare,
   LogOut,
   Search,
   Activity,
-  FileText,
   ChevronLeft,
+  FileBadge,
+  UserSearch,
+  BarChart3,
+  ListChecks,
 } from "lucide-react";
 import orelLogo from "../../assets/images/sidebar/rmsLogo.jpg";
 import smallLogo from "../../assets/images/sidebar/rmsMiniLogo.jpeg";
@@ -43,28 +44,28 @@ const featureGroups: Record<
     prefix: "JP",
   },
   Vacancies: {
-    icon: Briefcase,
+    icon: FileBadge,
     label: "Vacancies",
     path: "/vacancy",
     prefix: "VM",
   },
   Candidates: {
-    icon: UserCircle,
+    icon: UserSearch,
     label: "Candidates",
     path: "/candidates",
-    prefix: "CA",
+    prefix: "CM",
   },
 };
 
 // System management menu (handled separately)
 const systemMenuItems = [
   {
-    icon: CheckSquare,
+    icon: ListChecks,
     label: "Assign Features",
     path: "/system/assignfeatures",
   },
   { icon: Activity, label: "Activity Logs", path: "/system/logs" },
-  { icon: FileText, label: "Reports & Analytics", path: "/system/reports" },
+  { icon: BarChart3, label: "Reports & Analytics", path: "/system/reports" },
 ];
 
 const Sidebar = () => {
