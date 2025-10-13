@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams,useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
 import ApproveRejectJobProfile from "./approveRejectJobProfile";
@@ -66,9 +66,7 @@ const JobProfileDetails: React.FC = () => {
 
 
   const {
-    hasUnsavedChanges,
     setHasUnsavedChanges,
-    checkUnsavedChanges,
     showModal,
     setShowModal,
     pendingNavigation,
@@ -94,16 +92,9 @@ const JobProfileDetails: React.FC = () => {
   }, [editedJob, job, isEditing]);
   
 
-  const navigate = useNavigate();
 
-const handleNavigate = (path: string) => {
-  if (hasUnsavedChanges) {
-    setPendingNavigation(() => () => navigate(path));
-    setShowModal(true);
-  } else {
-    navigate(path);
-  }
-};
+
+
 
   useEffect(() => {
     if (!id) return;

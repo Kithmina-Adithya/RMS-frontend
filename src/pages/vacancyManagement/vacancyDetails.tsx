@@ -5,7 +5,6 @@ import { authService } from "../../services/auth";
 import api from "../../services/api";
 import CloseVacancyModal from "./closeVacancy";
 import { useUnsavedChangesContext } from "../../components/UnsavedChangesContext";
-import UnsavedChangesModal from "../../components/unSavedChangesModal";
 
 interface CVSelector {
   id: number;
