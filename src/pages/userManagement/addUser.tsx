@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { useUnsavedChangesContext } from "../../components/UnsavedChangesContext";
 
-// Types for API responses
 interface Role {
   role_id: number;
   role_name: string;
@@ -18,6 +17,7 @@ interface JobRole {
   job_profile_title: string;
   designation: string;
   department_id: number;
+  department_name?: string; 
   experience: string;
   knowledge: string;
   skills: string;
@@ -26,13 +26,14 @@ interface JobRole {
   approved_by: string | null;
   created_at: string;
   updated_at: string;
-  status:string;
+  status: string;
 }
 
 const AddUsersContent: React.FC = () => {
-  //serve to track unsaved changes
   const { setHasUnsavedChanges } = useUnsavedChangesContext();
   const navigate = useNavigate();
+  const roleDropdownRef = useRef<HTMLDivElement>(null);
+  const jobRoleDropdownRef = useRef<HTMLDivElement>(null);
 
   const [formData, setFormData] = useState({
     role: "",
@@ -63,28 +64,37 @@ const AddUsersContent: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [showNotification, setShowNotification] = useState(false);
+  const [errorNotification, setErrorNotification] = useState<string | null>(null);
+  const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
+  const [isJobRoleDropdownOpen, setIsJobRoleDropdownOpen] = useState(false);
 
-  const [errorNotification, setErrorNotification] = useState<string | null>(
-    null
-  );
-
-  // States for dropdown data
   const [roles, setRoles] = useState<Role[]>([]);
   const [jobRoles, setJobRoles] = useState<JobRole[]>([]);
   const [loadingRoles, setLoadingRoles] = useState(true);
   const [loadingJobRoles, setLoadingJobRoles] = useState(true);
+  const [loading, setLoading] = useState(false);
 
-  // Fetch roles from API
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (roleDropdownRef.current && !roleDropdownRef.current.contains(event.target as Node)) {
+        setIsRoleDropdownOpen(false);
+      }
+      if (jobRoleDropdownRef.current && !jobRoleDropdownRef.current.contains(event.target as Node)) {
+        setIsJobRoleDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const fetchRoles = async () => {
     try {
       setLoadingRoles(true);
-
       const token = localStorage.getItem("authToken");
-
       const response = await api.get("/roles/active", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (response.status !== 200) {
@@ -94,37 +104,29 @@ const AddUsersContent: React.FC = () => {
       setRoles(response.data.data || []);
     } catch (error) {
       console.error("Error fetching roles:", error);
-      // You can set an error state here if needed
       setErrors((prev) => ({ ...prev, roles: "Failed to load roles" }));
     } finally {
       setLoadingRoles(false);
     }
   };
 
-  // Fetch job roles from API
   const fetchJobRoles = async () => {
     try {
       setLoadingJobRoles(true);
-  
       const token = localStorage.getItem("authToken");
-  
       const response = await api.get("/job-profiles", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
-  
+
       if (response.status !== 200) {
         throw new Error("Failed to fetch job roles");
       }
-  
+
       const allJobRoles = response.data.data || [];
-  
-      // ✅ Filter only active job profiles
       const activeJobRoles = allJobRoles.filter(
         (role: JobRole) => role.status?.toLowerCase() === "active"
       );
-  
+
       console.log("Active Job Roles:", activeJobRoles);
       setJobRoles(activeJobRoles);
     } catch (error) {
@@ -134,9 +136,7 @@ const AddUsersContent: React.FC = () => {
       setLoadingJobRoles(false);
     }
   };
-  
 
-  // Fetch data on component mount
   useEffect(() => {
     fetchRoles();
     fetchJobRoles();
@@ -148,7 +148,6 @@ const AddUsersContent: React.FC = () => {
       [field]: value,
     }));
 
-    // Clear error when user starts typing
     if (errors[field]) {
       setErrors((prev) => ({
         ...prev,
@@ -180,7 +179,9 @@ const AddUsersContent: React.FC = () => {
   };
 
   const handleSave = async () => {
+    
     if (validateForm()) {
+      setLoading(true);
       try {
         const token = localStorage.getItem("authToken");
 
@@ -218,22 +219,12 @@ const AddUsersContent: React.FC = () => {
 
         console.log("User created:", response.data);
 
-        setHasUnsavedChanges(false); // reset unsaved changes tracker
+        setHasUnsavedChanges(false);
         setShowNotification(true);
         setTimeout(() => {
           setShowNotification(false);
           navigate("/users");
         }, 1500);
-
-        // Reset form
-        setFormData({
-          role: "",
-          jobRole: "",
-          name: "",
-          id: "",
-          email: "",
-          password: "",
-        });
 
         setFormData(initialFormState);
       } catch (error: any) {
@@ -242,28 +233,21 @@ const AddUsersContent: React.FC = () => {
           error.response?.data?.message ||
           "Failed to create user. Please try again.";
 
-        setErrorNotification(message); // show in red notification
+        setErrorNotification(message);
         setTimeout(() => setErrorNotification(null), 3000);
       }
     }
   };
 
-  // NEW FUNCTION ADDED:
-
   const handleCancel = () => {
-    setFormData({
-      role: "",
-      jobRole: "",
-      name: "",
-      id: "",
-      email: "",
-      password: "",
-    });
-    setHasUnsavedChanges(false);
     setFormData(initialFormState);
+    setHasUnsavedChanges(false);
     setErrors({});
     navigate("/users");
   };
+
+  const selectedRole = roles.find(role => role.role_id === Number(formData.role));
+  const selectedJobRole = jobRoles.find(job => job.job_profile_id === Number(formData.jobRole));
 
   return (
     <div className="flex-1 min-h-screen bg-white p-6 rounded-lg shadow">
@@ -276,11 +260,7 @@ const AddUsersContent: React.FC = () => {
           <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
             <div className="flex-shrink-0">
               <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                <svg
-                  className="w-4 h-4 text-white"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
+                <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                   <path
                     fillRule="evenodd"
                     d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -298,16 +278,7 @@ const AddUsersContent: React.FC = () => {
         </div>
       )}
 
-      {/* Animation CSS */}
-      <style>{`
-  @keyframes slideInOut {
-    0% { transform: translateY(-100%); opacity: 0; }
-    10% { transform: translateY(0); opacity: 1; }
-    90% { transform: translateY(0); opacity: 1; }
-    100% { transform: translateY(-100%); opacity: 0; }
-  }
-`}</style>
-
+      {/* Error Notification */}
       {errorNotification && (
         <div
           className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
@@ -316,11 +287,7 @@ const AddUsersContent: React.FC = () => {
           <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
             <div className="flex-shrink-0">
               <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
-                <svg
-                  className="w-4 h-4 text-white"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
+                <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                   <path
                     fillRule="evenodd"
                     d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11h2v4h-2V7zm0 6h2v2h-2v-2z"
@@ -338,6 +305,16 @@ const AddUsersContent: React.FC = () => {
         </div>
       )}
 
+      {/* Animation CSS */}
+      <style>{`
+        @keyframes slideInOut {
+          0% { transform: translateY(-100%); opacity: 0; }
+          10% { transform: translateY(0); opacity: 1; }
+          90% { transform: translateY(0); opacity: 1; }
+          100% { transform: translateY(-100%); opacity: 0; }
+        }
+      `}</style>
+
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Add Users</h1>
@@ -351,73 +328,95 @@ const AddUsersContent: React.FC = () => {
       {/* Form */}
       <div className="p-6 max-w-4xl">
         <div className="grid grid-cols-1 gap-6">
-          {/* Role Dropdown */}
-          <div>
+          {/* Role Dropdown - Custom */}
+          <div ref={roleDropdownRef}>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Role <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <select
-                value={formData.role}
-                onChange={(e) => handleInputChange("role", e.target.value)}
+              <button
+                type="button"
+                onClick={() => !loadingRoles && setIsRoleDropdownOpen(!isRoleDropdownOpen)}
                 disabled={loadingRoles}
-                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none bg-white ${
+                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white text-left flex items-center justify-between ${
                   errors.role ? "border-red-500" : "border-gray-300"
                 } ${loadingRoles ? "opacity-50 cursor-not-allowed" : ""}`}
               >
-                <option value="">
-                  {loadingRoles ? "Loading roles..." : "Select Role"}
-                </option>
-                {roles.map((role) => (
-                  <option key={role.role_id} value={role.role_id}>
-                    {role.role_name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+                <span className={selectedRole ? "text-gray-900" : "text-gray-400"}>
+                  {loadingRoles ? "Loading roles..." : selectedRole ? selectedRole.role_name : "Select Role"}
+                </span>
+                <ChevronDown className={`text-gray-400 w-5 h-5 transition-transform ${isRoleDropdownOpen ? 'transform rotate-180' : ''}`} />
+              </button>
+
+              {isRoleDropdownOpen && (
+                <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-auto">
+                  {roles.map((role) => (
+                    <div
+                      key={role.role_id}
+                      onClick={() => {
+                       handleInputChange("role", String(role.role_id));
+                       setIsRoleDropdownOpen(false);
+                      }}
+                      className={`px-4 py-2.5 cursor-pointer hover:bg-blue-50 transition-colors border-b border-gray-100 `}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-900 text-ml">
+                          {role.role_name}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            {errors.role && (
-              <p className="text-red-500 text-sm mt-1">{errors.role}</p>
-            )}
-            {errors.roles && (
-              <p className="text-red-500 text-sm mt-1">{errors.roles}</p>
-            )}
           </div>
 
-          {/* Job Role Dropdown */}
-          <div>
+          {/* Job Role Dropdown - Custom */}
+          <div ref={jobRoleDropdownRef}>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Job Profile <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <select
-                value={formData.jobRole}
-                onChange={(e) => handleInputChange("jobRole", e.target.value)}
+              <button
+                type="button"
+                onClick={() => !loadingJobRoles && setIsJobRoleDropdownOpen(!isJobRoleDropdownOpen)}
                 disabled={loadingJobRoles}
-                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none bg-white ${
+                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white text-left flex items-center justify-between ${
                   errors.jobRole ? "border-red-500" : "border-gray-300"
                 } ${loadingJobRoles ? "opacity-50 cursor-not-allowed" : ""}`}
               >
-                <option value="">
-                  {loadingJobRoles ? "Loading job roles..." : "Select Job Role"}
-                </option>
-                {jobRoles.map((jobRole) => (
-                  <option
-                    key={jobRole.job_profile_id}
-                    value={jobRole.job_profile_id}
-                  >
-                    {jobRole.job_profile_title}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+                <span className={selectedJobRole ? "text-gray-900" : "text-gray-400"}>
+                  {loadingJobRoles ? "Loading job roles..." : selectedJobRole ? selectedJobRole.job_profile_title : "Select Job Role"}
+                </span>
+                <ChevronDown className={`text-gray-400 w-5 h-5 transition-transform ${isJobRoleDropdownOpen ? 'transform rotate-180' : ''}`} />
+              </button>
+
+              {isJobRoleDropdownOpen && !loadingJobRoles && (
+                <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-auto">
+                  {jobRoles.map((job) => (
+                    <div
+                      key={job.job_profile_id}
+                      onClick={() => {
+                        handleInputChange("jobRole", String(job.job_profile_id));
+                        setIsJobRoleDropdownOpen(false);
+                      }}
+                      className={`px-4 py-1 cursor-pointer hover:bg-blue-50 transition-colors border-b border-gray-100 ${
+                        formData.jobRole === String(job.job_profile_id) ? 'bg-blue-50' : ''
+                      }`}
+                    >
+                      <div className="text-gray-900 font-medium">
+                        {job.job_profile_title}
+                      </div>
+                      {job.department_name && (
+                        <div className="text-gray-500 text-sm mt-1">
+                          {job.department_name}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            {errors.jobRole && (
-              <p className="text-red-500 text-sm mt-1">{errors.jobRole}</p>
-            )}
-            {errors.jobRoles && (
-              <p className="text-red-500 text-sm mt-1">{errors.jobRoles}</p>
-            )}
           </div>
 
           {/* Name Input */}
@@ -442,7 +441,7 @@ const AddUsersContent: React.FC = () => {
           {/* ID Input */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Employee No:  <span className="text-red-500">*</span>
+              Employee No: <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -523,7 +522,13 @@ const AddUsersContent: React.FC = () => {
               onClick={handleSave}
               className="px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 transition-colors"
             >
-              Save
+              {loading ? (
+                    <>
+                      Saving...
+                    </>
+                  ) : (
+                    "Save"
+                  )}
             </button>
           </div>
         </div>

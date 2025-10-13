@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "../../services/api";
@@ -13,14 +13,15 @@ interface JobRole {
   job_profile_id: number;
   job_profile_title: string;
   status: string; 
+  department_name: string;
 }
  
 interface User {
   id: number;
   name: string;
   email: string;
-  role: string;            // API gives string, not ID
-  jobRole: string;         // API gives string, not ID
+  role: string;            
+  jobRole: string;         
   department?: string;
   avatar?: string;
   status?: string;
@@ -29,12 +30,11 @@ interface User {
 const EditUsersContent: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const roleDropdownRef = useRef<HTMLDivElement>(null);
 
   // Unsaved changes context
   const { setHasUnsavedChanges } = useUnsavedChangesContext();
-
- 
-  
  
   const user = location.state as User | undefined;
  
@@ -44,6 +44,8 @@ const EditUsersContent: React.FC = () => {
     name: "",
   });
   const [showNotification, setShowNotification] = useState(false);
+  const [isJobRoleDropdownOpen, setIsJobRoleDropdownOpen] = useState(false);
+  const [isRoleDropdownOpen, setIsRoleDropdownOpen] = useState(false);
  
   const [originalData, setOriginalData] = useState<User | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -53,7 +55,6 @@ const EditUsersContent: React.FC = () => {
 
   // Check for unsaved changes
   useEffect(() => {
-    // Only check once original data is loaded
     if (originalData && roles.length > 0 && jobRoles.length > 0) {
       setHasUnsavedChanges(hasChanges());
     }
@@ -73,6 +74,21 @@ const EditUsersContent: React.FC = () => {
       });
     }
   }, [user, roles, jobRoles]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsJobRoleDropdownOpen(false);
+      }
+      if (roleDropdownRef.current && !roleDropdownRef.current.contains(event.target as Node)) {
+        setIsRoleDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
  
   // Fetch roles
   const fetchRoles = async () => {
@@ -88,28 +104,24 @@ const EditUsersContent: React.FC = () => {
     }
   };
  
-  // Fetch job roles
   // Fetch job roles (only Active)
-const fetchJobRoles = async () => {
-  try {
-    const token = localStorage.getItem("authToken");
-    const res = await api.get("/job-profiles", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  const fetchJobRoles = async () => {
+    try {
+      const token = localStorage.getItem("authToken");
+      const res = await api.get("/job-profiles", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-    if (res.data.success) {
-      // ✅ Filter only ACTIVE job profiles
-      const activeJobRoles = (res.data.data || []).filter(
-        (job: JobRole) => job.status?.toLowerCase() === "active"
-      );
-
-      setJobRoles(activeJobRoles);
+      if (res.data.success) {
+        const activeJobRoles = (res.data.data || []).filter(
+          (job: JobRole) => job.status?.toLowerCase() === "active"
+        );
+        setJobRoles(activeJobRoles);
+      }
+    } catch (err) {
+      console.error("Error fetching job roles:", err);
     }
-  } catch (err) {
-    console.error("Error fetching job roles:", err);
-  }
-};
-
+  };
  
   useEffect(() => {
     fetchRoles();
@@ -133,7 +145,6 @@ const fetchJobRoles = async () => {
   const hasChanges = () => {
     if (!originalData) return false;
  
-    // find role & jobRole IDs from the names
     const originalRoleId = roles.find(r => r.role_name === originalData.role)?.role_id || 0;
     const originalJobRoleId = jobRoles.find(j => j.job_profile_title === originalData.jobRole)?.job_profile_id || 0;
  
@@ -157,7 +168,6 @@ const fetchJobRoles = async () => {
         const loggedInUser = JSON.parse(storedUser);
         const performedByUserId = loggedInUser.id;
  
-        // Full payload as required by API
         const payload = {
           id: originalData.id,
           name: formData.name,
@@ -175,11 +185,11 @@ const fetchJobRoles = async () => {
         );
  
         if (res.data.success) {
-          setHasUnsavedChanges(false); // reset unsaved changes
-          setShowNotification(true); //  show success notification
+          setHasUnsavedChanges(false);
+          setShowNotification(true);
           setTimeout(() => {
             setShowNotification(false);
-            navigate("/users"); // navigate after notification
+            navigate("/users");
           }, 3000);
         } else {
           setErrors((prev) => ({
@@ -196,11 +206,13 @@ const fetchJobRoles = async () => {
     }
   };
  
-  const handleCancel = () => 
-    {
-      setHasUnsavedChanges(false);//Reset Unsaved Changes
-      navigate("/users");
-    };
+  const handleCancel = () => {
+    setHasUnsavedChanges(false);
+    navigate("/users");
+  };
+
+  const selectedRole = roles.find(r => r.role_id === formData.role);
+  const selectedJobRole = jobRoles.find(job => job.job_profile_id === formData.jobRole);
  
   if (!user) {
     return (
@@ -212,46 +224,46 @@ const fetchJobRoles = async () => {
  
   return (
     <div className="flex-1 min-h-screen bg-white p-6 rounded-lg shadow">
-       {/*  Success Notification */}
-    {showNotification && (
-      <div
-        className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
-        style={{ animation: "slideInOut 3s forwards" }}
-      >
-        <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
-          <div className="flex-shrink-0">
-            <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-              <svg
-                className="w-4 h-4 text-white"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
+      {/* Success Notification */}
+      {showNotification && (
+        <div
+          className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
+          style={{ animation: "slideInOut 3s forwards" }}
+        >
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                <svg
+                  className="w-4 h-4 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+            <div className="flex-1">
+              <p className="text-green-800 font-medium text-sm">
+                User details updated successfully!
+              </p>
             </div>
           </div>
-          <div className="flex-1">
-            <p className="text-green-800 font-medium text-sm">
-              User details updated successfully!
-            </p>
-          </div>
         </div>
-      </div>
-    )}
+      )}
 
-    {/* Animation CSS */}
-    <style>{`
-      @keyframes slideInOut {
-        0% { transform: translateY(-100%); opacity: 0; }
-        10% { transform: translateY(0); opacity: 1; }
-        90% { transform: translateY(0); opacity: 1; }
-        100% { transform: translateY(-100%); opacity: 0; }
-      }
-    `}</style>
+      {/* Animation CSS */}
+      <style>{`
+        @keyframes slideInOut {
+          0% { transform: translateY(-100%); opacity: 0; }
+          10% { transform: translateY(0); opacity: 1; }
+          90% { transform: translateY(0); opacity: 1; }
+          100% { transform: translateY(-100%); opacity: 0; }
+        }
+      `}</style>
 
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">Edit User</h1>
@@ -292,58 +304,96 @@ const fetchJobRoles = async () => {
             )}
           </div>
  
-          {/* Role */}
-          <div>
+          {/* Role - Custom Dropdown */}
+          <div ref={roleDropdownRef}>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Role
             </label>
             <div className="relative">
-              <select
-                value={formData.role}
-                onChange={(e) =>
-                  handleInputChange("role", Number(e.target.value))
-                }
-                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none bg-white ${
+              <button
+                type="button"
+                onClick={() => setIsRoleDropdownOpen(!isRoleDropdownOpen)}
+                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white text-left flex items-center justify-between ${
                   errors.role ? "border-red-500" : "border-gray-300"
                 }`}
               >
-                <option value={0}>Select Role</option>
-                {roles.map((role) => (
-                  <option key={role.role_id} value={role.role_id}>
-                    {role.role_name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+                <span className={selectedRole ? "text-gray-900" : "text-gray-400"}>
+                  {selectedRole ? selectedRole.role_name : "Select Role"}
+                </span>
+                <ChevronDown
+                  className={`text-gray-400 w-5 h-5 transition-transform ${
+                    isRoleDropdownOpen ? "transform rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {isRoleDropdownOpen && (
+                <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-auto">
+                  {roles.map((role) => (
+                    <div
+                      key={role.role_id}
+                      onClick={() => {
+                        handleInputChange("role", role.role_id);
+                        setIsRoleDropdownOpen(false);
+                      }}
+                      className={`px-4 py-2.5 cursor-pointer hover:bg-blue-50 transition-colors border-b border-gray-100 `}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-900 text-ml">
+                          {role.role_name}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            {errors.role && (
-              <p className="text-red-500 text-sm mt-1">{errors.role}</p>
-            )}
           </div>
  
-          {/* Job Role */}
-          <div>
+          {/* Job Role - Custom Dropdown */}
+          <div ref={dropdownRef}>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Job Role
             </label>
             <div className="relative">
-              <select
-                value={formData.jobRole}
-                onChange={(e) =>
-                  handleInputChange("jobRole", Number(e.target.value))
-                }
-                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none appearance-none bg-white ${
+              <button
+                type="button"
+                onClick={() => setIsJobRoleDropdownOpen(!isJobRoleDropdownOpen)}
+                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white text-left flex items-center justify-between ${
                   errors.jobRole ? "border-red-500" : "border-gray-300"
                 }`}
               >
-                <option value={0}>Select Job Role</option>
-                {jobRoles.map((job) => (
-                  <option key={job.job_profile_id} value={job.job_profile_id}>
-                    {job.job_profile_title}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
+                <span className={selectedJobRole ? "text-gray-900" : "text-gray-400"}>
+                  {selectedJobRole ? selectedJobRole.job_profile_title : "Select a job role"}
+                </span>
+                <ChevronDown className={`text-gray-400 w-5 h-5 transition-transform ${isJobRoleDropdownOpen ? 'transform rotate-180' : ''}`} />
+              </button>
+
+              {isJobRoleDropdownOpen && (
+                <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-45 overflow-auto">
+                  {jobRoles.map((job) => (
+                    <div
+                      key={job.job_profile_id}
+                      onClick={() => {
+                        handleInputChange("jobRole", job.job_profile_id);
+                        setIsJobRoleDropdownOpen(false);
+                      }}
+                      className={`px-3 py-1 cursor-pointer hover:bg-blue-50 transition-colors border-b border-gray-100 ${
+                        formData.jobRole === job.job_profile_id ? 'bg-blue-50' : ''
+                      }`}
+                    >
+                      <div className="text-gray-900 font-medium">
+                        {job.job_profile_title}
+                      </div>
+                      {job.department_name && (
+                        <div className="text-gray-500 text-sm mt-1">
+                          {job.department_name}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             {errors.jobRole && (
               <p className="text-red-500 text-sm mt-1">{errors.jobRole}</p>
