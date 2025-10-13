@@ -43,7 +43,6 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
   const [originalFeatures, setOriginalFeatures] = useState<Feature[]>([]);
   const [hasChanges, setHasChanges] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [showConfirmSave, setShowConfirmSave] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState("");
@@ -76,10 +75,10 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
             jobRoles.find(
               (jr: any) =>
                 jr.job_profile_id === userData.job_profile_id ||
-                jr.job_title === userData.jobRole
-            )?.job_title ||
+                jr.job_profile_title === userData.jobRole
+            )?.job_profile_title ||
             userData.jobRole ||
-            userData.job_title ||
+            userData.job_profile_title ||
             "";
 
           setSelectedUser({
@@ -320,7 +319,13 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
                 onClick={handleSaveFeatures}
                 className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700"
               >
-                Save
+                {loading ? (
+                    <>
+                      Saving...
+                    </>
+                  ) : (
+                    "Save"
+                  )}
               </button>
             </div>
           )}
@@ -413,51 +418,6 @@ const CustomizeFeatures: React.FC<CustomizeFeaturesProps> = ({
         </div>
       </div>
 
-      {/* Confirmation */}
-      {showConfirmSave && (
-        <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/20 z-50">
-          <div className="bg-white rounded-xl p-8 w-[400px] max-w-md mx-4">
-            <div className="flex flex-col items-center text-center">
-              <div className="w-16 h-16 rounded-full bg-yellow-100 flex items-center justify-center mb-6">
-                <span className="text-yellow-500 text-3xl font-bold">!</span>
-              </div>
-              <h3 className="text-xl font-semibold mb-4 text-gray-900">
-                Are you sure?
-              </h3>
-              <p className="text-gray-600 mb-8 text-sm leading-relaxed">
-                Are you sure you want to save these custom settings? Changes
-                will overwrite the current configuration.
-              </p>
-              <div className="flex gap-4 w-full">
-                <button
-                  className="flex-1 px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium transition-colors"
-                  onClick={() => setShowConfirmSave(false)}
-                  disabled={loading}
-                >
-                  No
-                </button>
-                <button
-                  className="flex-1 px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-medium transition-colors disabled:opacity-50 flex items-center justify-center"
-                  onClick={async () => {
-                    await handleSaveFeatures();
-                    setShowConfirmSave(false);
-                  }}
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      Saving...
-                    </>
-                  ) : (
-                    "Yes"
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 
