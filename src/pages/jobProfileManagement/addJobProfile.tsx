@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Upload, Search, X, Check } from "lucide-react";
 import api from "../../services/api";
+import { useUnsavedChangesContext } from "../../components/UnsavedChangesContext";
 
 interface Department {
   department_id: number;
@@ -49,6 +50,9 @@ const AddJobProfilePage: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showConfirmSave, setShowConfirmSave] = useState(false);
+
+  //RK
+  const { setHasUnsavedChanges } = useUnsavedChangesContext();
 
   // New states for extraction functionality
   const [extractedData, setExtractedData] = useState<ExtractedData | null>(
@@ -239,6 +243,27 @@ const AddJobProfilePage: React.FC = () => {
     setExtractedData(updated);
   };
 
+  //RK
+  const [initialForm, setInitialForm] = useState(formData);
+  const [initialExtracted, setInitialExtracted] = useState(extractedData);
+
+  useEffect(() => {
+    if (
+      JSON.stringify(initialForm) === JSON.stringify(formData) &&
+      JSON.stringify(initialExtracted) === JSON.stringify(extractedData)
+    ) {
+      setHasUnsavedChanges(false);
+    } else {
+      setHasUnsavedChanges(true);
+    }
+  }, [formData, extractedData]);
+
+  useEffect(() => {
+    return () => {
+      setHasUnsavedChanges(false);
+    };
+  }, [setHasUnsavedChanges]);
+
   const handleSave = async () => {
     if (!validateForm()) return;
     setIsSubmitting(true);
@@ -252,7 +277,7 @@ const AddJobProfilePage: React.FC = () => {
       // Filter out empty strings and join
       const filterAndJoin = (arr: string[] | undefined) => {
         if (!arr) return "";
-        return arr.filter(item => item && item.trim()).join(", ");
+        return arr.filter((item) => item && item.trim()).join(", ");
       };
 
       const payload: any = {
@@ -288,15 +313,19 @@ const AddJobProfilePage: React.FC = () => {
     } catch (err: any) {
       console.error("Full error:", err);
       console.error("Error response:", err?.response?.data);
-      
-      const errorMsg = err?.response?.data?.message 
-        || err?.response?.data?.error 
-        || err?.message 
-        || "Failed to create Job Profile";
-      
+
+      const errorMsg =
+        err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        err?.message ||
+        "Failed to create Job Profile";
+
       setErrorMessage(errorMsg);
     } finally {
       setIsSubmitting(false);
+      setHasUnsavedChanges(false);
+      setInitialForm(formData);
+      setInitialExtracted(extractedData);
     }
   };
 
@@ -311,6 +340,7 @@ const AddJobProfilePage: React.FC = () => {
     setExtractedData(null);
     setHasExtracted(false);
     setJobRoleSearchTerm("");
+    setHasUnsavedChanges(false);
     setErrors({});
     navigate(-1);
   };
