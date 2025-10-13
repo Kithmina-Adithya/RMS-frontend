@@ -4,6 +4,8 @@ import { Edit, Trash2, Calendar, X, Search, Plus } from "lucide-react";
 import { authService } from "../../services/auth";
 import api from "../../services/api";
 import CloseVacancyModal from "./closeVacancy";
+import { useUnsavedChangesContext } from "../../components/UnsavedChangesContext";
+import UnsavedChangesModal from "../../components/unSavedChangesModal";
 
 interface CVSelector {
   id: number;
@@ -31,6 +33,9 @@ interface JobProfileData {
 }
 
 const VacancyDetailsPage: React.FC = () => {
+
+  const { hasUnsavedChanges, setHasUnsavedChanges } = useUnsavedChangesContext();
+
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,6 +64,17 @@ const VacancyDetailsPage: React.FC = () => {
     cv_selectors: [] as CVSelector[],
     interview_process: [] as string[],
   });
+
+  useEffect(() => {
+    const isDirty =
+      formData.count !== (vacancy?.count || 0) ||
+      formData.start_date !== (vacancy?.start_date || "") ||
+      formData.end_date !== (vacancy?.end_date || "") ||
+      JSON.stringify(formData.cv_selectors) !== JSON.stringify(originalData.cv_selectors) ||
+      JSON.stringify(formData.interview_process) !== JSON.stringify(originalData.interview_process);
+  
+    setHasUnsavedChanges(isDirty);
+  }, [formData, originalData, vacancy, setHasUnsavedChanges]);
 
   const [interviewProcessInput, setInterviewProcessInput] = useState("");
 
@@ -116,12 +132,25 @@ const VacancyDetailsPage: React.FC = () => {
     }
   }, [isEditMode]);
 
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = ""; // Chrome requires this
+      }
+    };
+  
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
+
   // Filter users based on search term
   const filteredUsers = allUsers.filter(
     (user) =>
       user.name.toLowerCase().includes(selectorSearchTerm.toLowerCase()) &&
       !formData.cv_selectors.some((s) => s.id === user.id)
   );
+  
 
   // Fetch vacancy details and job profile data
   useEffect(() => {
@@ -290,6 +319,8 @@ const VacancyDetailsPage: React.FC = () => {
     setIsEditMode(false);
     setSelectorSearchTerm("");
     setShowSelectorDropdown(false);
+    setHasUnsavedChanges(false);
+
     if (vacancy) {
       setFormData({
         job_profile_title: vacancy.job_profile_title,
@@ -428,6 +459,8 @@ const VacancyDetailsPage: React.FC = () => {
         setIsEditMode(false);
         setSelectorSearchTerm("");
         setShowSelectorDropdown(false);
+        setHasUnsavedChanges(false);
+
 
         setSuccessMessage("Vacancy updated successfully!");
         // Auto-hide after 5 seconds

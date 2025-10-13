@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams,useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
 import ApproveRejectJobProfile from "./approveRejectJobProfile";
 import ActivateDeactivateJobProfile from "./activateDeactivateJobProfile";
 import DeleteJobProfile from "./deleteJobProfile";
 import { Edit } from "lucide-react";
+import { useUnsavedChangesContext } from "../../components/UnsavedChangesContext";
+import UnsavedChangesModal from "../../components/unSavedChangesModal";
+
+
 
 type JobProfile = {
   job_profile_id: number;
@@ -42,6 +46,7 @@ type ReportingRole = {
 };
 
 const JobProfileDetails: React.FC = () => {
+  
   const { id } = useParams<{ id: string }>();
   const [job, setJob] = useState<JobProfile | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -58,6 +63,47 @@ const JobProfileDetails: React.FC = () => {
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
   const hasEditJobProfile = allowedFeatureIds.includes("JP005");
+
+
+  const {
+    hasUnsavedChanges,
+    setHasUnsavedChanges,
+    checkUnsavedChanges,
+    showModal,
+    setShowModal,
+    pendingNavigation,
+    setPendingNavigation
+  } = useUnsavedChangesContext();
+  
+  // Track changes
+  useEffect(() => {
+    if (!job || !editedJob) return;
+    
+    const changed =
+      job.job_profile_title !== editedJob.job_profile_title ||
+      job.carder_amount !== editedJob.carder_amount ||
+      job.department_id !== editedJob.department_id ||
+      job.reporting_job_id !== editedJob.reporting_job_id ||
+      job.skills !== editedJob.skills ||
+      job.values !== editedJob.values ||
+      job.knowledge !== editedJob.knowledge ||
+      job.experience !== editedJob.experience ||
+      job.certifications !== editedJob.certifications;
+  
+    setHasUnsavedChanges(changed && isEditing);
+  }, [editedJob, job, isEditing]);
+  
+
+  const navigate = useNavigate();
+
+const handleNavigate = (path: string) => {
+  if (hasUnsavedChanges) {
+    setPendingNavigation(() => () => navigate(path));
+    setShowModal(true);
+  } else {
+    navigate(path);
+  }
+};
 
   useEffect(() => {
     if (!id) return;
@@ -720,6 +766,17 @@ const JobProfileDetails: React.FC = () => {
               </button>
             </div>
           </div>
+          <UnsavedChangesModal
+  isOpen={showModal}
+  onStay={() => setShowModal(false)}
+  onLeave={() => {
+    setShowModal(false);
+    setHasUnsavedChanges(false);
+    pendingNavigation && pendingNavigation();
+    setPendingNavigation(null);
+  }}
+/>
+
         </div>
       )}
     </div>
