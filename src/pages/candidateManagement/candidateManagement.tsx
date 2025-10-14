@@ -378,7 +378,7 @@ const CandidateManagement = () => {
 
         {/* Candidate Cards Grid */}
         <div 
-        onClick={() => navigate("/candidates/vacancy/:id")}
+        onClick={() => navigate("/candidates/candidatesDetails")}
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           {paginatedCandidates.length > 0 ? (
             paginatedCandidates.map((candidate) => (
