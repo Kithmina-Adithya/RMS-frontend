@@ -43,18 +43,19 @@ const featureGroups: Record<
     path: "/job-profile",
     prefix: "JP",
   },
-  Vacancies: {
-    icon: FileBadge,
-    label: "Vacancies",
-    path: "/vacancy",
-    prefix: "VM",
-  },
   Candidates: {
     icon: UserSearch,
     label: "Candidates",
     path: "/candidates",
     prefix: "CM",
   },
+  Vacancies: {
+    icon: FileBadge,
+    label: "Vacancies",
+    path: "/vacancy",
+    prefix: "VM",
+  },
+  
 };
 
 // System management menu (handled separately)

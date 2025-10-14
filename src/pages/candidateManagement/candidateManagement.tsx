@@ -392,7 +392,7 @@ const CandidateManagement = () => {
                     <h2 className="text-base font-bold text-gray-900 mb-1">{candidate.title}</h2>
                     <p className="text-xs text-gray-500">{candidate.department}</p>
                   </div>
-                  <span className="bg-green-500 text-white text-xs px-2 py-1 rounded-md font-medium">
+                  <span className="bg-green-500 text-white text-xs px-6 py-1 rounded-md font-medium">
                     Active
                   </span>
                 </div>

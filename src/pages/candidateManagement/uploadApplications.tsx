@@ -255,8 +255,8 @@ const UploadApplications = () => {
       console.log("Application Details:", applications);
 
       setLoading(false);
-      setSuccessMessage(`${applications.length} application(s) uploaded successfully!`);
-      
+      setSuccessMessage(`${applications.length} application(s) uploaded for ${selectedJobProfile?.job_profile_title} position successfully!`);
+
       // Delay navigation to allow success message to be visible
       setTimeout(() => {
         handleCancel();
