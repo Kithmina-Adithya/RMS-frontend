@@ -254,9 +254,13 @@ const UploadApplications = () => {
       console.log("Files:", selectedFiles);
       console.log("Application Details:", applications);
 
-      setSuccessMessage(`${applications.length} application(s) uploaded successfully!`);
-      handleCancel();
       setLoading(false);
+      setSuccessMessage(`${applications.length} application(s) uploaded successfully!`);
+      
+      // Delay navigation to allow success message to be visible
+      setTimeout(() => {
+        handleCancel();
+      }, 3000); // Wait 3 seconds before navigating away
     } catch (err) {
       console.error("Failed to upload applications:", err);
       setErrorMessage("Failed to upload applications. Please try again.");
