@@ -15,7 +15,7 @@ const CandidateManagement = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [userDepartmentName, setUserDepartmentName] = useState<string>("");
+  const [, setUserDepartmentName] = useState<string>("");
   const [openDepartmentDropdown, setOpenDepartmentDropdown] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const navigate = useNavigate();
