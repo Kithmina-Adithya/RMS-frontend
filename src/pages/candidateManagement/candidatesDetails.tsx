@@ -1,17 +1,11 @@
 import React, { useState } from 'react';
 import PendingComponent from './pendingComponent';'./pendingComponent';
 import SelectedComponent from './selectedComponent';
-
-// These would be your actual components for each tab
-// For now, they're placeholder components
-
-
-const InterviewsComponent = () => <div className="p-6">Interviews content here...</div>;
-const InterviewDoneComponent = () => <div className="p-6">Interview Done content here...</div>;
-const FeedbackDoneComponent = () => <div className="p-6">Feedback Done content here...</div>;
-const ApprovedComponent = () => <div className="p-6">Approved content here...</div>;
-const RecruitedComponent = () => <div className="p-6">Recruited content here...</div>;
-const RejectedComponent = () => <div className="p-6">Rejected content here...</div>;
+import InterviewsComponent from './interviewsComponent';
+import InterviewDoneComponent from './interviewDoneComponent';
+import ApprovedComponent from './approvedComponent';
+import RecruitedComponent from './recruitedComponent';
+import RejectedComponent from './rejectedComponent';
 
 const CandidatesDetails = () => {
   const [activeTab, setActiveTab] = useState('Pending');
@@ -21,7 +15,6 @@ const CandidatesDetails = () => {
     { name: 'Selected', component: SelectedComponent },
     { name: 'Interviews', component: InterviewsComponent },
     { name: 'Interview Done', component: InterviewDoneComponent },
-    { name: 'Feedback Done', component: FeedbackDoneComponent },
     { name: 'Approved', component: ApprovedComponent },
     { name: 'Recruited', component: RecruitedComponent },
     { name: 'Rejected', component: RejectedComponent }
