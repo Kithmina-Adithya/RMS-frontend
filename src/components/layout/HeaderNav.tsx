@@ -18,6 +18,7 @@ const HeaderNav = () => {
     "/vacancy": "Vacancies",
     "/vacancy/add": "Add Vacancy",
     "/candidates": "Candidate Management",
+    "/candidates/upload-applications": "Upload Applications",
     "/maintenance": "System Maintenance",
     "/system/assignfeatures": "Assign Features",
     "/system/logs": "Activity Logs",
