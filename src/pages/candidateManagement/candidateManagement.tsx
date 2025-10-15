@@ -1,5 +1,12 @@
 import { useState, useEffect } from "react";
-import { Search, RotateCcw, Plus, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Search,
+  RotateCcw,
+  Plus,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { authService } from "../../services/auth";
 import api from "../../services/api";
 import notFound from "../../assets/images/NotFound.png";
@@ -32,148 +39,166 @@ const CandidateManagement = () => {
   const itemsPerPage = 12;
 
   const candidates = [
-    { 
-      id: 1, 
-      title: "Software Engineer", 
-      department: "Software Development Department", 
-      department_id: 1, 
+    {
+      id: 1,
+      title: "Software Engineer",
+      department: "Software Development Department",
+      department_id: 1,
       progress: 45,
       stages: [
         { name: "Selectors", users: ["Mihirini Adithya", "Gasneth Kaveesha"] },
-        { name: "Interviewers", users: ["Mihirini Adithya", "Gasneth Kaveesha"] }
-      ]
+        {
+          name: "Interviewers",
+          users: ["Mihirini Adithya", "Gasneth Kaveesha"],
+        },
+      ],
     },
-    { 
-      id: 2, 
-      title: "Software Engineer", 
-      department: "Software Development Department", 
-      department_id: 1, 
+    {
+      id: 2,
+      title: "Software Engineer",
+      department: "Software Development Department",
+      department_id: 1,
       progress: 45,
       stages: [
         { name: "Selectors", users: ["Effective Adithya", "Raveeth Kaluwa"] },
-        { name: "Interviewers", users: ["Mihirini Adithya", "Gasneth Kaveesha"] }
-      ]
+        {
+          name: "Interviewers",
+          users: ["Mihirini Adithya", "Gasneth Kaveesha"],
+        },
+      ],
     },
-    { 
-      id: 3, 
-      title: "HR Manager", 
-      department: "HR Department", 
-      department_id: 2, 
+    {
+      id: 3,
+      title: "HR Manager",
+      department: "HR Department",
+      department_id: 2,
       progress: 45,
       stages: [
         { name: "Selectors", users: ["Mihirini Adithya", "Gasneth Kaveesha"] },
-        { name: "Interviewers", users: ["Mihirini Adithya", "Gasneth Kaveesha"] }
-      ]
+        {
+          name: "Interviewers",
+          users: ["Mihirini Adithya", "Gasneth Kaveesha"],
+        },
+      ],
     },
-    { 
-      id: 4, 
-      title: "Marketing Specialist", 
-      department: "Marketing Department", 
-      department_id: 3, 
+    {
+      id: 4,
+      title: "Marketing Specialist",
+      department: "Marketing Department",
+      department_id: 3,
       progress: 45,
       stages: [
         { name: "Selectors", users: ["Mihirini Adithya", "Gasneth Kaveesha"] },
-        { name: "Interviewers", users: ["Effective Adithya", "Raveeth Kaluwa"] }
-      ]
+        {
+          name: "Interviewers",
+          users: ["Effective Adithya", "Raveeth Kaluwa"],
+        },
+      ],
     },
-    { 
-      id: 5, 
-      title: "Software Engineer", 
-      department: "Software Development Department", 
-      department_id: 1, 
+    {
+      id: 5,
+      title: "Software Engineer",
+      department: "Software Development Department",
+      department_id: 1,
       progress: 45,
       stages: [
         { name: "Selectors", users: ["Mihirini Adithya", "Raveeth Kaluwa"] },
-        { name: "Interviewers", users: ["Mihirini Adithya", "Gasneth Kaveesha"] }
-      ]
+        {
+          name: "Interviewers",
+          users: ["Mihirini Adithya", "Gasneth Kaveesha"],
+        },
+      ],
     },
-    { 
-      id: 6, 
-      title: "Software Engineer", 
-      department: "Software Development Department", 
-      department_id: 1, 
+    {
+      id: 6,
+      title: "Software Engineer",
+      department: "Software Development Department",
+      department_id: 1,
       progress: 45,
       stages: [
         { name: "Selectors", users: ["Effective Adithya", "Raveeth Kaluwa"] },
-        { name: "Interviewers", users: ["Mihirini Adithya", "Nicholas Premal"] }
-      ]
+        {
+          name: "Interviewers",
+          users: ["Mihirini Adithya", "Nicholas Premal"],
+        },
+      ],
     },
-    { 
-      id: 7, 
-      title: "Data Analyst", 
-      department: "Software Development Department", 
-      department_id: 1, 
+    {
+      id: 7,
+      title: "Data Analyst",
+      department: "Software Development Department",
+      department_id: 1,
       progress: 60,
       stages: [
         { name: "Selectors", users: ["John Doe", "Jane Smith"] },
-        { name: "Interviewers", users: ["Alice Johnson", "Bob Wilson"] }
-      ]
+        { name: "Interviewers", users: ["Alice Johnson", "Bob Wilson"] },
+      ],
     },
-    { 
-      id: 8, 
-      title: "Product Manager", 
-      department: "HR Department", 
-      department_id: 2, 
+    {
+      id: 8,
+      title: "Product Manager",
+      department: "HR Department",
+      department_id: 2,
       progress: 30,
       stages: [
         { name: "Selectors", users: ["Sarah Lee", "Michael Brown"] },
-        { name: "Interviewers", users: ["Emma Davis", "Chris Martin"] }
-      ]
+        { name: "Interviewers", users: ["Emma Davis", "Chris Martin"] },
+      ],
     },
-    { 
-      id: 9, 
-      title: "UX Designer", 
-      department: "Marketing Department", 
-      department_id: 3, 
+    {
+      id: 9,
+      title: "UX Designer",
+      department: "Marketing Department",
+      department_id: 3,
       progress: 75,
       stages: [
         { name: "Selectors", users: ["Tom Harris", "Lisa White"] },
-        { name: "Interviewers", users: ["David Clark", "Nancy Green"] }
-      ]
+        { name: "Interviewers", users: ["David Clark", "Nancy Green"] },
+      ],
     },
-    { 
-      id: 10, 
-      title: "DevOps Engineer", 
-      department: "Software Development Department", 
-      department_id: 1, 
+    {
+      id: 10,
+      title: "DevOps Engineer",
+      department: "Software Development Department",
+      department_id: 1,
       progress: 50,
       stages: [
         { name: "Selectors", users: ["Mark Taylor", "Susan Anderson"] },
-        { name: "Interviewers", users: ["Paul Thomas", "Rachel Moore"] }
-      ]
+        { name: "Interviewers", users: ["Paul Thomas", "Rachel Moore"] },
+      ],
     },
-    { 
-      id: 11, 
-      title: "Business Analyst", 
-      department: "HR Department", 
-      department_id: 2, 
+    {
+      id: 11,
+      title: "Business Analyst",
+      department: "HR Department",
+      department_id: 2,
       progress: 40,
       stages: [
         { name: "Selectors", users: ["Kevin Martinez", "Laura Jackson"] },
-        { name: "Interviewers", users: ["Daniel White", "Michelle Lee"] }
-      ]
+        { name: "Interviewers", users: ["Daniel White", "Michelle Lee"] },
+      ],
     },
-    { 
-      id: 12, 
-      title: "Content Writer", 
-      department: "Marketing Department", 
-      department_id: 3, 
+    {
+      id: 12,
+      title: "Content Writer",
+      department: "Marketing Department",
+      department_id: 3,
       progress: 55,
       stages: [
         { name: "Selectors", users: ["Steven Garcia", "Amanda Lopez"] },
-        { name: "Interviewers", users: ["Robert Hill", "Jennifer Scott"] }
-      ]
+        { name: "Interviewers", users: ["Robert Hill", "Jennifer Scott"] },
+      ],
     },
-    { 
-      id: 13, 
-      title: "QA Engineer", 
-      department: "Software Development Department", 
-      department_id: 1, 
+    {
+      id: 13,
+      title: "QA Engineer",
+      department: "Software Development Department",
+      department_id: 1,
       progress: 65,
       stages: [
         { name: "Selectors", users: ["Brian Adams", "Carol Baker"] },
-        { name: "Interviewers", users: ["Eric Nelson", "Linda Carter"] }
-      ]
+        { name: "Interviewers", users: ["Eric Nelson", "Linda Carter"] },
+      ],
     },
   ];
 
@@ -205,13 +230,20 @@ const CandidateManagement = () => {
       }
 
       const validDepartments = departmentData
-        .filter((dept: any) => dept && dept.department_id && dept.department_name)
-        .map((dept: any) => ({ id: dept.department_id, name: dept.department_name }));
+        .filter(
+          (dept: any) => dept && dept.department_id && dept.department_name
+        )
+        .map((dept: any) => ({
+          id: dept.department_id,
+          name: dept.department_name,
+        }));
 
       setDepartments(validDepartments);
 
       if (isDepartmentSpecificUser && userDepartmentId) {
-        const userDept = validDepartments.find((d) => d.id === userDepartmentId);
+        const userDept = validDepartments.find(
+          (d) => d.id === userDepartmentId
+        );
         if (userDept) {
           setDepartmentFilter(userDept.id.toString());
           setUserDepartmentName(userDept.name);
@@ -221,13 +253,20 @@ const CandidateManagement = () => {
       console.error("Failed to fetch departments:", error);
 
       const uniqueDepartments = candidates
-        .filter((cand, index, self) => cand.department_id && self.findIndex((c) => c.department_id === cand.department_id) === index)
+        .filter(
+          (cand, index, self) =>
+            cand.department_id &&
+            self.findIndex((c) => c.department_id === cand.department_id) ===
+              index
+        )
         .map((cand) => ({ id: cand.department_id, name: cand.department }));
 
       setDepartments(uniqueDepartments);
 
       if (isDepartmentSpecificUser && userDepartmentId) {
-        const userDept = uniqueDepartments.find((d) => d.id === userDepartmentId);
+        const userDept = uniqueDepartments.find(
+          (d) => d.id === userDepartmentId
+        );
         if (userDept) {
           setDepartmentFilter(userDept.id.toString());
           setUserDepartmentName(userDept.name);
@@ -251,12 +290,15 @@ const CandidateManagement = () => {
   };
 
   const filteredCandidates = candidates.filter((candidate) => {
-    const matchesSearch = candidate.title.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = candidate.title
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase());
     let matchesDepartment = true;
     if (isDepartmentSpecificUser && userDepartmentId) {
       matchesDepartment = candidate.department_id === userDepartmentId;
     } else if (departmentFilter) {
-      matchesDepartment = candidate.department_id.toString() === departmentFilter;
+      matchesDepartment =
+        candidate.department_id.toString() === departmentFilter;
     }
     return matchesSearch && matchesDepartment;
   });
@@ -302,14 +344,17 @@ const CandidateManagement = () => {
               Candidates
             </h1>
             <p className="text-sm text-gray-600">
-              Manage and review all candidates under your assigned vacancies. Upload applications, track statuses, and collaborate with selectors and interviewers.
+              Manage and review all candidates under your assigned vacancies.
+              Upload applications, track statuses, and collaborate with
+              selectors and interviewers.
             </p>
           </div>
 
           {hasUploadApplications && (
-            <button 
-            onClick={() => navigate("/candidates/upload-applications")}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors">
+            <button
+              onClick={() => navigate("/candidates/upload-applications")}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+            >
               <Plus className="w-4 h-4" />
               <span>Upload Applications</span>
             </button>
@@ -338,11 +383,15 @@ const CandidateManagement = () => {
               onClick={() => setOpenDepartmentDropdown(!openDepartmentDropdown)}
               disabled={isDepartmentSpecificUser}
               className={`w-full text-left px-3 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 flex justify-between items-center focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none ${
-                isDepartmentSpecificUser ? "text-gray-400 cursor-not-allowed" : "text-gray-500"
+                isDepartmentSpecificUser
+                  ? "text-gray-400 cursor-not-allowed"
+                  : "text-gray-500"
               }`}
             >
               {departmentFilter
-                ? departments.find((dept) => dept.id === Number(departmentFilter))?.name
+                ? departments.find(
+                    (dept) => dept.id === Number(departmentFilter)
+                  )?.name
                 : "Department Name"}
               <ChevronDown className="w-4 h-4 ml-2" />
             </button>
@@ -377,9 +426,11 @@ const CandidateManagement = () => {
         </div>
 
         {/* Candidate Cards Grid */}
-        <div 
-        onClick={() => navigate("/candidates/candidatesDetails")}
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        
+        <div
+          onClick={() => navigate("/candidates/candidatesDetails")}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"
+        >
           {paginatedCandidates.length > 0 ? (
             paginatedCandidates.map((candidate) => (
               <div
@@ -389,8 +440,12 @@ const CandidateManagement = () => {
                 {/* Header with badge */}
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex-1">
-                    <h2 className="text-base font-bold text-gray-900 mb-1">{candidate.title}</h2>
-                    <p className="text-xs text-gray-500">{candidate.department}</p>
+                    <h2 className="text-base font-bold text-gray-900 mb-1">
+                      {candidate.title}
+                    </h2>
+                    <p className="text-xs text-gray-500">
+                      {candidate.department}
+                    </p>
                   </div>
                   <span className="bg-green-500 text-white text-xs px-6 py-1 rounded-md font-medium">
                     Active
@@ -400,11 +455,13 @@ const CandidateManagement = () => {
                 {/* Progress Bar */}
                 <div className="mb-4">
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-xs font-semibold text-gray-900">{candidate.progress}%</span>
+                    <span className="text-xs font-semibold text-gray-900">
+                      {candidate.progress}%
+                    </span>
                   </div>
                   <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div 
-                      className="bg-blue-500 h-2 rounded-full" 
+                    <div
+                      className="bg-blue-500 h-2 rounded-full"
                       style={{ width: `${candidate.progress}%` }}
                     ></div>
                   </div>
@@ -413,14 +470,16 @@ const CandidateManagement = () => {
                 {/* Stages */}
                 <div className="space-y-3">
                   {candidate.stages.map((stage, idx) => (
-                    <div key={idx} className="shadow-sm border border-gray-200 pt-3 p-2 rounded-lg">
-                      <h3 className="text-xs font-semibold text-gray-900 mb-2">{stage.name}</h3>
+                    <div
+                      key={idx}
+                      className="shadow-sm border border-gray-200 pt-3 p-2 rounded-lg"
+                    >
+                      <h3 className="text-xs font-semibold text-gray-900 mb-2">
+                        {stage.name}
+                      </h3>
                       <div className="flex flex-wrap gap-2">
                         {stage.users.map((user, userIdx) => (
-                          <span 
-                            key={userIdx}
-                            className="text-xs text-gray-600"
-                          >
+                          <span key={userIdx} className="text-xs text-gray-600">
                             • {user}
                           </span>
                         ))}
@@ -432,12 +491,21 @@ const CandidateManagement = () => {
             ))
           ) : (
             <div className="col-span-full flex flex-col items-center justify-center py-12">
-              <img src={notFound} alt="No Results" className="w-32 h-32 object-cover mb-4" />
-              <h1 className="text-black font-bold text-xl">No candidates found.</h1>
-              <p className="text-black">We couldn't find what you searched for. Try searching again.</p>
+              <img
+                src={notFound}
+                alt="No Results"
+                className="w-32 h-32 object-cover mb-4"
+              />
+              <h1 className="text-black font-bold text-xl">
+                No candidates found.
+              </h1>
+              <p className="text-black">
+                We couldn't find what you searched for. Try searching again.
+              </p>
             </div>
           )}
         </div>
+        
 
         {/* Pagination */}
         {totalPages > 0 && filteredCandidates.length > 0 && (
