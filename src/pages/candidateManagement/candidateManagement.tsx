@@ -15,7 +15,7 @@ const CandidateManagement = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [userDepartmentName, setUserDepartmentName] = useState<string>("");
+  const [, setUserDepartmentName] = useState<string>("");
   const [openDepartmentDropdown, setOpenDepartmentDropdown] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const navigate = useNavigate();
@@ -392,7 +392,7 @@ const CandidateManagement = () => {
                     <h2 className="text-base font-bold text-gray-900 mb-1">{candidate.title}</h2>
                     <p className="text-xs text-gray-500">{candidate.department}</p>
                   </div>
-                  <span className="bg-green-500 text-white text-xs px-2 py-1 rounded-md font-medium">
+                  <span className="bg-green-500 text-white text-xs px-6 py-1 rounded-md font-medium">
                     Active
                   </span>
                 </div>
