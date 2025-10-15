@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Search, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, RotateCcw, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 
-const RecruitedComponent = () => {
+const RejectedComponent = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState('Status');
   const [currentPage, setCurrentPage] = useState(1);
 
   // Sample data - replace with actual API data
@@ -11,10 +12,16 @@ const RecruitedComponent = () => {
     name: 'Kithmina Adithya',
     email: 'adithya@gmail.com',
     phone: '071 777 7777',
-    recruitedDate: '2025-05-05'
+    status: i % 4 === 0 ? 'Dropped' : i % 5 === 0 ? 'Not Approved' : 'Rejected'
   }));
 
   const totalPages = 40;
+
+  const handleReset = () => {
+    setSearchTerm('');
+    setSelectedStatus('Status');
+    setCurrentPage(1);
+  };
 
   const getPageNumbers = () => {
     const pages = [];
@@ -30,10 +37,9 @@ const RecruitedComponent = () => {
 
   return (
     <div className="bg-white rounded-lg shadow">
-
-      {/* Search Bar */}
-      <div className="p-4 border-b">
-        <div className="relative max-w-xs">
+      {/* Search and Filter Bar */}
+      <div className="p-4 flex flex-wrap gap-4 items-center border-b">
+        <div className="flex-1 min-w-[200px] relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
           <input
             type="text"
@@ -43,6 +49,25 @@ const RecruitedComponent = () => {
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
+        
+        <select
+          value={selectedStatus}
+          onChange={(e) => setSelectedStatus(e.target.value)}
+          className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm"
+        >
+          <option>Status</option>
+          <option>Rejected</option>
+          <option>Dropped</option>
+          <option>Not Approved</option>
+        </select>
+
+        <button 
+          onClick={handleReset}
+          className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
+        >
+          <RotateCcw className="w-4 h-4" />
+          <span className="text-sm">Reset</span>
+        </button>
       </div>
 
       {/* Table */}
@@ -57,7 +82,7 @@ const RecruitedComponent = () => {
                 Contact Details
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Recruited Date
+                Status
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Actions
@@ -65,10 +90,10 @@ const RecruitedComponent = () => {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {candidates.map((candidate) => (
+            {candidates.map((candidate, index) => (
               <tr 
                 key={candidate.id}
-                className="hover:bg-gray-50 transition-colors"
+                className={`${index === 10 ? 'bg-blue-50' : ''} hover:bg-gray-50 transition-colors`}
               >
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="text-sm font-medium text-gray-900">{candidate.name}</div>
@@ -78,7 +103,7 @@ const RecruitedComponent = () => {
                   <div className="text-sm text-gray-600">{candidate.phone}</div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-900">{candidate.recruitedDate}</div>
+                  <div className="text-sm text-gray-900">{candidate.status}</div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <button className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors">
@@ -143,4 +168,4 @@ const RecruitedComponent = () => {
   );
 };
 
-export default RecruitedComponent;
+export default RejectedComponent;
