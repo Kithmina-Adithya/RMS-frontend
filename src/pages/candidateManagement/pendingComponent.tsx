@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import  { useState } from 'react';
 import { Search, RotateCcw, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const PendingComponent = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSelector, setSelectedSelector] = useState('Selectors');
   const [currentPage, setCurrentPage] = useState(1);
+   const navigate = useNavigate();
 
   // Sample data - replace with actual API data
   const candidates = Array(15).fill(null).map((_, i) => ({
@@ -113,7 +115,9 @@ const PendingComponent = () => {
                   <div className="text-sm text-gray-900">{candidate.selectors}</div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <button className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors">
+                  <button 
+                  onClick={() => navigate("/candidates/viewCandidate")}
+                  className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors">
                     <Eye className="w-4 h-4" />
                     <span className="text-sm font-medium">View</span>
                   </button>
