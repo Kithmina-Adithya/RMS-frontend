@@ -23,6 +23,7 @@ import AddVacancyPage from "../pages/vacancyManagement/AddVacancy.tsx";
 import CandidateManagement from "../pages/candidateManagement/candidateManagement.tsx";
 import UploadApplications from "../pages/candidateManagement/uploadApplications.tsx";
 import CandidatesDetails from "../pages/candidateManagement/candidatesDetails.tsx";
+import Settings from "../pages/settings.tsx";
 
 // Role-based route guard component
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
@@ -225,6 +226,16 @@ function AppRoutes() {
           <ProtectedRoute>
             <Layout>
               <CustomizeFeatures />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <Settings />
             </Layout>
           </ProtectedRoute>
         }
