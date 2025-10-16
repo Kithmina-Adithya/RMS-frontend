@@ -311,7 +311,15 @@ const CandidateManagement = () => {
             paginatedVacancies.map((vacancy) => (
               <div
                 key={vacancy.vacancy_id}
-                onClick={() => navigate("/candidates/candidatesDetails")}
+                onClick={() =>
+                  navigate(`/candidates/candidatesDetails/${vacancy.vacancy_id}`, {
+                    state: { 
+                      vacancyId: vacancy.vacancy_id,
+                      jobProfileTitle: vacancy.job_profile_title
+                    }
+                  })
+                }
+                
                 className="bg-white rounded-lg shadow-sm border border-gray-200 p-5 hover:shadow-md transition-shadow cursor-pointer"
               >
                 {/* Header with badge */}

@@ -181,7 +181,7 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/candidates/candidatesDetails"
+        path="/candidates/candidatesDetails/:id"
         element={
           <ProtectedRoute>
             <Layout>

@@ -1,4 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState,useEffect } from 'react';
+import { useParams, useLocation, useNavigate } from "react-router-dom";
+
+
 import PendingComponent from './pendingComponent';'./pendingComponent';
 import SelectedComponent from './selectedComponent';
 import InterviewsComponent from './interviewsComponent';
@@ -8,27 +11,54 @@ import RecruitedComponent from './recruitedComponent';
 import RejectedComponent from './rejectedComponent';
 
 const CandidatesDetails = () => {
-  const [activeTab, setActiveTab] = useState('Pending');
+  const [activeTab, setActiveTab] = useState("Pending");
+  const [jobProfileTitle, setJobProfileTitle] = useState<string>("");
+
+  const { id } = useParams(); // catches /candidates/candidatesDetails/:id
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // get data passed via navigate
+  const { vacancyId, jobProfileTitle: passedTitle } = location.state || {};
+
+  useEffect(() => {
+    // if user navigates directly via URL and no data is passed
+    if (!vacancyId && !id) {
+      navigate("/candidates");
+      return;
+    }
+
+    // set title from state if available
+    if (passedTitle) {
+      setJobProfileTitle(passedTitle);
+    } else {
+      // fallback — optionally you can fetch vacancy by id here
+      setJobProfileTitle("Candidates");
+    }
+  }, [vacancyId, passedTitle, id, navigate]);
 
   const tabs = [
-    { name: 'Pending', component: PendingComponent },
-    { name: 'Short Listed', component: SelectedComponent },
-    { name: 'Interviews', component: InterviewsComponent },
-    { name: 'Interview Done', component: InterviewDoneComponent },
-    { name: 'Approved', component: ApprovedComponent },
-    { name: 'Recruited', component: RecruitedComponent },
-    { name: 'Rejected', component: RejectedComponent }
+    { name: "Pending", component: PendingComponent },
+    { name: "Short Listed", component: SelectedComponent },
+    { name: "Interviews", component: InterviewsComponent },
+    { name: "Interview Done", component: InterviewDoneComponent },
+    { name: "Approved", component: ApprovedComponent },
+    { name: "Recruited", component: RecruitedComponent },
+    { name: "Rejected", component: RejectedComponent },
   ];
 
-  // Get the active component to render
-  const ActiveComponent = tabs.find(tab => tab.name === activeTab)?.component || PendingComponent;
+  const ActiveComponent =
+    tabs.find((tab) => tab.name === activeTab)?.component || PendingComponent;
 
+    
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Software Engineer Candidates</h1>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            {jobProfileTitle} Candidates
+          </h1>
           <p className="text-sm text-gray-600">
             Manage all Candidates with ease. Upload CV, Select, Interview Schedule, Reschedule, Interview Feedback, Approve or Reject, and Recruit Candidates manage flow of recruiting candidates for each vacancy efficiently.
           </p>
@@ -55,7 +85,8 @@ const CandidatesDetails = () => {
 
         {/* Tab Content - This is where your different components will render */}
         <div className="bg-white rounded-lg shadow-sm">
-          <ActiveComponent />
+          {/* you can pass vacancyId as prop to load specific candidates */}
+          <ActiveComponent vacancyId={vacancyId || id} />
         </div>
       </div>
     </div>
