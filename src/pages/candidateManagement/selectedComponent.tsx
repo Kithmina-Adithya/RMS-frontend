@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { Search, RotateCcw, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import ScheduleModal from './ScheduleModal';
 
 const SelectedComponent = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSelector, setSelectedSelector] = useState('Selectors');
   const [currentPage, setCurrentPage] = useState(1);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedCandidate, setSelectedCandidate] = useState(null);
 
   // Sample data - replace with actual API data
   const candidates = Array(15).fill(null).map((_, i) => ({
@@ -34,8 +37,22 @@ const SelectedComponent = () => {
     return pages.filter(p => p > 0 && p <= totalPages).slice(0, 5);
   };
 
+  const handleScheduleClick = (candidate) => {
+    setSelectedCandidate(candidate);
+    setIsModalOpen(true);
+  };
+
   return (
     <div>
+      {/* Schedule Modal */}
+      {selectedCandidate && (
+        <ScheduleModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          candidateName={selectedCandidate.name}
+          candidateEmail={selectedCandidate.email}
+        />
+      )}
       {/* Search and Filter Bar */}
       <div className="p-4 flex flex-wrap gap-4 items-center border-b">
         <div className="flex-1 min-w-[200px] relative">
@@ -99,7 +116,10 @@ const SelectedComponent = () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="flex items-center justify-end gap-3">
-                    <button className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+                    <button 
+                      onClick={() => handleScheduleClick(candidate)}
+                      className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                    >
                       Schedule
                     </button>
                     <button className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors">

@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { Search, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import RecruitModal from './recruitModal';
 
 const ApprovedComponent = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [isRecruitModalOpen, setIsRecruitModalOpen] = useState(false);
+  const [selectedCandidate, setSelectedCandidate] = useState(null);
 
   // Sample data - replace with actual API data
   const candidates = Array(14).fill(null).map((_, i) => ({
@@ -25,6 +28,11 @@ const ApprovedComponent = () => {
       pages.push(currentPage - 1, currentPage, currentPage + 1, currentPage + 2, currentPage + 3);
     }
     return pages.filter(p => p > 0 && p <= totalPages).slice(0, 5);
+  };
+
+  const handleRecruitClick = (candidate) => {
+    setSelectedCandidate(candidate);
+    setIsRecruitModalOpen(true);
   };
 
   return (
@@ -74,7 +82,9 @@ const ApprovedComponent = () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right">
                   <div className="flex items-center justify-end gap-3">
-                    <button className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                    <button 
+                     onClick={() => handleRecruitClick(candidate)}
+                     className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
                       Recruit
                     </button>
                     <button className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors">
@@ -136,6 +146,15 @@ const ApprovedComponent = () => {
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
+
+      {selectedCandidate && (
+        <RecruitModal
+          isOpen={isRecruitModalOpen}
+          onClose={() => setIsRecruitModalOpen(false)}
+          candidateName={selectedCandidate.name}
+          candidateEmail={selectedCandidate.email}
+        />
+      )}
     </div>
   );
 };
