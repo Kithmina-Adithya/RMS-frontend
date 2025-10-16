@@ -23,6 +23,7 @@ import AddVacancyPage from "../pages/vacancyManagement/AddVacancy.tsx";
 import CandidateManagement from "../pages/candidateManagement/candidateManagement.tsx";
 import UploadApplications from "../pages/candidateManagement/uploadApplications.tsx";
 import CandidatesDetails from "../pages/candidateManagement/candidatesDetails.tsx";
+import FeedbackForm from "../pages/candidateManagement/feedbackForm.tsx";
 
 // Role-based route guard component
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
@@ -188,6 +189,17 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+  path="/feedback"
+  element={
+    <ProtectedRoute>
+      <Layout>
+        <FeedbackForm />
+      </Layout>
+    </ProtectedRoute>
+  }
+/>
+
       <Route
         path="/candidates/vacancy/:id"
         element={

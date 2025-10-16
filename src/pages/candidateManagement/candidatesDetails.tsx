@@ -12,7 +12,7 @@ const CandidatesDetails = () => {
 
   const tabs = [
     { name: 'Pending', component: PendingComponent },
-    { name: 'Selected', component: SelectedComponent },
+    { name: 'Short Listed', component: SelectedComponent },
     { name: 'Interviews', component: InterviewsComponent },
     { name: 'Interview Done', component: InterviewDoneComponent },
     { name: 'Approved', component: ApprovedComponent },

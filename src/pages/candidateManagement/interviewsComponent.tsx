@@ -1,16 +1,16 @@
-import React, { useState } from 'react';
-import { Search, RotateCcw, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useState } from "react";
+import { Search, RotateCcw, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
-// ✅ Define types for clarity
 type InterviewStatus =
-  | 'Scheduled'
-  | 'Rescheduled'
-  | 'Pending'
-  | 'Not Attend'
-  | 'Cancel'
-  | 'Done';
+  | "Scheduled"
+  | "Rescheduled"
+  | "Pending"
+  | "Not Attend"
+  | "Cancel"
+  | "Done";
 
-type ActionType = 'join' | 'schedule' | 'feedback';
+type ActionType = "join" | "schedule" | "feedback";
 
 interface Candidate {
   id: number;
@@ -23,77 +23,87 @@ interface Candidate {
 }
 
 const InterviewsComponent: React.FC = () => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [interviewStatus, setInterviewStatus] = useState('Interview Status');
-  const [interviewProcess, setInterviewProcess] = useState('Interview Process');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [interviewStatus, setInterviewStatus] = useState("Interview Status");
+  const [interviewProcess, setInterviewProcess] = useState("Interview Process");
   const [currentPage, setCurrentPage] = useState(1);
 
-  // ✅ Explicitly cast fields to our types
+  const navigate = useNavigate();
+
   const candidates: Candidate[] = Array(15)
     .fill(null)
     .map((_, i) => ({
       id: i + 1,
-      name: 'Kithmina Adithya',
-      email: 'admin@bond.com',
-      phone: '071 777 7777',
+      name: "Kithmina Adithya",
+      email: "admin@bond.com",
+      phone: "071 777 7777",
       processName:
-        i % 5 === 0 ? 'HR' : i % 3 === 0 ? 'Not Selected' : 'Technical',
+        i % 5 === 0 ? "HR" : i % 3 === 0 ? "Not Selected" : "Technical",
       status: (
         i % 5 === 0
-          ? 'Cancel'
+          ? "Cancel"
           : i % 4 === 0
-          ? 'Pending'
+          ? "Pending"
           : i % 3 === 0
-          ? 'Not Attend'
+          ? "Not Attend"
           : i % 2 === 0
-          ? 'Scheduled'
+          ? "Scheduled"
           : i % 7 === 0
-          ? 'Done'
-          : 'Rescheduled'
+          ? "Done"
+          : "Rescheduled"
       ) as InterviewStatus,
       actionType: (
         i % 3 === 0 || i % 4 === 0
-          ? 'schedule'
+          ? "schedule"
           : i % 7 === 0 || i % 2 === 0
-          ? 'feedback'
-          : 'join'
+          ? "feedback"
+          : "join"
       ) as ActionType,
     }));
 
   const totalPages = 40;
 
   const handleReset = () => {
-    setSearchTerm('');
-    setInterviewStatus('Interview Status');
-    setInterviewProcess('Interview Process');
+    setSearchTerm("");
+    setInterviewStatus("Interview Status");
+    setInterviewProcess("Interview Process");
     setCurrentPage(1);
   };
 
-  // ✅ Typed helper
   const getStatusColor = (status: InterviewStatus): string => {
     const colors: Record<InterviewStatus, string> = {
-      Scheduled: 'bg-green-100 text-green-700',
-      Rescheduled: 'bg-green-100 text-green-700',
-      Pending: 'bg-yellow-100 text-yellow-700',
-      'Not Attend': 'bg-red-100 text-red-600',
-      Cancel: 'bg-red-100 text-red-600',
-      Done: 'bg-green-100 text-green-700',
+      Scheduled: "bg-green-100 text-green-700",
+      Rescheduled: "bg-green-100 text-green-700",
+      Pending: "bg-yellow-100 text-yellow-700",
+      "Not Attend": "bg-red-100 text-red-600",
+      Cancel: "bg-red-100 text-red-600",
+      Done: "bg-green-100 text-green-700",
     };
     return colors[status];
   };
 
-  // ✅ Proper return type for React components
-  const getActionButton = (actionType: ActionType): React.ReactNode => {
+  const handleFeedbackClick = (candidate: Candidate) => {
+    navigate("/feedback", { state: { candidate } });
+  };
+
+  const getActionButton = (actionType: ActionType, candidate: Candidate) => {
     const baseClass =
-      'px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium';
+      "px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium";
 
     switch (actionType) {
-      case 'join':
+      case "join":
         return <button className={baseClass}>Join</button>;
-      case 'schedule':
+      case "schedule":
         return <button className={baseClass}>Schedule</button>;
-      case 'feedback':
-        return <button className={baseClass}>Feedback</button>;
+      case "feedback":
+        return (
+          <button
+            className={baseClass}
+            onClick={() => handleFeedbackClick(candidate)}
+          >
+            Feedback
+          </button>
+        );
       default:
         return null;
     }
@@ -122,6 +132,7 @@ const InterviewsComponent: React.FC = () => {
     }
     return pages.filter((p) => p > 0 && p <= totalPages).slice(0, 5);
   };
+
   return (
     <div className="bg-white rounded-lg shadow">
       {/* Search and Filter Bar */}
@@ -136,7 +147,7 @@ const InterviewsComponent: React.FC = () => {
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
-        
+
         <select
           value={interviewStatus}
           onChange={(e) => setInterviewStatus(e.target.value)}
@@ -162,7 +173,7 @@ const InterviewsComponent: React.FC = () => {
           <option>Not Selected</option>
         </select>
 
-        <button 
+        <button
           onClick={handleReset}
           className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
         >
@@ -195,28 +206,34 @@ const InterviewsComponent: React.FC = () => {
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
             {candidates.map((candidate, index) => (
-              <tr 
+              <tr
                 key={candidate.id}
-                className={`${index === 10 ? 'bg-blue-50' : ''} hover:bg-gray-50 transition-colors`}
+                className={`${
+                  index === 10 ? "bg-blue-50" : ""
+                } hover:bg-gray-50 transition-colors`}
               >
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm font-medium text-gray-900">{candidate.name}</div>
+                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                  {candidate.name}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                  <div>{candidate.email}</div>
+                  <div>{candidate.phone}</div>
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {candidate.processName}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-600">{candidate.email}</div>
-                  <div className="text-sm text-gray-600">{candidate.phone}</div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-900">{candidate.processName}</div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(candidate.status)}`}>
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(
+                      candidate.status
+                    )}`}
+                  >
                     {candidate.status}
                   </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="flex items-center gap-2">
-                    {getActionButton(candidate.actionType)}
+                    {getActionButton(candidate.actionType, candidate)}
                     <button className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
                       <Eye className="w-4 h-4" />
                     </button>
@@ -247,24 +264,13 @@ const InterviewsComponent: React.FC = () => {
               onClick={() => setCurrentPage(page)}
               className={`min-w-[36px] h-9 px-3 text-sm rounded transition-colors ${
                 currentPage === page
-                  ? 'bg-blue-600 text-white'
-                  : 'text-gray-600 hover:bg-gray-100 border border-gray-300'
+                  ? "bg-blue-600 text-white"
+                  : "text-gray-600 hover:bg-gray-100 border border-gray-300"
               }`}
             >
               {page}
             </button>
           ))}
-          {currentPage < totalPages - 4 && (
-            <>
-              <span className="px-2 text-sm text-gray-600">...</span>
-              <button
-                onClick={() => setCurrentPage(totalPages)}
-                className="min-w-[36px] h-9 px-3 text-sm rounded text-gray-600 hover:bg-gray-100 border border-gray-300 transition-colors"
-              >
-                {totalPages}
-              </button>
-            </>
-          )}
         </div>
 
         <button
