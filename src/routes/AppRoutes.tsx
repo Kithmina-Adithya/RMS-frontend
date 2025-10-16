@@ -25,6 +25,7 @@ import UploadApplications from "../pages/candidateManagement/uploadApplications.
 import CandidatesDetails from "../pages/candidateManagement/candidatesDetails.tsx";
 import Settings from "../pages/settings.tsx";
 import Logs from "../pages/logs.tsx";
+import AdminDashboard from "../pages/Dashboards/adminDashboard.tsx";
 
 
 // Role-based route guard component
@@ -51,7 +52,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Layout>
-              <div>Dashboard Content</div>
+              <AdminDashboard />
             </Layout>
           </ProtectedRoute>
         }
