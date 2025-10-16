@@ -102,7 +102,7 @@ export default function CandidateView() {
             </div>
 
             {/* Status Cards */}
-            <div className="space-y-4 max-w-2xl mx-auto">
+            <div className="space-y-4 max-w-6xl mx-auto min-h-screen bg-gray-50 p-6">
               {pipelineSteps
                 .filter(
                   (step) =>
