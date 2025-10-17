@@ -72,7 +72,14 @@ const AdminDashboard: React.FC = () => {
       setLoading(true);
       const token = localStorage.getItem("authToken");
 
-      const [statsRes, activitiesRes, topUsersRes, healthRes, loginRes] = await Promise.all([
+      const [
+        statsRes,
+        activitiesRes,
+        topUsersRes,
+        healthRes,
+        loginRes,
+        allUsersRes
+      ] = await Promise.all([
         fetch("/api/dashboard/stats", {
           headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
         }),
@@ -88,11 +95,15 @@ const AdminDashboard: React.FC = () => {
         fetch("/api/dashboard/login-attempts", {
           headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
         }),
+        // ✅ Fetch all users for currentUsers
+        fetch("/api/users", {
+          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+        }),
       ]);
 
       if (statsRes.ok) {
         const statsData = await statsRes.json();
-        setStats(statsData.data || statsData);
+        setStats((prev) => ({ ...prev, ...statsData.data || statsData }));
       }
       if (activitiesRes.ok) {
         const activitiesData = await activitiesRes.json();
@@ -110,6 +121,14 @@ const AdminDashboard: React.FC = () => {
         const loginResData = await loginRes.json();
         setLoginData(loginResData.data || loginResData || []);
       }
+
+      // ✅ Update currentUsers using all users count
+      if (allUsersRes.ok) {
+        const usersData = await allUsersRes.json();
+        const users = usersData.data || usersData;
+        setStats((prev) => ({ ...prev, currentUsers: users.length }));
+      }
+
     } catch (error) {
       console.error("Error fetching dashboard data:", error);
     } finally {
@@ -189,9 +208,8 @@ const AdminDashboard: React.FC = () => {
           <StatCard icon={UserPlus} title="Recruited This Month" value={stats.recruited} trend={8} color="bg-orange-600" />
         </div>
 
-        {/* Charts (2 per row) */}
+        {/* Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Login Attempts */}
           <div className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Login Attempts (Last 7 Days)</h2>
             {loginData.length > 0 ? (
@@ -211,7 +229,6 @@ const AdminDashboard: React.FC = () => {
             )}
           </div>
 
-          {/* Role Distribution */}
           <div className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">User Role Distribution</h2>
             {roleDistribution.some(role => role.value > 0) ? (
@@ -222,12 +239,16 @@ const AdminDashboard: React.FC = () => {
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, percent }: { name?: string; percent?: number }) => `${name ?? "Unknown"}: ${Math.round((percent || 0) * 100)}%`}
+                    label={({ name, percent }: { name?: string; percent?: number }) =>
+                      `${name ?? "Unknown"}: ${Math.round((percent || 0) * 100)}%`
+                    }
                     outerRadius={80}
                     fill="#8884d8"
                     dataKey="value"
                   >
-                    {roleDistribution.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
+                    {roleDistribution.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
                   </Pie>
                   <Tooltip />
                 </PieChart>
@@ -239,7 +260,9 @@ const AdminDashboard: React.FC = () => {
               {roleDistribution.map((role, idx) => (
                 <div key={idx} className="flex items-center">
                   <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: role.color }}></div>
-                  <span className="text-sm text-gray-600">{role.name}: {role.value}</span>
+                  <span className="text-sm text-gray-600">
+                    {role.name}: {role.value}
+                  </span>
                 </div>
               ))}
             </div>
@@ -248,7 +271,6 @@ const AdminDashboard: React.FC = () => {
 
         {/* Recent Activity & Top Users */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Recent Activity */}
           <div className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h2>
             {recentActivities.length > 0 ? (
@@ -271,7 +293,6 @@ const AdminDashboard: React.FC = () => {
             )}
           </div>
 
-          {/* Top 5 Active Users */}
           <div className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Top 5 Active Users</h2>
             {topUsers.length > 0 ? (
@@ -279,7 +300,9 @@ const AdminDashboard: React.FC = () => {
                 {topUsers.map((user, idx) => (
                   <div key={user.userId} className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
-                      <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-sm font-bold">{idx + 1}</div>
+                      <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                        {idx + 1}
+                      </div>
                       <div>
                         <p className="text-sm font-medium text-gray-900">{user.name}</p>
                         <p className="text-xs text-gray-500">{user.userId}</p>
@@ -295,7 +318,7 @@ const AdminDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* System Health Full Width */}
+        {/* System Health */}
         <div className="grid grid-cols-1">
           <div className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">System Health</h2>
@@ -324,10 +347,16 @@ const AdminDashboard: React.FC = () => {
                   <span className="text-sm font-semibold text-gray-900">{systemHealth.serverLoad}</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div className={`h-2 rounded-full ${
-                    parseFloat(systemHealth.serverLoad) > 80 ? "bg-red-600" :
-                    parseFloat(systemHealth.serverLoad) > 60 ? "bg-yellow-600" : "bg-green-600"
-                  }`} style={{ width: systemHealth.serverLoad }}></div>
+                  <div
+                    className={`h-2 rounded-full ${
+                      parseFloat(systemHealth.serverLoad) > 80
+                        ? "bg-red-600"
+                        : parseFloat(systemHealth.serverLoad) > 60
+                        ? "bg-yellow-600"
+                        : "bg-green-600"
+                    }`}
+                    style={{ width: systemHealth.serverLoad }}
+                  ></div>
                 </div>
               </div>
             </div>
