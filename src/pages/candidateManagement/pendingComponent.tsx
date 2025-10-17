@@ -10,6 +10,12 @@ import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
 
+type SelectorDetail = {
+  selector_id: number;
+  selector_name: string;
+  selector_email: string;
+};
+
 type Candidate = {
   application_id: number;
   candidate_id: number;
@@ -17,7 +23,7 @@ type Candidate = {
   candidate_email: string;
   candidate_phone_number: string;
   application_status: string;
-  selector_details: string | null;
+  selector_details: SelectorDetail[];
   AI_score: number;
 };
 
@@ -37,6 +43,7 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
   const navigate = useNavigate();
   const currentUser = authService.getCurrentUser();
 
+  /** Fetch pending candidates */
   const fetchPendingCandidates = async () => {
     console.log("currentUser object:", currentUser);
     console.log("user_id:", currentUser?.id);
@@ -83,7 +90,6 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
         error?.response?.data?.message ||
         error?.message ||
         "Failed to fetch candidates";
-      console.error("Backend response:", error?.response?.data);
       setError(errorMsg);
       setCandidates([]);
     } finally {
@@ -97,22 +103,29 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
     }
   }, [vacancyId, currentUser?.id]);
 
+  /** Reset search and filter */
   const resetFilters = () => {
     setSearchTerm("");
     setSelectedSelector("All Selectors");
     setCurrentPage(1);
   };
 
+  /** Filtering logic */
   const filteredCandidates = candidates.filter((candidate) => {
     const matchesSearch = candidate.candidate_name
       .toLowerCase()
       .includes(searchTerm.toLowerCase());
+
     const matchesSelector =
       selectedSelector === "All Selectors" ||
-      candidate.selector_details === selectedSelector;
+      candidate.selector_details?.some(
+        (sel) => sel.selector_name === selectedSelector
+      );
+
     return matchesSearch && matchesSelector;
   });
 
+  /** Pagination logic */
   const totalPages = Math.ceil(filteredCandidates.length / itemsPerPage);
   const startIdx = (currentPage - 1) * itemsPerPage;
   const paginatedCandidates = filteredCandidates.slice(
@@ -129,22 +142,23 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
     return pages;
   };
 
+  /** Get unique selectors for dropdown */
   const uniqueSelectors = Array.from(
     new Set(
-      candidates
-        .map((c) => c.selector_details)
-        .filter((sel): sel is string => !!sel)
+      candidates.flatMap(
+        (c) => c.selector_details?.map((sel) => sel.selector_name) || []
+      )
     )
   );
 
+  /** Handle view click */
   const handleViewClick = (candidate: Candidate) => {
-    console.log("Navigating with vacancy_id:", vacancyId);
     navigate(
       `/candidates/candidatesDetails/${vacancyId}/${candidate.application_id}`,
       {
         state: {
           candidate,
-          vacancyId, // Pass vacancyId in state as well
+          vacancyId,
         },
       }
     );
@@ -152,7 +166,7 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
 
   return (
     <div>
-      {/* Debug Info */}
+      {/* Loading & Error Messages */}
       {(loading || error) && (
         <div className="p-4 bg-blue-50 border-b border-blue-200">
           {loading && <p className="text-blue-700">Loading candidates...</p>}
@@ -160,7 +174,7 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
         </div>
       )}
 
-      {/* Search and Filter Bar */}
+      {/* Search & Filter Bar */}
       <div className="p-4 flex flex-wrap gap-4 items-center border-b bg-white">
         <div className="flex-1 min-w-[200px] relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -195,7 +209,7 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
         </button>
       </div>
 
-      {/* Table */}
+      {/* Candidates Table */}
       <div className="overflow-x-auto">
         {paginatedCandidates.length > 0 ? (
           <table className="w-full">
@@ -232,7 +246,11 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
                     {candidate.AI_score}%
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                    {candidate.selector_details || "Unassigned"}
+                    {candidate.selector_details?.length > 0
+                      ? candidate.selector_details
+                          .map((sel) => sel.selector_name)
+                          .join(", ")
+                      : "—"}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <button

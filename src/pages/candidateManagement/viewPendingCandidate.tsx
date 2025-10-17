@@ -11,9 +11,10 @@ interface Candidate {
   candidate_email: string;
   candidate_phone_number: string;
   application_status: string;
-  selector_details?: string | null;
+  selector_details?: { selector_name: string }[]; 
   AI_score?: number;
 }
+
 
 interface JobProfile {
   job_profile_id: number;
@@ -221,7 +222,11 @@ export default function CandidateView() {
                       Assigned to:
                     </span>
                     <span className="text-gray-700">
-                      {candidate.selector_details}
+                      {candidate.selector_details?.length > 0
+                      ? candidate.selector_details
+                          .map((sel) => sel.selector_name)
+                          .join(", ")
+                      : "—"}
                     </span>
                   </div>
                 )}
