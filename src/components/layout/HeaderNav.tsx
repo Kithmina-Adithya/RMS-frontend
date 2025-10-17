@@ -27,6 +27,7 @@ const HeaderNav = () => {
   };
 
   const state = location.state as {
+    candidate_name?: string;
     jobProfileTitle: string;
     title?: string;
     job_profile_title?: string;
@@ -73,6 +74,16 @@ const HeaderNav = () => {
       pathSegments.length === 3
     ) {
       return state?.jobProfileTitle || "Candidates Details";
+    }
+
+
+ // Handle candidates details route (/candidates/candidatesDetails/:vacancyId/:id)
+    if (
+      pathSegments[0] === "candidates" &&
+      pathSegments[1] === "candidatesDetails" &&
+      pathSegments.length === 4
+    ) {
+      return state?.job_profile_title || "Candidates Details";
     }
 
     // Handle user edit route (/users/editusers/:id)

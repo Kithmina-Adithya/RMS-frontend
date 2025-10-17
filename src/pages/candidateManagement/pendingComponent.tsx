@@ -59,7 +59,7 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
 
       console.log("Fetching with params:", {
         vacancy_id: vacancyId,
-        user_id: currentUser.id,
+        userId: currentUser.id,
       });
 
       const response = await api.post("/candidates/all", {
@@ -136,6 +136,19 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
         .filter((sel): sel is string => !!sel)
     )
   );
+
+  const handleViewClick = (candidate: Candidate) => {
+    console.log("Navigating with vacancy_id:", vacancyId);
+    navigate(
+      `/candidates/candidatesDetails/${vacancyId}/${candidate.application_id}`,
+      {
+        state: {
+          candidate,
+          vacancyId, // Pass vacancyId in state as well
+        },
+      }
+    );
+  };
 
   return (
     <div>
@@ -223,12 +236,7 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <button
-                      onClick={() =>
-                        navigate(
-                          `/candidates/viewPendingCandidate/${candidate.application_id}`,
-                          { state: { candidate } }
-                        )
-                      }
+                      onClick={() => handleViewClick(candidate)}
                       className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
                     >
                       <Eye className="w-4 h-4" />

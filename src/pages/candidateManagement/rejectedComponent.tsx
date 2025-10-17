@@ -1,8 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { Search, RotateCcw, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import {
+  Search,
+  RotateCcw,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from "react-router-dom";
 
 interface Candidate {
   application_id: number;
@@ -19,14 +25,14 @@ type RejectedComponentProps = {
 
 const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const currentUser = authService.getCurrentUser();
   const itemsPerPage = 10;
-    const navigate = useNavigate();
+  const navigate = useNavigate();
 
   const fetchRejectedCandidates = async () => {
     console.log("currentUser object:", currentUser);
@@ -60,9 +66,17 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
 
       console.log("API Response:", response.data);
 
-      if (response.data?.success && (response.data?.data?.Rejected || response.data?.data?.Dropped)) {
-        setCandidates(response.data.data.Rejected || response.data.data.Dropped);
-        console.log("Candidates loaded:", response.data.data.Rejected || response.data.data.Dropped);
+      if (
+        response.data?.success &&
+        (response.data?.data?.Rejected || response.data?.data?.Dropped)
+      ) {
+        setCandidates(
+          response.data.data.Rejected || response.data.data.Dropped
+        );
+        console.log(
+          "Candidates loaded:",
+          response.data.data.Rejected || response.data.data.Dropped
+        );
       } else {
         console.warn("Unexpected response structure:", response.data);
         setCandidates([]);
@@ -70,7 +84,10 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
       }
     } catch (error: any) {
       console.error("Error fetching candidates:", error);
-      const errorMsg = error?.response?.data?.message || error?.message || "Failed to fetch candidates";
+      const errorMsg =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to fetch candidates";
       console.error("Backend response:", error?.response?.data);
       setError(errorMsg);
       setCandidates([]);
@@ -86,20 +103,27 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
   }, [vacancyId, currentUser?.id]);
 
   const handleReset = () => {
-    setSearchTerm('');
+    setSearchTerm("");
     setCurrentPage(1);
   };
 
   const filteredCandidates = candidates.filter((candidate) => {
-    const matchesSearch = 
-      candidate.candidate_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      candidate.candidate_email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch =
+      candidate.candidate_name
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      candidate.candidate_email
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase());
     return matchesSearch;
   });
 
   const totalPages = Math.ceil(filteredCandidates.length / itemsPerPage);
   const startIdx = (currentPage - 1) * itemsPerPage;
-  const paginatedCandidates = filteredCandidates.slice(startIdx, startIdx + itemsPerPage);
+  const paginatedCandidates = filteredCandidates.slice(
+    startIdx,
+    startIdx + itemsPerPage
+  );
 
   const getPageNumbers = () => {
     const pages: number[] = [];
@@ -133,7 +157,7 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
           />
         </div>
 
-        <button 
+        <button
           onClick={handleReset}
           className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
         >
@@ -164,29 +188,43 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {paginatedCandidates.map((candidate) => (
-                <tr 
+                <tr
                   key={candidate.application_id}
                   className="hover:bg-gray-50 transition-colors"
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">{candidate.candidate_name}</div>
+                    <div className="text-sm font-medium text-gray-900">
+                      {candidate.candidate_name}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-600">{candidate.candidate_email}</div>
-                    <div className="text-sm text-gray-600">{candidate.candidate_phone_number}</div>
+                    <div className="text-sm text-gray-600">
+                      {candidate.candidate_email}
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      {candidate.candidate_phone_number}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-red-600 font-medium">{candidate.application_status}</div>
+                    <div className="text-sm text-red-600 font-medium">
+                      {candidate.application_status}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <button 
-                    onClick={() =>
+                    <button
+                      onClick={() =>
                         navigate(
-                          `/candidates/viewCandidate/${candidate.application_id}`,
-                          { state: { candidate } }
+                          `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
+                          {
+                            state: {
+                              candidate,
+                              vacancyId,
+                            },
+                          }
                         )
                       }
-                    className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors">
+                      className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
+                    >
                       <Eye className="w-4 h-4" />
                       <span className="text-sm font-medium">View</span>
                     </button>
@@ -197,7 +235,9 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
           </table>
         ) : (
           <div className="flex justify-center py-10 text-gray-500">
-            {loading ? "Loading candidates..." : "No rejected candidates found."}
+            {loading
+              ? "Loading candidates..."
+              : "No rejected candidates found."}
           </div>
         )}
       </div>
@@ -221,8 +261,8 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
                 onClick={() => setCurrentPage(page)}
                 className={`min-w-[36px] px-3 py-1 text-sm rounded transition-colors ${
                   currentPage === page
-                    ? 'bg-blue-600 text-white'
-                    : 'text-gray-600 hover:bg-gray-100'
+                    ? "bg-blue-600 text-white"
+                    : "text-gray-600 hover:bg-gray-100"
                 }`}
               >
                 {page}
@@ -231,7 +271,9 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
           </div>
 
           <button
-            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+            onClick={() =>
+              setCurrentPage(Math.min(totalPages, currentPage + 1))
+            }
             disabled={currentPage === totalPages}
             className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >

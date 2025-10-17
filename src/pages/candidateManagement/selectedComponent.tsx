@@ -1,7 +1,13 @@
-import { useState, useEffect } from 'react';
-import { Search, RotateCcw, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
-import ScheduleModal from './scheduleModal'
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from "react";
+import {
+  Search,
+  RotateCcw,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import ScheduleModal from "./scheduleModal";
+import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
 
@@ -20,11 +26,13 @@ type SelectedComponentProps = {
 
 const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [, setSelectedSelector] = useState('Selectors');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [, setSelectedSelector] = useState("Selectors");
   const [currentPage, setCurrentPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
+  const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(
+    null
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,7 +82,10 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
       }
     } catch (error: any) {
       console.error("Error fetching candidates:", error);
-      const errorMsg = error?.response?.data?.message || error?.message || "Failed to fetch candidates";
+      const errorMsg =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to fetch candidates";
       console.error("Backend response:", error?.response?.data);
       setError(errorMsg);
       setCandidates([]);
@@ -90,21 +101,28 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
   }, [vacancyId, currentUser?.id]);
 
   const handleReset = () => {
-    setSearchTerm('');
-    setSelectedSelector('Selectors');
+    setSearchTerm("");
+    setSelectedSelector("Selectors");
     setCurrentPage(1);
   };
 
   const filteredCandidates = candidates.filter((candidate) => {
-    const matchesSearch = 
-      candidate.candidate_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      candidate.candidate_email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch =
+      candidate.candidate_name
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      candidate.candidate_email
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase());
     return matchesSearch;
   });
 
   const totalPages = Math.ceil(filteredCandidates.length / itemsPerPage);
   const startIdx = (currentPage - 1) * itemsPerPage;
-  const paginatedCandidates = filteredCandidates.slice(startIdx, startIdx + itemsPerPage);
+  const paginatedCandidates = filteredCandidates.slice(
+    startIdx,
+    startIdx + itemsPerPage
+  );
 
   const getPageNumbers = () => {
     const pages: number[] = [];
@@ -152,8 +170,8 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
-        
-        <button 
+
+        <button
           onClick={handleReset}
           className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
         >
@@ -181,33 +199,45 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {paginatedCandidates.map((candidate) => (
-                <tr 
+                <tr
                   key={candidate.application_id}
                   className="hover:bg-gray-50 transition-colors"
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">{candidate.candidate_name}</div>
+                    <div className="text-sm font-medium text-gray-900">
+                      {candidate.candidate_name}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-600">{candidate.candidate_email}</div>
-                    <div className="text-sm text-gray-600">{candidate.candidate_phone_number}</div>
+                    <div className="text-sm text-gray-600">
+                      {candidate.candidate_email}
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      {candidate.candidate_phone_number}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-3">
-                      <button 
+                      <button
                         onClick={() => handleScheduleClick(candidate)}
                         className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
                       >
                         Schedule
                       </button>
-                      <button 
-                         onClick={() =>
-                        navigate(
-                          `/candidates/viewCandidate/${candidate.application_id}`,
-                          { state: { candidate } }
-                        )
-                      }
-                        className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors">
+                      <button
+                        onClick={() =>
+                          navigate(
+                            `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
+                            {
+                              state: {
+                                candidate,
+                                vacancyId,
+                              },
+                            }
+                          )
+                        }
+                        className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
+                      >
                         <Eye className="w-4 h-4" />
                         <span className="text-sm font-medium">View</span>
                       </button>
@@ -219,7 +249,9 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
           </table>
         ) : (
           <div className="flex justify-center py-10 text-gray-500">
-            {loading ? "Loading candidates..." : "No selected candidates found."}
+            {loading
+              ? "Loading candidates..."
+              : "No selected candidates found."}
           </div>
         )}
       </div>
@@ -243,8 +275,8 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
                 onClick={() => setCurrentPage(page)}
                 className={`min-w-[36px] px-3 py-1 text-sm rounded transition-colors ${
                   currentPage === page
-                    ? 'bg-blue-600 text-white'
-                    : 'text-gray-600 hover:bg-gray-100'
+                    ? "bg-blue-600 text-white"
+                    : "text-gray-600 hover:bg-gray-100"
                 }`}
               >
                 {page}
@@ -253,7 +285,9 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
           </div>
 
           <button
-            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+            onClick={() =>
+              setCurrentPage(Math.min(totalPages, currentPage + 1))
+            }
             disabled={currentPage === totalPages}
             className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >

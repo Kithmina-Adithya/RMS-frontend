@@ -215,11 +215,11 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({ vacancyId }) => {
                       </button>
                       <button
                         onClick={() =>
-                        navigate(
-                          `/candidates/viewCandidate/${candidate.application_id}`,
-                          { state: { candidate } }
-                        )
-                      }
+                          navigate(
+                            `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
+                            { state: { candidate, vacancyId } }
+                          )
+                        }
                         className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
                       >
                         <Eye className="w-4 h-4" />
