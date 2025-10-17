@@ -193,7 +193,7 @@ function AppRoutes() {
       />
       
       <Route
-        path="/candidates/viewCandidate"
+        path="/candidates/viewCandidate/:candidateId"
         element={
           <ProtectedRoute>
             <Layout>
@@ -213,7 +213,7 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/candidates/viewPendingCandidate"
+        path="/candidates/viewPendingCandidate/:candidateId"
         element={
           <ProtectedRoute>
             <Layout>
