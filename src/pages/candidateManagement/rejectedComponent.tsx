@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, RotateCcw, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import api from "../../services/api";
 import { authService } from "../../services/auth";
+import { useNavigate } from 'react-router-dom';
 
 interface Candidate {
   application_id: number;
@@ -25,6 +26,7 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
 
   const currentUser = authService.getCurrentUser();
   const itemsPerPage = 10;
+    const navigate = useNavigate();
 
   const fetchRejectedCandidates = async () => {
     console.log("currentUser object:", currentUser);
@@ -177,7 +179,14 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
                     <div className="text-sm text-red-600 font-medium">{candidate.application_status}</div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <button className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors">
+                    <button 
+                    onClick={() =>
+                        navigate(
+                          `/candidates/viewCandidate/${candidate.application_id}`,
+                          { state: { candidate } }
+                        )
+                      }
+                    className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors">
                       <Eye className="w-4 h-4" />
                       <span className="text-sm font-medium">View</span>
                     </button>
