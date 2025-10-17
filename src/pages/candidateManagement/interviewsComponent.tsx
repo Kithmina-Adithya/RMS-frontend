@@ -230,6 +230,8 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                         : "N/A"}
                     </span>
                   </td>
+
+                  
                   <td className="px-6 py-4 whitespace-nowrap">
                     <button
                       onClick={() =>
