@@ -1,78 +1,206 @@
-import React, { useState } from 'react';
-import { X, Search, Calendar } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Search, AlertCircle, Loader } from 'lucide-react';
+import api from '../../services/api';
+import { authService } from '../../services/auth';
 
-const ScheduleModal = ({ isOpen, onClose, candidateName, candidateEmail }) => {
+interface Interviewer {
+  id: number;
+  name: string;
+  email: string;
+  department_name: string;
+}
+
+interface ScheduleModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  candidateName: string;
+  candidateEmail: string;
+  applicationId: number;
+  vacancyId?: string;
+}
+
+const ScheduleModal: React.FC<ScheduleModalProps> = ({
+  isOpen,
+  onClose,
+  candidateName,
+  candidateEmail,
+  applicationId,
+  vacancyId,
+}) => {
   const [interviewProcess, setInterviewProcess] = useState('');
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedInterviewers, setSelectedInterviewers] = useState([]);
+  const [selectedInterviewers, setSelectedInterviewers] = useState<Interviewer[]>([]);
+  const [availableInterviewers, setAvailableInterviewers] = useState<Interviewer[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
-  // Sample interviewers data
-  const availableInterviewers = [
-    { id: 1, name: 'Geemeth Damsat', email: 'geemeth@company.com' },
-    { id: 2, name: 'Kalhara', email: 'kalhara@company.com' },
-    { id: 3, name: 'John Doe', email: 'john@company.com' },
-    { id: 4, name: 'Jane Smith', email: 'jane@company.com' }
-  ];
+  const currentUser = authService.getCurrentUser();
+
+  // Fetch interviewers on modal open
+  useEffect(() => {
+    if (isOpen) {
+      fetchInterviewers();
+    }
+  }, [isOpen]);
+
+  const fetchInterviewers = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const response = await api.get('/users', {
+        params: {
+          vacancy_id: vacancyId,
+          userId: currentUser?.id,
+        },
+      });
+
+      if (response.data?.success && response.data?.data) {
+        setAvailableInterviewers(response.data.data);
+      } else {
+        setError('Failed to load interviewers');
+      }
+    } catch (err: any) {
+      console.error('Error fetching interviewers:', err);
+      setError(err?.response?.data?.message || 'Failed to fetch interviewers');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredInterviewers = availableInterviewers.filter(
-    interviewer =>
+    (interviewer) =>
       (interviewer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         interviewer.email.toLowerCase().includes(searchTerm.toLowerCase())) &&
-      !selectedInterviewers.find(selected => selected.id === interviewer.id)
+      !selectedInterviewers.find((selected) => selected.id === interviewer.id)
   );
 
-  const handleAddInterviewer = (interviewer) => {
+  const handleAddInterviewer = (interviewer: Interviewer) => {
     setSelectedInterviewers([...selectedInterviewers, interviewer]);
     setSearchTerm('');
+    setValidationErrors((prev) => ({ ...prev, interviewers: '' }));
   };
 
-  const handleRemoveInterviewer = (id) => {
-    setSelectedInterviewers(selectedInterviewers.filter(interviewer => interviewer.id !== id));
+  const handleRemoveInterviewer = (id: number) => {
+    setSelectedInterviewers(selectedInterviewers.filter((int) => int.id !== id));
   };
 
-  const handleSubmit = () => {
-    // Handle form submission
-    console.log({
-      interviewProcess,
-      date,
-      startTime,
-      endTime,
-      selectedInterviewers
-    });
-    onClose();
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!interviewProcess.trim()) {
+      errors.interviewProcess = 'Interview process is required';
+    }
+    if (!date.trim()) {
+      errors.date = 'Date is required';
+    } else {
+      const selectedDate = new Date(date);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (selectedDate < today) {
+        errors.date = 'Date cannot be in the past';
+      }
+    }
+    if (!startTime.trim()) {
+      errors.startTime = 'Start time is required';
+    }
+    if (!endTime.trim()) {
+      errors.endTime = 'End time is required';
+    }
+    if (startTime && endTime) {
+      const start = parseInt(startTime.replace(':', ''));
+      const end = parseInt(endTime.replace(':', ''));
+      if (start >= end) {
+        errors.time = 'End time must be after start time';
+      }
+    }
+    if (selectedInterviewers.length === 0) {
+      errors.interviewers = 'At least one interviewer must be selected';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSubmit = async () => {
+    if (!validateForm()) {
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setError(null);
+
+      const response = await api.post('/candidates/schedule', {
+        application_id: applicationId,
+        vacancy_id: vacancyId,
+        user_id: currentUser?.id,
+        interview_process: interviewProcess,
+        interview_date: date,
+        start_time: startTime,
+        end_time: endTime,
+        interviewers: selectedInterviewers.map((int) => int.id),
+      });
+
+      if (response.data?.success) {
+        handleCancel();
+        // Optional: Show success message
+        console.log('Interview scheduled successfully');
+      } else {
+        setError(response.data?.message || 'Failed to schedule interview');
+      }
+    } catch (err: any) {
+      console.error('Error scheduling interview:', err);
+      setError(
+        err?.response?.data?.message || err?.message || 'Failed to schedule interview'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleCancel = () => {
-    // Reset form
     setInterviewProcess('');
     setDate('');
     setStartTime('');
     setEndTime('');
     setSelectedInterviewers([]);
     setSearchTerm('');
+    setValidationErrors({});
+    setError(null);
     onClose();
   };
 
   if (!isOpen) return null;
 
+  const today = new Date().toISOString().split('T')[0];
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop with blur */}
-      <div 
-        className="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-sm"
-        onClick={onClose}
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-blue-100/50"
+        onClick={(e) => {
+          e.stopPropagation();
+          handleCancel();
+        }}
       />
-      
+
       {/* Modal */}
-      <div className="relative bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+      <div
+        className="relative bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b">
+        <div className="flex items-center justify-between p-6 border-b sticky top-0 bg-white">
           <h2 className="text-xl font-semibold text-gray-900">Schedule Interview</h2>
           <button
-            onClick={onClose}
+            onClick={handleCancel}
             className="text-gray-400 hover:text-gray-600 transition-colors"
           >
             <X className="w-5 h-5" />
@@ -81,6 +209,14 @@ const ScheduleModal = ({ isOpen, onClose, candidateName, candidateEmail }) => {
 
         {/* Body */}
         <div className="p-6 space-y-5">
+          {/* Global Error Message */}
+          {error && (
+            <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-red-700">{error}</p>
+            </div>
+          )}
+
           {/* Interview Process Dropdown */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -88,15 +224,23 @@ const ScheduleModal = ({ isOpen, onClose, candidateName, candidateEmail }) => {
             </label>
             <select
               value={interviewProcess}
-              onChange={(e) => setInterviewProcess(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              onChange={(e) => {
+                setInterviewProcess(e.target.value);
+                setValidationErrors((prev) => ({ ...prev, interviewProcess: '' }));
+              }}
+              className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                validationErrors.interviewProcess ? 'border-red-500' : 'border-gray-300'
+              }`}
             >
               <option value="">Select Interview Process</option>
-              <option value="technical">Technical Interview</option>
-              <option value="hr">HR Interview</option>
-              <option value="managerial">Managerial Interview</option>
-              <option value="final">Final Interview</option>
+              <option value="HR Interview">HR Interview</option>
+              <option value="Technical Interview">Technical Interview</option>
+              <option value="Managerial Interview">Managerial Interview</option>
+              <option value="Final Interview">Final Interview</option>
             </select>
+            {validationErrors.interviewProcess && (
+              <p className="text-xs text-red-600 mt-1">{validationErrors.interviewProcess}</p>
+            )}
           </div>
 
           {/* Date and Time */}
@@ -110,16 +254,27 @@ const ScheduleModal = ({ isOpen, onClose, candidateName, candidateEmail }) => {
                 <input
                   type="date"
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  onChange={(e) => {
+                    setDate(e.target.value);
+                    setValidationErrors((prev) => ({ ...prev, date: '' }));
+                  }}
+                  min={today}
+                  className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    validationErrors.date ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 />
               </div>
 
               {/* Start Time */}
               <select
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                onChange={(e) => {
+                  setStartTime(e.target.value);
+                  setValidationErrors((prev) => ({ ...prev, startTime: '', time: '' }));
+                }}
+                className={`px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                  validationErrors.startTime ? 'border-red-500' : 'border-gray-300'
+                }`}
               >
                 <option value="">Start Time</option>
                 <option value="09:00">9:00 AM</option>
@@ -136,8 +291,13 @@ const ScheduleModal = ({ isOpen, onClose, candidateName, candidateEmail }) => {
               {/* End Time */}
               <select
                 value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                onChange={(e) => {
+                  setEndTime(e.target.value);
+                  setValidationErrors((prev) => ({ ...prev, endTime: '', time: '' }));
+                }}
+                className={`px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                  validationErrors.endTime ? 'border-red-500' : 'border-gray-300'
+                }`}
               >
                 <option value="">End Time</option>
                 <option value="10:00">10:00 AM</option>
@@ -149,68 +309,85 @@ const ScheduleModal = ({ isOpen, onClose, candidateName, candidateEmail }) => {
                 <option value="17:00">5:00 PM</option>
               </select>
             </div>
+            {(validationErrors.date || validationErrors.startTime || validationErrors.endTime || validationErrors.time) && (
+              <p className="text-xs text-red-600 mt-1">
+                {validationErrors.date || validationErrors.startTime || validationErrors.endTime || validationErrors.time}
+              </p>
+            )}
           </div>
 
-          {/* CV Selectors (Interviewers) */}
+          {/* Interviewers */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Selecting Interviewers <span className="text-red-500">*</span>
+              Select Interviewers <span className="text-red-500">*</span>
             </label>
-            
-            {/* Search Field */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <input
-                type="text"
-                placeholder="Search by Name or Email"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-blue-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
 
-            {/* Search Results Dropdown */}
-            {searchTerm && filteredInterviewers.length > 0 && (
-              <div className="mt-2 border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto bg-white">
-                {filteredInterviewers.map((interviewer) => (
-                  <button
-                    key={interviewer.id}
-                    onClick={() => handleAddInterviewer(interviewer)}
-                    className="w-full px-4 py-3 text-left hover:bg-gray-50 border-b last:border-b-0 transition-colors"
-                  >
-                    <div className="text-sm font-medium text-gray-900">{interviewer.name}</div>
-                    <div className="text-xs text-gray-600">{interviewer.email}</div>
-                  </button>
-                ))}
+            {loading ? (
+              <div className="flex items-center gap-2 text-gray-600 py-4">
+                <Loader className="w-4 h-4 animate-spin" />
+                <span className="text-sm">Loading interviewers...</span>
               </div>
-            )}
-
-            {/* Selected Interviewers */}
-            {selectedInterviewers.length > 0 && (
-              <div className="mt-3">
-                <div className="text-sm text-gray-600 mb-2">Selected:</div>
-                <div className="flex flex-wrap gap-2">
-                  {selectedInterviewers.map((interviewer) => (
-                    <div
-                      key={interviewer.id}
-                      className="flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm"
-                    >
-                      <span>{interviewer.name}</span>
-                      <button
-                        onClick={() => handleRemoveInterviewer(interviewer.id)}
-                        className="hover:text-blue-900"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
+            ) : (
+              <>
+                {/* Search Field */}
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <input
+                    type="text"
+                    placeholder="Search by Name or Email"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
                 </div>
-              </div>
+
+                {/* Search Results Dropdown */}
+                {searchTerm && filteredInterviewers.length > 0 && (
+                  <div className="mt-2 border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto bg-white">
+                    {filteredInterviewers.map((interviewer) => (
+                      <button
+                        key={interviewer.id}
+                        onClick={() => handleAddInterviewer(interviewer)}
+                        className="w-full px-4 py-3 text-left hover:bg-blue-50 border border-gray-100 last:border-b-0 transition-colors"
+                      >
+                        <div className="text-sm font-medium text-gray-900">{interviewer.name}</div>
+                        <div className="text-xs text-gray-600">{interviewer.email} - {interviewer.department_name}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Selected Interviewers */}
+                {selectedInterviewers.length > 0 && (
+                  <div className="mt-3">
+                    <div className="text-sm text-gray-600 mb-2">Selected Interviewers:</div>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedInterviewers.map((interviewer) => (
+                        <div
+                          key={interviewer.id}
+                          className="flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm border border-blue-200"
+                        >
+                          <span>{interviewer.name}</span>
+                          <button
+                            onClick={() => handleRemoveInterviewer(interviewer.id)}
+                            className="hover:text-blue-900"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+            {validationErrors.interviewers && (
+              <p className="text-xs text-red-600 mt-1">{validationErrors.interviewers}</p>
             )}
           </div>
 
           {/* Candidate Info */}
-          <div className="bg-gray-50 p-4 rounded-lg">
+          <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
             <div className="text-sm font-medium text-gray-700 mb-1">Candidate:</div>
             <div className="text-sm font-semibold text-gray-900">{candidateName}</div>
             <div className="text-sm text-gray-600">{candidateEmail}</div>
@@ -218,18 +395,21 @@ const ScheduleModal = ({ isOpen, onClose, candidateName, candidateEmail }) => {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 p-6 border-t bg-gray-50">
+        <div className="flex items-center justify-end gap-3 p-6 border-t bg-gray-50 sticky bottom-0">
           <button
             onClick={handleCancel}
-            className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
+            disabled={submitting}
+            className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            disabled={submitting || loading}
+            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            Submit
+            {submitting && <Loader className="w-4 h-4 animate-spin" />}
+            {submitting ? 'Scheduling...' : 'Schedule Interview'}
           </button>
         </div>
       </div>

@@ -15,10 +15,12 @@ interface Candidate {
 
 type RecruitedComponentProps = {
   vacancyId: string | undefined;
+  jobProfileTitle: string;
 };
 
 const RecruitedComponent: React.FC<RecruitedComponentProps> = ({
   vacancyId,
+  jobProfileTitle,
 }) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -192,8 +194,8 @@ const RecruitedComponent: React.FC<RecruitedComponentProps> = ({
                           `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
                           {
                             state: {
-                              candidate,
-                              vacancyId,
+                              job_profile_title: jobProfileTitle,
+                              candidate_name: candidate.candidate_name,
                             },
                           }
                         )

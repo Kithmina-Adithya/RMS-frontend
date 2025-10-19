@@ -21,9 +21,13 @@ interface Candidate {
 
 type RejectedComponentProps = {
   vacancyId: string | undefined;
+  jobProfileTitle: string;
 };
 
-const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
+const RejectedComponent: React.FC<RejectedComponentProps> = ({
+  vacancyId,
+  jobProfileTitle,
+}) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -217,8 +221,8 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({ vacancyId }) => {
                           `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
                           {
                             state: {
-                              candidate,
-                              vacancyId,
+                              job_profile_title: jobProfileTitle,
+                              candidate_name: candidate.candidate_name,
                             },
                           }
                         )

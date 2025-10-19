@@ -82,7 +82,10 @@ const CandidatesDetails = () => {
 
         {/* Tab Content */}
         <div className="bg-white rounded-lg shadow-sm">
-          <ActiveComponent vacancyId={vacancyId  || id} />
+          <ActiveComponent
+            vacancyId={vacancyId || id}
+            jobProfileTitle={jobProfileTitle}
+          />
         </div>
       </div>
     </div>

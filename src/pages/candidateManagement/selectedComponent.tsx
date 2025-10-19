@@ -22,9 +22,13 @@ interface Candidate {
 
 type SelectedComponentProps = {
   vacancyId: string | undefined;
+  jobProfileTitle: string;
 };
 
-const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
+const SelectedComponent: React.FC<SelectedComponentProps> = ({
+  vacancyId,
+  jobProfileTitle,
+}) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [, setSelectedSelector] = useState("Selectors");
@@ -155,11 +159,13 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
           onClose={() => setIsModalOpen(false)}
           candidateName={selectedCandidate.candidate_name}
           candidateEmail={selectedCandidate.candidate_email}
+          applicationId={selectedCandidate.application_id}
+          vacancyId={vacancyId}
         />
       )}
 
       {/* Search and Filter Bar */}
-      <div className="p-4 flex flex-wrap gap-4 items-center border-b">
+      <div className="p-4 flex flex-wrap gap-4 items-center border-b bg-white">
         <div className="flex-1 min-w-[200px] relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
           <input
@@ -173,7 +179,7 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
 
         <button
           onClick={handleReset}
-          className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors"
         >
           <RotateCcw className="w-4 h-4" />
           <span className="text-sm">Reset</span>
@@ -230,8 +236,8 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({ vacancyId }) => {
                             `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
                             {
                               state: {
-                                candidate,
-                                vacancyId,
+                                job_profile_title: jobProfileTitle,
+                                candidate_name: candidate.candidate_name,
                               },
                             }
                           )
