@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Search, Eye, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { authService } from '../../services/auth';
 
