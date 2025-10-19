@@ -22,9 +22,13 @@ interface Candidate {
 
 type ApprovedComponentProps = {
   vacancyId: string | undefined;
+  jobProfileTitle: string;
 };
 
-const ApprovedComponent: React.FC<ApprovedComponentProps> = ({ vacancyId }) => {
+const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
+  vacancyId,
+  jobProfileTitle,
+}) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -217,7 +221,12 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({ vacancyId }) => {
                         onClick={() =>
                           navigate(
                             `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
-                            { state: { candidate, vacancyId } }
+                            {
+                              state: {
+                                job_profile_title: jobProfileTitle,
+                                candidate_name: candidate.candidate_name,
+                              },
+                            }
                           )
                         }
                         className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"

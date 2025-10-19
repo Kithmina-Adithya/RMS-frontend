@@ -10,6 +10,19 @@ import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
 
+interface InterviewProcess {
+  interview_process_id: number;
+  interview_process_name: string;
+}
+
+interface InterviewDetail {
+  interview_id: number;
+  interview_status: string;
+  interview_process_name: string;
+  interview_date: string;
+  meeting_link: string | null;
+}
+
 interface Candidate {
   application_id: number;
   candidate_id: number;
@@ -17,18 +30,19 @@ interface Candidate {
   candidate_email: string;
   candidate_phone_number: string;
   application_status: string;
-  selector_details?: string | null;
+  interview_process_details?: InterviewProcess[];
   AI_score?: number;
-  interview_process_details?: string | null;
-  interview_details?: any[];
+  interview_details?: InterviewDetail[];
 }
 
 type InterviewsComponentProps = {
   vacancyId: string | undefined;
+  jobProfileTitle: string;
 };
 
 const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
   vacancyId,
+  jobProfileTitle,
 }) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -144,6 +158,16 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
     return colors[status] || "bg-gray-100 text-gray-700";
   };
 
+  const getInterviewProcessNames = (processes?: InterviewProcess[]): string => {
+    if (!processes || processes.length === 0) return "N/A";
+    return processes.map((p) => p.interview_process_name).join(", ");
+  };
+
+  const getInterviewStatus = (details?: InterviewDetail[]): string => {
+    if (!details || details.length === 0) return "N/A";
+    return details[0].interview_status;
+  };
+
   return (
     <div>
       {/* Debug Info */}
@@ -189,7 +213,7 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                   Contact Details
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                  Interview Process Details
+                  Interview Processes
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
                   Interview Status
@@ -209,35 +233,34 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                     <div>{candidate.candidate_email}</div>
                     <div>{candidate.candidate_phone_number}</div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                        candidate.application_status
-                      )}`}
-                    >
-                      {candidate.interview_process_details || "N/A"}
+                  <td className="px-6 py-4 text-sm text-gray-600">
+                    <span className="inline-block bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-medium">
+                      {getInterviewProcessNames(
+                        candidate.interview_process_details
+                      )}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
                       className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                        candidate.application_status
+                        getInterviewStatus(candidate.interview_details)
                       )}`}
                     >
-                      {candidate.interview_details &&
-                      candidate.interview_details.length > 0
-                        ? candidate.interview_details[0].status
-                        : "N/A"}
+                      {getInterviewStatus(candidate.interview_details)}
                     </span>
                   </td>
 
-                  
                   <td className="px-6 py-4 whitespace-nowrap">
                     <button
                       onClick={() =>
                         navigate(
-                          `/candidates/viewCandidate/${candidate.application_id}`,
-                          { state: { candidate } }
+                          `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
+                          {
+                            state: {
+                              job_profile_title: jobProfileTitle,
+                              candidate_name: candidate.candidate_name,
+                            },
+                          }
                         )
                       }
                       className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"

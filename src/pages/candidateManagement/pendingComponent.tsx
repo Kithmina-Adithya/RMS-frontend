@@ -29,9 +29,13 @@ type Candidate = {
 
 type PendingComponentProps = {
   vacancyId: string | undefined;
+  jobProfileTitle: string;
 };
 
-const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
+const PendingComponent: React.FC<PendingComponentProps> = ({
+  vacancyId,
+  jobProfileTitle,
+}) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSelector, setSelectedSelector] = useState("All Selectors");
@@ -151,14 +155,14 @@ const PendingComponent: React.FC<PendingComponentProps> = ({ vacancyId }) => {
     )
   );
 
-  /** Handle view click */
+  /** Handle view click - Pass application_id and vacancyId in URL */
   const handleViewClick = (candidate: Candidate) => {
     navigate(
       `/candidates/candidatesDetails/${vacancyId}/${candidate.application_id}`,
       {
         state: {
-          candidate,
-          vacancyId,
+          job_profile_title: jobProfileTitle,
+          candidate_name: candidate.candidate_name,
         },
       }
     );

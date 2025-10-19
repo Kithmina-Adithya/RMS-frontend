@@ -1,143 +1,162 @@
 import { useState, useEffect } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Mail, Phone, Briefcase, Eye, CheckCircle, X } from "lucide-react";
 import { authService } from "../../services/auth";
 import api from "../../services/api";
 
-interface Candidate {
+interface CandidateDetailsResponse {
   application_id: number;
-  candidate_id: number;
-  candidate_name: string;
-  candidate_email: string;
-  candidate_phone_number: string;
-  application_status: string;
-  selector_details?: { selector_name: string }[]; 
-  AI_score?: number;
-}
-
-
-interface JobProfile {
   job_profile_id: number;
   job_profile_title: string;
-  department_name?: string;
-  knowledge?: string;
-  skills?: string;
-  values?: string;
-  experience?: string;
-  certifications?: string;
+  vacancy_id: number;
+  candidate_id: number;
+  name: string;
+  email: string;
+  phone_number: string;
+  selector_id: number;
+  selector_name: string;
+  skills_score: number | null;
+  values_score: number | null;
+  knowledge_score: number | null;
+  experience_score: number | null;
+  certifications_score: number | null;
+  AI_report_link: string | null;
+  CV_PDF_link: string | null;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  job_profile_details: {
+    job_profile_id: number;
+    skills: string;
+    values: string;
+    knowledge: string;
+    experience: string;
+    certifications: string;
+  };
 }
 
 export default function CandidateView() {
-  const location = useLocation();
-  const { vacancyId } = useParams<{ vacancyId?: string }>();
-  const [candidate, setCandidate] = useState<Candidate | null>(null);
-  const [jobProfile, setJobProfile] = useState<JobProfile | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [jobProfileLoading, setJobProfileLoading] = useState(false);
+  const { vacancyId, applicationId } = useParams<{
+    vacancyId: string;
+    applicationId: string;
+  }>();
+  const [candidateData, setCandidateData] =
+    useState<CandidateDetailsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const currentUser = authService.getCurrentUser();
   const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
   const hasShortlistRejectApplication = allowedFeatureIds.includes("CM001");
 
-  // Get candidate from navigation state
+  // Fetch candidate details
   useEffect(() => {
-    const candidateFromState = location.state?.candidate;
-    if (candidateFromState) {
-      setCandidate(candidateFromState);
-      console.log("Candidate loaded from state:", candidateFromState);
+    console.log("Params received:", { vacancyId, applicationId });
+
+    if (applicationId && vacancyId) {
+      fetchCandidateDetails();
+    } else {
+      setError(
+        `Missing parameters - vacancyId: ${vacancyId}, applicationId: ${applicationId}`
+      );
+      setLoading(false);
     }
-  }, [location.state]);
+  }, [applicationId, vacancyId]);
 
-  // Fetch vacancy and then job profile details
-  useEffect(() => {
-    if (vacancyId) {
-      fetchVacancyAndJobProfile();
-    }
-  }, [vacancyId]);
-
-  const fetchVacancyAndJobProfile = async () => {
-    try {
-      setJobProfileLoading(true);
-
-      // Step 1: Fetch vacancy details
-      console.log("Fetching vacancy with ID:", vacancyId);
-      const vacancyResponse = await api.get(`/vacancy/${vacancyId}`);
-
-      if (vacancyResponse.data?.success && vacancyResponse.data?.data) {
-        const vacancyData = vacancyResponse.data.data;
-        console.log("Vacancy data:", vacancyData);
-
-        // Step 2: Extract job_profile_id and fetch job profile details
-        if (vacancyData.job_profile_id) {
-          const jobProfileResponse = await api.get(
-            `/job-profiles/${vacancyData.job_profile_id}`
-          );
-
-          if (
-            jobProfileResponse.data?.success &&
-            jobProfileResponse.data?.data
-          ) {
-            setJobProfile(jobProfileResponse.data.data);
-            console.log("Job profile loaded:", jobProfileResponse.data.data);
-          }
-        }
-      }
-    } catch (error: any) {
-      console.error("Error fetching vacancy or job profile:", error);
-    } finally {
-      setJobProfileLoading(false);
-    }
-  };
-
-  const handleApproveClick = async () => {
-    if (!candidate) return;
+  const fetchCandidateDetails = async () => {
     try {
       setLoading(true);
-      const response = await api.post("/candidates/approve", {
-        application_id: candidate.application_id,
-        userId: currentUser?.id,
+      setError(null);
+
+      const response = await api.get(`/candidates/details/${applicationId}`, {
+        params: {
+          vacancy_id: vacancyId,
+          userId: currentUser?.id,
+        },
       });
 
-      if (response.data?.success) {
-        alert(`Candidate ${candidate.candidate_name} Approved`);
-        setCandidate({
-          ...candidate,
-          application_status: "Approved",
-        });
+      if (response.data?.success && response.data?.data) {
+        setCandidateData(response.data.data);
+        console.log("Candidate details loaded:", response.data.data);
+      } else {
+        setError("Failed to load candidate details");
       }
     } catch (error: any) {
-      console.error("Error approving candidate:", error);
-      alert("Failed to approve candidate");
+      console.error("Error fetching candidate details:", error);
+      const errorMsg =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to fetch candidate details";
+      setError(errorMsg);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRejectClick = async () => {
-    if (!candidate) return;
+  const handleApproveClick = async () => {
+    if (!candidateData) return;
     try {
-      setLoading(true);
-      const response = await api.post("/candidates/reject", {
-        application_id: candidate.application_id,
-        userId: currentUser?.id,
-      });
+      setActionLoading(true);
+      const response = await api.put(
+        `/candidates/shortlisted/${candidateData.application_id}`,
+        {
+          userId: currentUser?.id,
+        }
+      );
 
       if (response.data?.success) {
-        alert(`Candidate ${candidate.candidate_name} Rejected`);
-        setCandidate({
-          ...candidate,
-          application_status: "Rejected",
+        alert(`Candidate ${candidateData.name} Shortlisted`);
+        setCandidateData({
+          ...candidateData,
+          status: "Selected",
+        });
+      }
+    } catch (error: any) {
+      console.error("Error Shortlisting candidate:", error);
+      alert("Failed to Shortlist candidate");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRejectClick = async () => {
+    if (!candidateData) return;
+    try {
+      setActionLoading(true);
+      const response = await api.put(
+        `/candidates/notshortlisted/${candidateData.application_id}`,
+        {
+          userId: currentUser?.id,
+        }
+      );
+
+      if (response.data?.success) {
+        alert(`Candidate ${candidateData.name} Rejected`);
+        setCandidateData({
+          ...candidateData,
+          status: "Rejected",
         });
       }
     } catch (error: any) {
       console.error("Error rejecting candidate:", error);
       alert("Failed to reject candidate");
     } finally {
-      setLoading(false);
+      setActionLoading(false);
     }
   };
 
-  if (!candidate) {
+  if (loading) {
+    return (
+      <div className="w-full min-h-screen bg-gray-50 flex items-center justify-center">
+        <p className="text-gray-600 text-lg">Loading candidate details...</p>
+      </div>
+    );
+  }
+
+  
+
+  if (!candidateData) {
     return (
       <div className="w-full min-h-screen bg-gray-50 flex items-center justify-center">
         <p className="text-gray-600 text-lg">No candidate data available</p>
@@ -145,8 +164,15 @@ export default function CandidateView() {
     );
   }
 
-  // Get job title from job profile
-  const jobTitle = jobProfile?.job_profile_title || "Job Position";
+  const scores = {
+    knowledge: candidateData.knowledge_score || 0,
+    skills: candidateData.skills_score || 0,
+    values: candidateData.values_score || 0,
+    experience: candidateData.experience_score || 0,
+    certifications: candidateData.certifications_score || 0,
+  };
+
+  const jobDetails = candidateData.job_profile_details;
 
   return (
     <div className="w-full min-h-screen bg-gray-50">
@@ -158,44 +184,44 @@ export default function CandidateView() {
               <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
                 <div className="flex-1 min-w-max">
                   <h2 className="text-2xl font-bold text-gray-800 mb-3">
-                    {candidate.candidate_name}
+                    {candidateData.name}
                   </h2>
                   <div className="flex items-center gap-6 flex-wrap">
                     <div className="flex items-center gap-2 text-sm text-gray-700">
                       <Mail size={16} />
-                      <span>{candidate.candidate_email}</span>
+                      <span>{candidateData.email}</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm text-gray-700">
                       <Phone size={16} />
-                      <span>{candidate.candidate_phone_number}</span>
+                      <span>{candidateData.phone_number}</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm text-gray-700">
                       <Briefcase size={16} />
-                      <span>{jobProfileLoading ? "Loading..." : jobTitle}</span>
+                      <span>{candidateData.job_profile_title}</span>
                     </div>
                   </div>
                 </div>
-                {hasShortlistRejectApplication && (
-                  <div className="flex gap-4">
-                    <button
-                      onClick={handleApproveClick}
-                      disabled={loading}
-                      className="flex items-center gap-3 px-4 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white font-semibold rounded-lg shadow-lg transition-all whitespace-nowrap"
-                    >
-                      <CheckCircle size={16} />
-                      Shortlist
-                    </button>
+                {
+                  candidateData.status === "Pending" &&
+                  currentUser?.id === candidateData.selector_id && (
+                    <div className="flex gap-4">
+                      <button
+                        onClick={handleApproveClick}
+                        className="flex items-center gap-3 px-4 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 text-white font-semibold rounded-lg shadow-lg transition-all whitespace-nowrap"
+                      >
+                        <CheckCircle size={16} />
+                        Shortlist
+                      </button>
 
-                    <button
-                      onClick={handleRejectClick}
-                      disabled={loading}
-                      className="flex items-center gap-3 px-4 py-2 bg-red-500 hover:bg-red-600 disabled:bg-gray-400 text-white font-semibold rounded-lg shadow-lg transition-all whitespace-nowrap"
-                    >
-                      <X size={16} />
-                      Reject
-                    </button>
-                  </div>
-                )}
+                      <button
+                        onClick={handleRejectClick}
+                        className="flex items-center gap-3 px-4 py-2 bg-red-500 hover:bg-red-600 disabled:bg-gray-400 text-white font-semibold rounded-lg shadow-lg transition-all whitespace-nowrap"
+                      >
+                        <X size={16} />
+                        Reject
+                      </button>
+                    </div>
+                  )}
               </div>
 
               {/* Status and Score Info */}
@@ -203,33 +229,15 @@ export default function CandidateView() {
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-gray-700">Status:</span>
                   <span className="px-4 py-2 rounded-full bg-blue-100 text-blue-800 font-medium text-sm">
-                    {candidate.application_status}
+                    {candidateData.status}
                   </span>
                 </div>
-                {candidate.AI_score !== undefined && (
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-gray-700">
-                      AI Score:
-                    </span>
-                    <span className="text-2xl font-bold text-cyan-600">
-                      {candidate.AI_score}%
-                    </span>
-                  </div>
-                )}
-                {candidate.selector_details && (
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-gray-700">
-                      Assigned to:
-                    </span>
-                    <span className="text-gray-700">
-                      {candidate.selector_details?.length > 0
-                      ? candidate.selector_details
-                          .map((sel) => sel.selector_name)
-                          .join(", ")
-                      : "—"}
-                    </span>
-                  </div>
-                )}
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-gray-700">Selector:</span>
+                  <span className="text-gray-700">
+                    {candidateData.selector_name}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -243,81 +251,94 @@ export default function CandidateView() {
                   Candidate Scores
                 </h3>
                 {[
-                  "Knowledge",
-                  "Skills",
-                  "Values",
-                  "Experience",
-                  "Certifications",
+                  { key: "knowledge", label: "Knowledge" },
+                  { key: "skills", label: "Skills" },
+                  { key: "values", label: "Values" },
+                  { key: "experience", label: "Experience" },
+                  { key: "certifications", label: "Certifications" },
                 ].map((item) => (
-                  <div key={item} className="space-y-2">
+                  <div key={item.key} className="space-y-2">
                     <div className="flex items-center justify-between p-3 rounded">
-                      <span className="font-medium text-gray-700">{item}</span>
-                      <span className="text-cyan-600 font-semibold">0%</span>
+                      <span className="font-medium text-gray-700">
+                        {item.label}
+                      </span>
+                      <span className="text-cyan-600 font-semibold">
+                        {scores[item.key as keyof typeof scores]}%
+                      </span>
                     </div>
                     <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
                       <div
                         className="bg-gradient-to-r from-cyan-500 to-cyan-600 h-2 rounded-full transition-all duration-500"
-                        style={{ width: `0%` }}
+                        style={{
+                          width: `${scores[item.key as keyof typeof scores]}%`,
+                        }}
                       ></div>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <button className="border border-blue-200 bg-blue-50 flex items-center gap-2 text-blue-600 font-medium p-3 hover:bg-blue-100 rounded transition-colors w-full justify-center">
-                <Eye size={18} />
-                View AI Score Details
-              </button>
+              {candidateData.AI_report_link && (
+                <a
+                  href={candidateData.AI_report_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="border border-blue-200 bg-blue-50 flex items-center gap-2 text-blue-600 font-medium p-3 hover:bg-blue-100 rounded transition-colors w-full justify-center"
+                >
+                  <Eye size={18} />
+                  View AI Score Details
+                </a>
+              )}
             </div>
 
-            {/* Right Column - Profile Image */}
+            {/* Right Column - CV or Profile */}
             <div className="flex items-center justify-center">
-              <div className="border border-gray-200 w-full h-96 bg-gradient-to-br from-gray-300 to-gray-400 rounded-lg flex items-center justify-center overflow-hidden">
-                <span className="text-gray-600 text-sm">Profile Image</span>
-              </div>
+              {candidateData.CV_PDF_link ? (
+                <a
+                  href={candidateData.CV_PDF_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="border border-gray-200 w-full h-96 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center overflow-hidden hover:shadow-lg transition-shadow"
+                >
+                  <span className="text-gray-700 font-medium text-center p-4">
+                    View CV (PDF)
+                  </span>
+                </a>
+              ) : (
+                <div className="border border-gray-200 w-full h-96 bg-gradient-to-br from-gray-300 to-gray-400 rounded-lg flex items-center justify-center overflow-hidden">
+                  <span className="text-gray-600 text-sm">No CV Available</span>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Job Description Section */}
           <div className="mt-12 bg-white rounded-lg shadow-sm border border-gray-200">
             <h2 className="text-xl font-bold text-gray-800 p-6 border-b border-gray-200">
-              Job Description - {jobProfileLoading ? "Loading..." : jobTitle}
+              Job Description - {candidateData.job_profile_title}
             </h2>
 
             <div className="p-6 space-y-6">
-              {jobProfileLoading ? (
-                <p className="text-gray-600">Loading job details...</p>
-              ) : jobProfile ? (
-                <>
-                  {[
-                    { title: "Knowledge", content: jobProfile.knowledge },
-                    { title: "Skills", content: jobProfile.skills },
-                    { title: "Values", content: jobProfile.values },
-                    { title: "Experience", content: jobProfile.experience },
-                    {
-                      title: "Certifications",
-                      content: jobProfile.certifications,
-                    },
-                  ]
-                    .filter((item) => item.content) // Only show sections with content
-                    .map((section) => (
-                      <div key={section.title}>
-                        <h3 className="font-bold text-gray-800 mb-3">
-                          {section.title}
-                        </h3>
-                        <div className="bg-gray-50 rounded-lg border border-blue-200 p-4">
-                          <p className="text-gray-600 text-sm leading-relaxed">
-                            {section.content}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                </>
-              ) : (
-                <p className="text-gray-600">
-                  No job profile details available
-                </p>
-              )}
+              {[
+                { title: "Knowledge", content: jobDetails.knowledge },
+                { title: "Skills", content: jobDetails.skills },
+                { title: "Values", content: jobDetails.values },
+                { title: "Experience", content: jobDetails.experience },
+                { title: "Certifications", content: jobDetails.certifications },
+              ]
+                .filter((item) => item.content)
+                .map((section) => (
+                  <div key={section.title}>
+                    <h3 className="font-bold text-gray-800 mb-3">
+                      {section.title}
+                    </h3>
+                    <div className="bg-gray-50 rounded-lg border border-blue-200 p-4">
+                      <p className="text-gray-600 text-sm leading-relaxed">
+                        {section.content}
+                      </p>
+                    </div>
+                  </div>
+                ))}
             </div>
           </div>
         </div>
