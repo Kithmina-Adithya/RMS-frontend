@@ -294,7 +294,7 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                           </a>
                         )}
 
-                        {(row.interview.interview_status === "Canceled" ||
+                        {(row.interview.interview_status === "Canceled" || row.interview.interview_status === "Pending" ||
                         row.interview.interview_status === "Not_attended") && (
                           <button
                         onClick={() => handleScheduleClick(row)}
