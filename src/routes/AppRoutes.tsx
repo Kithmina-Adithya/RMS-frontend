@@ -26,6 +26,11 @@ import CandidatesDetails from "../pages/candidateManagement/candidatesDetails.ts
 import FeedbackForm from "../pages/candidateManagement/feedbackForm.tsx";
 import CandidateView from "../pages/candidateManagement/viewCandidate.tsx"
 import PendingCandidateView from "../pages/candidateManagement/viewPendingCandidate.tsx"
+import Settings from "../pages/settings.tsx";
+import Logs from "../pages/logs.tsx";
+import AdminDashboard from "../pages/Dashboards/adminDashboard.tsx";
+
+
 
 // Role-based route guard component
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
@@ -51,7 +56,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Layout>
-              <div>Dashboard Content</div>
+              <AdminDashboard />
             </Layout>
           </ProtectedRoute>
         }
@@ -261,6 +266,26 @@ function AppRoutes() {
           <ProtectedRoute>
             <Layout>
               <CustomizeFeatures />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <Settings />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/system/logs"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <Logs />
             </Layout>
           </ProtectedRoute>
         }
