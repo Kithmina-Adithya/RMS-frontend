@@ -5,6 +5,8 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight,
+  MessageSquare,
+  LogIn,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
@@ -158,7 +160,7 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
     return colors[status] || "bg-gray-100 text-gray-700";
   };
 
-  const getInterviewProcessNames = (processes?: InterviewProcess[]): string => {
+  const getInterviewProcessNames = (processes?: InterviewDetail[]): string => {
     if (!processes || processes.length === 0) return "N/A";
     return processes.map((p) => p.interview_process_name).join(", ");
   };
@@ -166,6 +168,20 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
   const getInterviewStatus = (details?: InterviewDetail[]): string => {
     if (!details || details.length === 0) return "N/A";
     return details[0].interview_status;
+  };
+
+  const handleFeedback = (candidate: Candidate) => {
+    navigate(`/candidates/candidatesDetails/${vacancyId}/feedback`, {
+      state: {
+        candidate: {
+          name: candidate.candidate_name,
+          email: candidate.candidate_email,
+          processName: getInterviewProcessNames(candidate.interview_details),
+          application_id: candidate.application_id,
+          vacancy_id: vacancyId,
+        },
+      },
+    });
   };
 
   return (
@@ -235,9 +251,7 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-600">
                     <span className="inline-block bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-medium">
-                      {getInterviewProcessNames(
-                        candidate.interview_process_details
-                      )}
+                      {getInterviewProcessNames(candidate.interview_details)}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -251,23 +265,50 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                   </td>
 
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <button
-                      onClick={() =>
-                        navigate(
-                          `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
-                          {
-                            state: {
-                              job_profile_title: jobProfileTitle,
-                              candidate_name: candidate.candidate_name,
-                            },
-                          }
-                        )
-                      }
-                      className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
-                    >
-                      <Eye className="w-4 h-4" />
-                      <span className="text-sm font-medium">View</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() =>
+                          navigate(
+                            `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
+                            {
+                              state: {
+                                job_profile_title: jobProfileTitle,
+                                candidate_name: candidate.candidate_name,
+                              },
+                            }
+                          )
+                        }
+                        className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
+                      >
+                        <Eye className="w-4 h-4" />
+                        <span className="text-sm font-medium">View</span>
+                      </button>
+                      {(getInterviewStatus(candidate.interview_details) ===
+                        "Scheduled" ||
+                        getInterviewStatus(candidate.interview_details) ===
+                          "Rescheduled") &&
+                        candidate.interview_details?.[0]?.meeting_link && (
+                          <a
+                            href={candidate.interview_details[0].meeting_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 px-3 py-2 bg-purple-50 text-purple-600 rounded-lg hover:bg-purple-100 transition-colors"
+                          >
+                            <LogIn className="w-4 h-4" />
+                            <span className="text-sm font-medium">Join</span>
+                          </a>
+                        )}
+                      {getInterviewStatus(candidate.interview_details) ===
+                        "Done" && (
+                        <button
+                          onClick={() => handleFeedback(candidate)}
+                          className="flex items-center gap-2 px-3 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors"
+                        >
+                          <MessageSquare className="w-4 h-4" />
+                          <span className="text-sm font-medium">Feedback</span>
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

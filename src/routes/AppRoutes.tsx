@@ -203,7 +203,7 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/feedback"
+        path="/candidates/candidatesDetails/:vacancyId/feedback"
         element={
           <ProtectedRoute>
             <Layout>
