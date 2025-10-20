@@ -28,7 +28,7 @@ import CandidateView from "../pages/candidateManagement/viewCandidate.tsx"
 import PendingCandidateView from "../pages/candidateManagement/viewPendingCandidate.tsx"
 import Settings from "../pages/settings.tsx";
 import Logs from "../pages/logs.tsx";
-import AdminDashboard from "../pages/Dashboards/adminDashboard.tsx";
+import Dashboard from "../pages/Dashboards/dashboard.tsx";
 
 
 
@@ -56,7 +56,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Layout>
-              <AdminDashboard />
+              <Dashboard />
             </Layout>
           </ProtectedRoute>
         }
