@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { X, Search, AlertCircle, Loader } from 'lucide-react';
-import api from '../../services/api';
-import { authService } from '../../services/auth';
+import React, { useState, useEffect } from "react";
+import { X, Search, AlertCircle, Loader } from "lucide-react";
+import api from "../../services/api";
+import { authService } from "../../services/auth";
 
 interface Interviewer {
   id: number;
@@ -27,17 +27,23 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
   applicationId,
   vacancyId,
 }) => {
-  const [interviewProcess, setInterviewProcess] = useState('');
-  const [date, setDate] = useState('');
-  const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedInterviewers, setSelectedInterviewers] = useState<Interviewer[]>([]);
-  const [availableInterviewers, setAvailableInterviewers] = useState<Interviewer[]>([]);
+  const [interviewProcess, setInterviewProcess] = useState("");
+  const [date, setDate] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedInterviewers, setSelectedInterviewers] = useState<
+    Interviewer[]
+  >([]);
+  const [availableInterviewers, setAvailableInterviewers] = useState<
+    Interviewer[]
+  >([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [validationErrors, setValidationErrors] = useState<
+    Record<string, string>
+  >({});
 
   const currentUser = authService.getCurrentUser();
 
@@ -52,26 +58,29 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
     try {
       setLoading(true);
       setError(null);
-
-      const response = await api.get('/users', {
-        params: {
-          vacancy_id: vacancyId,
-          userId: currentUser?.id,
-        },
-      });
-
-      if (response.data?.success && response.data?.data) {
-        setAvailableInterviewers(response.data.data);
+  
+      // TODO: Replace this API with the correct endpoint for interviewers
+      const response = await api.get("/users"); 
+  
+      if (response.data?.success && Array.isArray(response.data?.data)) {
+        const formatted = response.data.data.map((int: any) => ({
+          id: int.id,
+          name: int.name,
+          email: int.email,
+          department_name: int.department_name || "N/A",
+        }));
+        setAvailableInterviewers(formatted);
       } else {
-        setError('Failed to load interviewers');
+        setError("Failed to load interviewers");
       }
     } catch (err: any) {
-      console.error('Error fetching interviewers:', err);
-      setError(err?.response?.data?.message || 'Failed to fetch interviewers');
+      console.error("Error fetching interviewers:", err);
+      setError(err?.response?.data?.message || "Failed to fetch interviewers");
     } finally {
       setLoading(false);
     }
   };
+  
 
   const filteredInterviewers = availableInterviewers.filter(
     (interviewer) =>
@@ -82,45 +91,47 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
 
   const handleAddInterviewer = (interviewer: Interviewer) => {
     setSelectedInterviewers([...selectedInterviewers, interviewer]);
-    setSearchTerm('');
-    setValidationErrors((prev) => ({ ...prev, interviewers: '' }));
+    setSearchTerm("");
+    setValidationErrors((prev) => ({ ...prev, interviewers: "" }));
   };
 
   const handleRemoveInterviewer = (id: number) => {
-    setSelectedInterviewers(selectedInterviewers.filter((int) => int.id !== id));
+    setSelectedInterviewers(
+      selectedInterviewers.filter((int) => int.id !== id)
+    );
   };
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
 
     if (!interviewProcess.trim()) {
-      errors.interviewProcess = 'Interview process is required';
+      errors.interviewProcess = "Interview process is required";
     }
     if (!date.trim()) {
-      errors.date = 'Date is required';
+      errors.date = "Date is required";
     } else {
       const selectedDate = new Date(date);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       if (selectedDate < today) {
-        errors.date = 'Date cannot be in the past';
+        errors.date = "Date cannot be in the past";
       }
     }
     if (!startTime.trim()) {
-      errors.startTime = 'Start time is required';
+      errors.startTime = "Start time is required";
     }
     if (!endTime.trim()) {
-      errors.endTime = 'End time is required';
+      errors.endTime = "End time is required";
     }
     if (startTime && endTime) {
-      const start = parseInt(startTime.replace(':', ''));
-      const end = parseInt(endTime.replace(':', ''));
+      const start = parseInt(startTime.replace(":", ""));
+      const end = parseInt(endTime.replace(":", ""));
       if (start >= end) {
-        errors.time = 'End time must be after start time';
+        errors.time = "End time must be after start time";
       }
     }
     if (selectedInterviewers.length === 0) {
-      errors.interviewers = 'At least one interviewer must be selected';
+      errors.interviewers = "At least one interviewer must be selected";
     }
 
     setValidationErrors(errors);
@@ -128,57 +139,134 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
   };
 
   const handleSubmit = async () => {
-    if (!validateForm()) {
-      return;
-    }
-
+    if (!validateForm()) return;
+  
     try {
       setSubmitting(true);
       setError(null);
-
-      const response = await api.post('/candidates/schedule', {
+  
+      // Convert start/end times into readable time slot
+      const formattedStart = formatTime(startTime);
+      const formattedEnd = formatTime(endTime);
+      const timeSlot = `${formattedStart} - ${formattedEnd}`;
+  
+      // Prepare full API payload
+      const payload = {
+        candidate_id: currentUser?.candidate_id || 1, // adjust if you store it differently
         application_id: applicationId,
-        vacancy_id: vacancyId,
-        user_id: currentUser?.id,
-        interview_process: interviewProcess,
+        interview_status: "Scheduled",
+        interview_user: selectedInterviewers.map((int) => ({
+          interview_user_id: int.id,
+          interview_user_email: int.email,
+          interview_user_name: int.name,
+        })),
         interview_date: date,
-        start_time: startTime,
-        end_time: endTime,
-        interviewers: selectedInterviewers.map((int) => int.id),
-      });
-
+        time_slot: timeSlot,
+        meeting_URL: "https://meet.google.com/abc-defg-hij", // later can make this editable
+        interview_process_details: [
+          {
+            interview_process_id: Number(interviewProcess),
+            interview_process_name:
+              interviewProcesses.find((p) => p.id === Number(interviewProcess))
+                ?.name || "",
+            is_process_active: true,
+          },
+        ],
+        performedByUserId: currentUser?.id,
+      };
+  
+      console.log("Scheduling interview payload:", payload);
+  
+      const response = await api.post("/interviews/schedule", payload);
+  
       if (response.data?.success) {
+        console.log("Interview scheduled successfully:", response.data);
         handleCancel();
-        // Optional: Show success message
-        console.log('Interview scheduled successfully');
+        alert("Interview scheduled successfully!");
       } else {
-        setError(response.data?.message || 'Failed to schedule interview');
+        setError(response.data?.message || "Failed to schedule interview");
       }
     } catch (err: any) {
-      console.error('Error scheduling interview:', err);
+      console.error("Error scheduling interview:", err);
       setError(
-        err?.response?.data?.message || err?.message || 'Failed to schedule interview'
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to schedule interview"
       );
     } finally {
       setSubmitting(false);
     }
   };
+  
+  // Helper function to format time
+  const formatTime = (time: string) => {
+    const [hour, minute] = time.split(":");
+    const h = parseInt(hour, 10);
+    const ampm = h >= 12 ? "PM" : "AM";
+    const formattedHour = h % 12 || 12;
+    return `${formattedHour}:${minute} ${ampm}`;
+  };
+  
 
   const handleCancel = () => {
-    setInterviewProcess('');
-    setDate('');
-    setStartTime('');
-    setEndTime('');
+    setInterviewProcess("");
+    setDate("");
+    setStartTime("");
+    setEndTime("");
     setSelectedInterviewers([]);
-    setSearchTerm('');
+    setSearchTerm("");
     setValidationErrors({});
     setError(null);
     onClose();
   };
 
+  // Fetch Interview Processes
+  useEffect(() => {
+    if (isOpen && vacancyId && applicationId) {
+      fetchInterviewProcesses();
+    }
+  }, [isOpen, vacancyId, applicationId]);
+
+  const [interviewProcesses, setInterviewProcesses] = useState<
+  { id: number; name: string; selectable_status: boolean }[]
+>([]);
+
+  const [loadingProcesses, setLoadingProcesses] = useState(false);
+
+  const fetchInterviewProcesses = async () => {
+    try {
+      setLoadingProcesses(true);
+      const response = await api.post("/candidates/interview-processes", {
+        vacancy_id: vacancyId,
+        application_id: applicationId,
+      });
+  
+      console.log("Interview Process API:", response.data);
+  
+      if (response.data?.data && Array.isArray(response.data.data)) {
+        const processes = response.data.data.map((item: any) => ({
+          id: item.interview_process_id,
+          name: item.name,
+          selectable_status: item.selectable_status,
+        }));
+        setInterviewProcesses(processes);
+      } else {
+        setInterviewProcesses([]);
+      }
+    } catch (error) {
+      console.error("Error fetching interview processes:", error);
+      setInterviewProcesses([]);
+    } finally {
+      setLoadingProcesses(false);
+    }
+  };
+  
+  
+  
+
   if (!isOpen) return null;
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toISOString().split("T")[0];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -198,7 +286,9 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
       >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b sticky top-0 bg-white">
-          <h2 className="text-xl font-semibold text-gray-900">Schedule Interview</h2>
+          <h2 className="text-xl font-semibold text-gray-900">
+            Schedule Interview
+          </h2>
           <button
             onClick={handleCancel}
             className="text-gray-400 hover:text-gray-600 transition-colors"
@@ -226,20 +316,44 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
               value={interviewProcess}
               onChange={(e) => {
                 setInterviewProcess(e.target.value);
-                setValidationErrors((prev) => ({ ...prev, interviewProcess: '' }));
+                setValidationErrors((prev) => ({
+                  ...prev,
+                  interviewProcess: "",
+                }));
               }}
               className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                validationErrors.interviewProcess ? 'border-red-500' : 'border-gray-300'
+                validationErrors.interviewProcess
+                  ? "border-red-500"
+                  : "border-gray-300"
               }`}
             >
               <option value="">Select Interview Process</option>
-              <option value="HR Interview">HR Interview</option>
-              <option value="Technical Interview">Technical Interview</option>
-              <option value="Managerial Interview">Managerial Interview</option>
-              <option value="Final Interview">Final Interview</option>
+
+              {loadingProcesses ? (
+                <option disabled>Loading...</option>
+              ) : interviewProcesses.length > 0 ? (
+                interviewProcesses.map((process) => (
+                  <option
+                    key={process.id}
+                    value={process.id}
+                    disabled={!process.selectable_status}
+                    className={!process.selectable_status ? "text-gray-400" : ""}
+                  >
+                    {process.name}
+                    {!process.selectable_status ? " (Not selectable)" : ""}
+                  </option>
+                ))
+                
+                
+              ) : (
+                <option disabled>No processes available</option>
+              )}
             </select>
+
             {validationErrors.interviewProcess && (
-              <p className="text-xs text-red-600 mt-1">{validationErrors.interviewProcess}</p>
+              <p className="text-xs text-red-600 mt-1">
+                {validationErrors.interviewProcess}
+              </p>
             )}
           </div>
 
@@ -256,11 +370,11 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
                   value={date}
                   onChange={(e) => {
                     setDate(e.target.value);
-                    setValidationErrors((prev) => ({ ...prev, date: '' }));
+                    setValidationErrors((prev) => ({ ...prev, date: "" }));
                   }}
                   min={today}
                   className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                    validationErrors.date ? 'border-red-500' : 'border-gray-300'
+                    validationErrors.date ? "border-red-500" : "border-gray-300"
                   }`}
                 />
               </div>
@@ -270,10 +384,16 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
                 value={startTime}
                 onChange={(e) => {
                   setStartTime(e.target.value);
-                  setValidationErrors((prev) => ({ ...prev, startTime: '', time: '' }));
+                  setValidationErrors((prev) => ({
+                    ...prev,
+                    startTime: "",
+                    time: "",
+                  }));
                 }}
                 className={`px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  validationErrors.startTime ? 'border-red-500' : 'border-gray-300'
+                  validationErrors.startTime
+                    ? "border-red-500"
+                    : "border-gray-300"
                 }`}
               >
                 <option value="">Start Time</option>
@@ -293,10 +413,16 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
                 value={endTime}
                 onChange={(e) => {
                   setEndTime(e.target.value);
-                  setValidationErrors((prev) => ({ ...prev, endTime: '', time: '' }));
+                  setValidationErrors((prev) => ({
+                    ...prev,
+                    endTime: "",
+                    time: "",
+                  }));
                 }}
                 className={`px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  validationErrors.endTime ? 'border-red-500' : 'border-gray-300'
+                  validationErrors.endTime
+                    ? "border-red-500"
+                    : "border-gray-300"
                 }`}
               >
                 <option value="">End Time</option>
@@ -309,9 +435,15 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
                 <option value="17:00">5:00 PM</option>
               </select>
             </div>
-            {(validationErrors.date || validationErrors.startTime || validationErrors.endTime || validationErrors.time) && (
+            {(validationErrors.date ||
+              validationErrors.startTime ||
+              validationErrors.endTime ||
+              validationErrors.time) && (
               <p className="text-xs text-red-600 mt-1">
-                {validationErrors.date || validationErrors.startTime || validationErrors.endTime || validationErrors.time}
+                {validationErrors.date ||
+                  validationErrors.startTime ||
+                  validationErrors.endTime ||
+                  validationErrors.time}
               </p>
             )}
           </div>
@@ -350,8 +482,12 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
                         onClick={() => handleAddInterviewer(interviewer)}
                         className="w-full px-4 py-3 text-left hover:bg-blue-50 border border-gray-100 last:border-b-0 transition-colors"
                       >
-                        <div className="text-sm font-medium text-gray-900">{interviewer.name}</div>
-                        <div className="text-xs text-gray-600">{interviewer.email} - {interviewer.department_name}</div>
+                        <div className="text-sm font-medium text-gray-900">
+                          {interviewer.name}
+                        </div>
+                        <div className="text-xs text-gray-600">
+                          {interviewer.email} - {interviewer.department_name}
+                        </div>
                       </button>
                     ))}
                   </div>
@@ -360,7 +496,9 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
                 {/* Selected Interviewers */}
                 {selectedInterviewers.length > 0 && (
                   <div className="mt-3">
-                    <div className="text-sm text-gray-600 mb-2">Selected Interviewers:</div>
+                    <div className="text-sm text-gray-600 mb-2">
+                      Selected Interviewers:
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {selectedInterviewers.map((interviewer) => (
                         <div
@@ -369,7 +507,9 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
                         >
                           <span>{interviewer.name}</span>
                           <button
-                            onClick={() => handleRemoveInterviewer(interviewer.id)}
+                            onClick={() =>
+                              handleRemoveInterviewer(interviewer.id)
+                            }
                             className="hover:text-blue-900"
                           >
                             <X className="w-4 h-4" />
@@ -382,14 +522,20 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
               </>
             )}
             {validationErrors.interviewers && (
-              <p className="text-xs text-red-600 mt-1">{validationErrors.interviewers}</p>
+              <p className="text-xs text-red-600 mt-1">
+                {validationErrors.interviewers}
+              </p>
             )}
           </div>
 
           {/* Candidate Info */}
           <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-            <div className="text-sm font-medium text-gray-700 mb-1">Candidate:</div>
-            <div className="text-sm font-semibold text-gray-900">{candidateName}</div>
+            <div className="text-sm font-medium text-gray-700 mb-1">
+              Candidate:
+            </div>
+            <div className="text-sm font-semibold text-gray-900">
+              {candidateName}
+            </div>
             <div className="text-sm text-gray-600">{candidateEmail}</div>
           </div>
         </div>
@@ -409,7 +555,7 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
             className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {submitting && <Loader className="w-4 h-4 animate-spin" />}
-            {submitting ? 'Scheduling...' : 'Schedule Interview'}
+            {submitting ? "Scheduling..." : "Schedule Interview"}
           </button>
         </div>
       </div>
