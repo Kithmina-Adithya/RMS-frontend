@@ -11,6 +11,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
+import ScheduleModal from "./scheduleModal";
 
 interface InterviewProcess {
   interview_process_id: number;
@@ -51,23 +52,20 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedCandidate, setSelectedCandidate] = useState<(Candidate & { interview: InterviewDetail }) | null>(null);
 
   const navigate = useNavigate();
   const currentUser = authService.getCurrentUser();
   const itemsPerPage = 10;
 
   const fetchInterviewCandidates = async () => {
-    console.log("currentUser object:", currentUser);
-    console.log("user_id:", currentUser?.id);
-
     if (!vacancyId) {
-      console.warn("vacancyId is missing");
       setError("Vacancy ID is required");
       return;
     }
 
     if (!currentUser || !currentUser.id) {
-      console.warn("currentUser or id is missing:", currentUser);
       setError("User not authenticated");
       return;
     }
@@ -76,36 +74,22 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
       setLoading(true);
       setError(null);
 
-      console.log("Fetching with params:", {
-        vacancy_id: vacancyId,
-        userId: currentUser.id,
-      });
-
       const response = await api.post("/candidates/all", {
         vacancy_id: vacancyId,
         userId: currentUser.id,
       });
 
-      console.log("API Response:", response.data);
-
       if (response.data?.success && response.data?.data?.Interview_processing) {
         setCandidates(response.data.data.Interview_processing);
-        console.log(
-          "Candidates loaded:",
-          response.data.data.Interview_processing
-        );
       } else {
-        console.warn("Unexpected response structure:", response.data);
         setCandidates([]);
         setError("No candidates found or invalid response");
       }
     } catch (error: any) {
-      console.error("Error fetching candidates:", error);
       const errorMsg =
         error?.response?.data?.message ||
         error?.message ||
         "Failed to fetch candidates";
-      console.error("Backend response:", error?.response?.data);
       setError(errorMsg);
       setCandidates([]);
     } finally {
@@ -124,19 +108,31 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
     setCurrentPage(1);
   };
 
-  const filteredCandidates = candidates.filter((candidate) => {
-    const matchesSearch = candidate.candidate_name
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
-    return matchesSearch;
-  });
+  // Expand candidates with their interview details into individual rows
+  const getExpandedRows = () => {
+    const expanded: Array<Candidate & { interview: InterviewDetail }> = [];
+    candidates.forEach((candidate) => {
+      if (candidate.interview_details && candidate.interview_details.length > 0) {
+        candidate.interview_details.forEach((interview) => {
+          expanded.push({
+            ...candidate,
+            interview,
+          });
+        });
+      }
+    });
+    return expanded;
+  };
 
-  const totalPages = Math.ceil(filteredCandidates.length / itemsPerPage);
-  const startIdx = (currentPage - 1) * itemsPerPage;
-  const paginatedCandidates = filteredCandidates.slice(
-    startIdx,
-    startIdx + itemsPerPage
+  const expandedRows = getExpandedRows();
+
+  const filteredRows = expandedRows.filter((row) =>
+    row.candidate_name.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const totalPages = Math.ceil(filteredRows.length / itemsPerPage);
+  const startIdx = (currentPage - 1) * itemsPerPage;
+  const paginatedRows = filteredRows.slice(startIdx, startIdx + itemsPerPage);
 
   const getPageNumbers = () => {
     const pages: number[] = [];
@@ -160,33 +156,27 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
     return colors[status] || "bg-gray-100 text-gray-700";
   };
 
-  const getInterviewProcessNames = (processes?: InterviewDetail[]): string => {
-    if (!processes || processes.length === 0) return "N/A";
-    return processes.map((p) => p.interview_process_name).join(", ");
-  };
-
-  const getInterviewStatus = (details?: InterviewDetail[]): string => {
-    if (!details || details.length === 0) return "N/A";
-    return details[0].interview_status;
-  };
-
-  const handleFeedback = (candidate: Candidate) => {
+  const handleFeedback = (row: Candidate & { interview: InterviewDetail }) => {
     navigate(`/candidates/candidatesDetails/${vacancyId}/feedback`, {
       state: {
         candidate: {
-          name: candidate.candidate_name,
-          email: candidate.candidate_email,
-          processName: getInterviewProcessNames(candidate.interview_details),
-          application_id: candidate.application_id,
+          name: row.candidate_name,
+          email: row.candidate_email,
+          processName: row.interview.interview_process_name,
+          application_id: row.application_id,
           vacancy_id: vacancyId,
         },
       },
     });
   };
 
+  const handleScheduleClick = (row: Candidate & { interview: InterviewDetail }) => {
+    setSelectedCandidate(row);
+    setIsModalOpen(true);
+  };
+
   return (
-    <div>
-      {/* Debug Info */}
+    <div className="bg-white">
       {(loading || error) && (
         <div className="p-4 bg-blue-50 border-b border-blue-200">
           {loading && <p className="text-blue-700">Loading candidates...</p>}
@@ -194,7 +184,17 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
         </div>
       )}
 
-      {/* Search and Filter Bar */}
+      {selectedCandidate && (
+        <ScheduleModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          candidateName={selectedCandidate.candidate_name}
+          candidateEmail={selectedCandidate.candidate_email}
+          applicationId={selectedCandidate.application_id}
+          vacancyId={vacancyId}
+        />
+      )}
+
       <div className="p-4 flex flex-wrap gap-4 items-center border-b bg-white">
         <div className="flex-1 min-w-[200px] relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -209,16 +209,14 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
 
         <button
           onClick={resetFilters}
-          className="flex items-center gap-2 px-4 py-2 border border-gray-300 
-                                     rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
+          className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
         >
           <RotateCcw className="w-4 h-4" /> Reset
         </button>
       </div>
 
-      {/* Table */}
       <div className="overflow-x-auto">
-        {paginatedCandidates.length > 0 ? (
+        {paginatedRows.length > 0 ? (
           <table className="w-full">
             <thead>
               <tr className="border-b bg-gray-50">
@@ -226,13 +224,13 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                   Candidate Name
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                  Contact Details
+                  Email
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                  Interview Processes
+                  Interview Process
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                  Interview Status
+                  Status
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
                   Actions
@@ -240,40 +238,38 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {paginatedCandidates.map((candidate) => (
-                <tr key={candidate.application_id} className="hover:bg-gray-50">
+              {paginatedRows.map((row, idx) => (
+                <tr key={`${row.application_id}-${idx}`} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {candidate.candidate_name}
+                    {row.candidate_name}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    <div>{candidate.candidate_email}</div>
-                    <div>{candidate.candidate_phone_number}</div>
+                    {row.candidate_email}
                   </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                     <span className="inline-block bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-medium">
-                      {getInterviewProcessNames(candidate.interview_details)}
+                      {row.interview.interview_process_name}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
                       className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                        getInterviewStatus(candidate.interview_details)
+                        row.interview.interview_status
                       )}`}
                     >
-                      {getInterviewStatus(candidate.interview_details)}
+                      {row.interview.interview_status}
                     </span>
                   </td>
-
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() =>
                           navigate(
-                            `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
+                            `/candidates/viewCandidate/${vacancyId}/${row.application_id}`,
                             {
                               state: {
                                 job_profile_title: jobProfileTitle,
-                                candidate_name: candidate.candidate_name,
+                                candidate_name: row.candidate_name,
                               },
                             }
                           )
@@ -283,26 +279,35 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                         <Eye className="w-4 h-4" />
                         <span className="text-sm font-medium">View</span>
                       </button>
-                      {(getInterviewStatus(candidate.interview_details) ===
-                        "Scheduled" ||
-                        getInterviewStatus(candidate.interview_details) ===
-                          "Rescheduled") &&
-                        candidate.interview_details?.[0]?.meeting_link && (
+
+                      {(row.interview.interview_status === "Scheduled" ||
+                        row.interview.interview_status === "Rescheduled") &&
+                        row.interview.meeting_link && (
                           <a
-                            href={candidate.interview_details[0].meeting_link}
+                            href={row.interview.meeting_link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-2 px-3 py-2 bg-purple-50 text-purple-600 rounded-lg hover:bg-purple-100 transition-colors"
+                            className="flex items-center gap-2 px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
                           >
                             <LogIn className="w-4 h-4" />
                             <span className="text-sm font-medium">Join</span>
                           </a>
                         )}
-                      {getInterviewStatus(candidate.interview_details) ===
-                        "Done" && (
+
+                        {(row.interview.interview_status === "Canceled" ||
+                        row.interview.interview_status === "Not_attended") && (
+                          <button
+                        onClick={() => handleScheduleClick(row)}
+                        className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                      >
+                        Schedule
+                      </button>
+                        )}
+
+                      {row.interview.interview_status === "Done" && (
                         <button
-                          onClick={() => handleFeedback(candidate)}
-                          className="flex items-center gap-2 px-3 py-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors"
+                          onClick={() => handleFeedback(row)}
+                          className="flex items-center gap-2 px-3 py-2 bg-green-100 text-green-600 rounded-lg hover:bg-green-200 transition-colors"
                         >
                           <MessageSquare className="w-4 h-4" />
                           <span className="text-sm font-medium">Feedback</span>
@@ -323,7 +328,6 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
         )}
       </div>
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div className="px-6 py-4 flex items-center justify-between border-t bg-gray-50">
           <button
