@@ -191,6 +191,7 @@ export default function CandidateView() {
         status: ["Approved", "Interview_done"].includes(status)
           ? "done"
           : "pending",
+          
         person: null,
         assignedTo: null,
       },
@@ -372,41 +373,46 @@ export default function CandidateView() {
   };
 
   const renderStatusCards = () => {
-    return pipelineSteps.map((step) => {
-      const shouldShow =
-        step.status === "done" ||
-        step.status === "rejected" ||
-        step === nextPendingStep;
+  return pipelineSteps.map((step) => {
+    // Skip Interview Processing when it's pending
+    if (step.name === "Interview Done" && step.status === "Pending") {
+      return ;
+    }
 
-      if (!shouldShow) return null;
+    const shouldShow =
+      step.status === "done" ||
+      step.status === "rejected" ||
+      step === nextPendingStep;
 
-      return (
-        <div
-          key={step.name}
-          className="bg-white rounded-lg border border-gray-200 p-5 shadow-sm hover:shadow-md transition-shadow"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex-1">
-              <h3 className="font-semibold text-gray-800 mb-2 text-lg">
-                {step.name}
-              </h3>
-              <p className="text-sm text-gray-600">
-                {getStatusDescription(step)}
-              </p>
-            </div>
+    if (!shouldShow) return null;
 
-            <span
-              className={`px-4 py-2 rounded-full text-sm font-semibold ${getStatusBadgeColor(
-                step.status
-              )}`}
-            >
-              {getStatusBadgeText(step)}
-            </span>
+    return (
+      <div
+        key={step.name}
+        className="bg-white rounded-lg border border-gray-200 p-5 shadow-sm hover:shadow-md transition-shadow"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex-1">
+            <h3 className="font-semibold text-gray-800 mb-2 text-lg">
+              {step.name}
+            </h3>
+            <p className="text-sm text-gray-600">
+              {getStatusDescription(step)}
+            </p>
           </div>
+
+          <span
+            className={`px-4 py-2 rounded-full text-sm font-semibold ${getStatusBadgeColor(
+              step.status
+            )}`}
+          >
+            {getStatusBadgeText(step)}
+          </span>
         </div>
-      );
-    });
-  };
+      </div>
+    );
+  });
+};
 
   const renderPipelineIndicator = (status: string) => {
     if (status === "done") {
