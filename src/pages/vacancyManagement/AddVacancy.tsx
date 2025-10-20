@@ -21,6 +21,7 @@ interface JobProfile {
   status?: string;
   carder_amount: number;
   no_of_users: number;
+  department_name: string;
 }
 
 interface User {
@@ -328,27 +329,33 @@ const [errorMessage, setErrorMessage] = useState<string | null>(null);
       {jobProfileSearch && !formData.jobProfileId && (
         <div className="mt-1 max-h-40 overflow-y-auto border border-gray-200 rounded-lg bg-white shadow-sm">
           {filteredJobProfiles.length > 0 ? (
-            filteredJobProfiles.map((profile) => (
-              <div
-                key={profile.job_profile_id}
-                onClick={() => {
-                  setFormData((prev) => ({
-                    ...prev,
-                    jobProfileId: profile.job_profile_id,
-                  }));
-                  setJobProfileSearch(profile.job_profile_title);
-                  setSelectedJobProfile(profile);
-                }}
-                className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
-              >
-                {profile.job_profile_title}
-              </div>
-            ))
-          ) : (
-            <div className="px-3 py-2 text-gray-500 text-sm">
-              No matching job profiles
-            </div>
-          )}
+  filteredJobProfiles.map((profile) => (
+    <div
+      key={profile.job_profile_id}
+      onClick={() => {
+        setFormData((prev) => ({
+          ...prev,
+          jobProfileId: profile.job_profile_id,
+        }));
+        setJobProfileSearch(profile.job_profile_title);
+        setSelectedJobProfile(profile);
+      }}
+      className="px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0 flex flex-col"
+    >
+      <span className="font-medium text-gray-800">
+        {profile.job_profile_title}
+      </span>
+      <span className="text-xs text-gray-500">
+        Department: {profile.department_name}
+      </span>
+    </div>
+  ))
+) : (
+  <div className="px-3 py-2 text-gray-500 text-sm">
+    No matching job profiles
+  </div>
+)}
+
         </div>
       )}
     </>
