@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import HRDashboard from "./hrDashboard";
 import AdminDashboard from "./adminDashboard";
+import DepHeadDashboard from "./depHeadDashboard";
+import UserDashboard from "./userDashboard";
 
 
 const Dashboard: React.FC = () => {
@@ -27,6 +29,10 @@ const Dashboard: React.FC = () => {
       return <AdminDashboard />;
     case 2:
       return <HRDashboard />;
+    case 3:
+      return <DepHeadDashboard />;
+    case 4:
+      return <UserDashboard />; 
     default:
       return (
         <div className="p-6">
