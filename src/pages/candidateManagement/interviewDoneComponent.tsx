@@ -1,165 +1,304 @@
-import React, { useState } from 'react';
-import { Search, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Search, Eye, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import api from '../../services/api';
+import { authService } from '../../services/auth';
 
-const InterviewDoneComponent = () => {
+interface InterviewDoneCandidate {
+  application_id: number;
+  candidate_id: number;
+  candidate_name: string;
+  candidate_email: string;
+  candidate_phone_number: string;
+  application_status: string;
+  HR_Approval_status: string;
+  DPT_head_Approval_status: string;
+}
+
+interface InterviewDoneComponentProps {
+  vacancyId: string | undefined;
+  jobProfileTitle: string;
+}
+
+const InterviewDoneComponent: React.FC<InterviewDoneComponentProps> = ({
+  vacancyId,
+  jobProfileTitle,
+}) => {
+  const [candidates, setCandidates] = useState<InterviewDoneCandidate[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Sample data - replace with actual API data
-  const candidates = Array(14).fill(null).map((_, i) => ({
-    id: i + 1,
-    name: 'Kithmina Adithya',
-    email: 'adithya@gmail.com',
-    phone: '071 777 7777',
-    deptHeadApproval: 'Approved',
-    hrApproval: i % 3 === 0 ? 'Rejected' : 'Pending'
-  }));
+  const navigate = useNavigate();
+  const currentUser = authService.getCurrentUser();
+  const itemsPerPage = 10;
 
-  const totalPages = 40;
+  const fetchInterviewDoneCandidates = async () => {
+    if (!vacancyId) {
+      setError('Vacancy ID is required');
+      return;
+    }
+
+    if (!currentUser || !currentUser.id) {
+      setError('User not authenticated');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      console.log('Fetching interview done candidates with params:', {
+        vacancy_id: vacancyId,
+        userId: currentUser.id,
+      });
+
+      const response = await api.post('/candidates/all', {
+        vacancy_id: vacancyId,
+        userId: currentUser.id,
+      });
+
+      console.log('API Response:', response.data);
+
+      if (response.data?.success && response.data?.data?.Interview_done) {
+        setCandidates(response.data.data.Interview_done);
+        console.log('Interview Done candidates loaded:', response.data.data.Interview_done);
+      } else {
+        setError('No interview done candidates found');
+        setCandidates([]);
+      }
+    } catch (err: any) {
+      console.error('Error fetching candidates:', err);
+      const errorMsg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Failed to fetch candidates';
+      setError(errorMsg);
+      setCandidates([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (vacancyId && currentUser?.id) {
+      fetchInterviewDoneCandidates();
+    }
+  }, [vacancyId, currentUser?.id]);
+
+  const handleReset = () => {
+    setSearchTerm('');
+    setCurrentPage(1);
+  };
+
+  const filteredCandidates = candidates.filter((candidate) => {
+    const matchesSearch =
+      candidate.candidate_name
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      candidate.candidate_email
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase());
+    return matchesSearch;
+  });
+
+  const totalPages = Math.ceil(filteredCandidates.length / itemsPerPage);
+  const startIdx = (currentPage - 1) * itemsPerPage;
+  const paginatedCandidates = filteredCandidates.slice(
+    startIdx,
+    startIdx + itemsPerPage
+  );
+
+  const getPageNumbers = () => {
+    const pages: number[] = [];
+    const maxPages = Math.min(5, totalPages);
+    for (let i = 1; i <= maxPages; i++) {
+      pages.push(i);
+    }
+    return pages;
+  };
 
   const getApprovalColor = (status: string): string => {
     const colors: Record<string, string> = {
-      Approved: 'bg-green-100 text-green-700',
-      Pending: 'bg-yellow-100 text-yellow-700',
-      Rejected: 'bg-red-100 text-red-600',
+      approved: 'bg-green-100 text-green-700',
+      pending: 'bg-yellow-100 text-yellow-700',
+      rejected: 'bg-red-100 text-red-600',
     };
-    return colors[status] || 'bg-gray-100 text-gray-700';
+    return colors[status?.toLowerCase()] || 'bg-gray-100 text-gray-700';
   };
-  
-  
 
-  const getPageNumbers = () => {
-    const pages = [];
-    if (currentPage <= 2) {
-      pages.push(1, 2, 3, 4, 5);
-    } else if (currentPage >= totalPages - 1) {
-      pages.push(totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
-    } else {
-      pages.push(currentPage - 1, currentPage, currentPage + 1, currentPage + 2, currentPage + 3);
-    }
-    return pages.filter(p => p > 0 && p <= totalPages).slice(0, 5);
+  const getStatusText = (status: string): string => {
+    return status?.charAt(0).toUpperCase() + status?.slice(1).toLowerCase() || 'N/A';
   };
+
+  if (loading) {
+    return (
+      <div className="bg-white rounded-lg shadow">
+        <div className="p-6 text-center">
+          <p className="text-gray-600">Loading candidates...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-lg shadow">
+      {/* Error Message */}
+      {error && (
+        <div className="p-4 bg-red-50 border-b border-red-200">
+          <p className="text-red-700">{error}</p>
+        </div>
+      )}
+
       {/* Search Bar */}
-      <div className="p-4 border-b">
-        <div className="relative max-w-xs">
+      <div className="p-4 border-b flex gap-4 items-center">
+        <div className="relative flex-1 max-w-xs">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
           <input
             type="text"
-            placeholder="Search"
+            placeholder="Search by name or email"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
+        <button
+          onClick={handleReset}
+          className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors"
+        >
+          <RotateCcw className="w-4 h-4" />
+          <span className="text-sm">Reset</span>
+        </button>
       </div>
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b bg-gray-50">
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Candidate Name
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Contact Details
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Department Head Approval
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                HR Approval
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {candidates.map((candidate, index) => (
-              <tr 
-                key={candidate.id}
-                className={`${index === 10 ? 'bg-blue-50' : ''} hover:bg-gray-50 transition-colors`}
-              >
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm font-medium text-gray-900">{candidate.name}</div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="text-sm text-gray-600">{candidate.email}</div>
-                  <div className="text-sm text-gray-600">{candidate.phone}</div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`px-3 py-1 rounded-full text-xs font-medium ${getApprovalColor(candidate.deptHeadApproval)}`}>
-                    {candidate.deptHeadApproval}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`px-3 py-1 rounded-full text-xs font-medium ${getApprovalColor(candidate.hrApproval)}`}>
-                    {candidate.hrApproval}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <button className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors">
-                    <Eye className="w-4 h-4" />
-                    <span className="text-sm font-medium">View</span>
-                  </button>
-                </td>
+        {paginatedCandidates.length > 0 ? (
+          <table className="w-full">
+            <thead>
+              <tr className="border-b bg-gray-50">
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Candidate Name
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Contact Details
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  HR Approval
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Dept Head Approval
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Actions
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {paginatedCandidates.map((candidate) => (
+                <tr key={candidate.application_id} className="hover:bg-gray-50 transition-colors">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900">
+                      {candidate.candidate_name}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-600">
+                      {candidate.candidate_email}
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      {candidate.candidate_phone_number}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-medium ${getApprovalColor(
+                        candidate.HR_Approval_status
+                      )}`}
+                    >
+                      {getStatusText(candidate.HR_Approval_status)}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-medium ${getApprovalColor(
+                        candidate.DPT_head_Approval_status
+                      )}`}
+                    >
+                      {getStatusText(candidate.DPT_head_Approval_status)}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <button
+                      onClick={() =>
+                        navigate(
+                          `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
+                          {
+                            state: {
+                              job_profile_title: jobProfileTitle,
+                              candidate_name: candidate.candidate_name,
+                            },
+                          }
+                        )
+                      }
+                      className="flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
+                    >
+                      <Eye className="w-4 h-4" />
+                      <span className="text-sm font-medium">View</span>
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <div className="flex justify-center py-10 text-gray-500">
+            {loading ? 'Loading candidates...' : 'No interview done candidates found.'}
+          </div>
+        )}
       </div>
 
       {/* Pagination */}
-      <div className="px-6 py-4 flex items-center justify-between border-t bg-gray-50">
-        <button
-          onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-          disabled={currentPage === 1}
-          className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Previous
-        </button>
+      {totalPages > 1 && (
+        <div className="px-6 py-4 flex items-center justify-between border-t bg-gray-50">
+          <button
+            onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+            disabled={currentPage === 1}
+            className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Previous
+          </button>
 
-        <div className="flex items-center gap-2">
-          {getPageNumbers().map((page) => (
-            <button
-              key={page}
-              onClick={() => setCurrentPage(page)}
-              className={`min-w-[36px] h-9 px-3 text-sm rounded transition-colors ${
-                currentPage === page
-                  ? 'bg-blue-600 text-white'
-                  : 'text-gray-600 hover:bg-gray-100 border border-gray-300'
-              }`}
-            >
-              {page}
-            </button>
-          ))}
-          {currentPage < totalPages - 4 && (
-            <>
-              <span className="px-2 text-sm text-gray-600">...</span>
+          <div className="flex gap-2">
+            {getPageNumbers().map((page) => (
               <button
-                onClick={() => setCurrentPage(totalPages)}
-                className="min-w-[36px] h-9 px-3 text-sm rounded text-gray-600 hover:bg-gray-100 border border-gray-300 transition-colors"
+                key={page}
+                onClick={() => setCurrentPage(page)}
+                className={`min-w-[36px] px-3 py-1 text-sm rounded transition-colors ${
+                  currentPage === page
+                    ? 'bg-blue-600 text-white'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
               >
-                {totalPages}
+                {page}
               </button>
-            </>
-          )}
-        </div>
+            ))}
+          </div>
 
-        <button
-          onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-          disabled={currentPage === totalPages}
-          className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          Next
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
+          <button
+            onClick={() =>
+              setCurrentPage(Math.min(totalPages, currentPage + 1))
+            }
+            disabled={currentPage === totalPages}
+            className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            Next
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

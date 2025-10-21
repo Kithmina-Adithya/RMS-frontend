@@ -3,6 +3,7 @@ import { Upload, X, ChevronDown } from "lucide-react";
 import api from "../../services/api";
 import ApplicationDetailsReview from "./applicationDetails";
 import { useNavigate } from "react-router-dom";
+import { authService } from "../../services/auth";
 
 type JobProfile = {
   job_profile_id: number;
@@ -17,6 +18,7 @@ type ApplicationDetail = {
   email: string;
   phoneNumber: string;
   fileName: string;
+  isDuplicate?: boolean;
 };
 
 const UploadApplications = () => {
@@ -37,7 +39,7 @@ const UploadApplications = () => {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
-  // Auto-hide messages after 3 seconds
+  // Auto-hide messages after delay
   useEffect(() => {
     if (successMessage) {
       const timer = setTimeout(() => {
@@ -78,19 +80,10 @@ const UploadApplications = () => {
       setError("");
       try {
         const response = await api.get("/job-profiles/vacancy");
-
-        console.log("API Response:", response);
-
-        // Extract data from response
         const data = response.data?.data || response.data || [];
-
-        // Filter only job profiles that have vacancies
         const profilesWithVacancies = data.filter(
-          (profile: JobProfile) => profile.has_vacancies === true
+          (profile: JobProfile) => (profile.has_vacancies === true || profile.has_vacancies === false)
         );
-
-        console.log("Profiles with vacancies:", profilesWithVacancies);
-
         setJobProfiles(profilesWithVacancies);
 
         if (profilesWithVacancies.length === 0) {
@@ -176,97 +169,268 @@ const UploadApplications = () => {
     setIsDropdownOpen(false);
   };
 
-  // Mock function to extract data from PDFs
-  // Replace this with actual PDF parsing logic
+  const getUserIdFromStorage = (): string => {
+    const token = authService.getToken();
+    const userStr = localStorage.getItem("user");
+
+    if (!token) {
+      throw new Error("Authentication token not found. Please log in again.");
+    }
+
+    if (!userStr) {
+      throw new Error("User data not found. Please log in again.");
+    }
+
+    let user;
+    try {
+      user = JSON.parse(userStr);
+    } catch (parseError) {
+      throw new Error("Invalid user data. Please log in again.");
+    }
+
+    const performedByUserId = user.id || user.user_id || user.userId;
+
+    if (!performedByUserId) {
+      throw new Error("User ID not found. Please log in again.");
+    }
+
+    return performedByUserId;
+  };
+
+ 
+
   const extractDataFromPDFs = async (
     files: File[]
   ): Promise<ApplicationDetail[]> => {
-    // This is a mock implementation
-    // In real scenario, you would parse PDFs using a library or backend API
-    return files.map((file, index) => ({
-      id: `app-${Date.now()}-${index}`,
-      name: "Kithmina Adithya", // This should come from PDF parsing
-      email: "kithmina@gmail.com", // This should come from PDF parsing
-      phoneNumber: "077 777 7777", // This should come from PDF parsing
-      fileName: file.name,
-    }));
-  };
-
-  const handleSubmit = async () => {
-    if (!selectedJobProfile) {
-      setErrorMessage("Please select a job profile");
-      return;
-    }
-    if (selectedFiles.length === 0) {
-      setErrorMessage("Please upload at least one file");
-      return;
-    }
-
     try {
-      setLoading(true);
+      const performedByUserId = getUserIdFromStorage();
 
-      // Extract data from PDFs (this is where you'd call your PDF parsing logic)
-      const extractedData = await extractDataFromPDFs(selectedFiles);
-      setExtractedApplications(extractedData);
-
-      // Show review page
-      setShowReviewPage(true);
-      setLoading(false);
-    } catch (err) {
-      console.error("Failed to process applications:", err);
-      setErrorMessage("Failed to process applications. Please try again.");
-      setLoading(false);
-    }
-  };
-
-  const handlePrevious = () => {
-    setShowReviewPage(false);
-  };
-
-  const handleSaveApplications = async (applications: ApplicationDetail[]) => {
-    try {
-      setLoading(true);
-
-      // Create FormData for file upload
       const formData = new FormData();
+      formData.append("performedByUserId", performedByUserId);
       formData.append(
         "job_profile_id",
         selectedJobProfile!.job_profile_id.toString()
       );
 
-      // Append all files
-      selectedFiles.forEach((file) => {
-        formData.append(`files`, file);
+      files.forEach((file) => {
+        formData.append("cvs", file);
       });
 
-      // Append application details
-      formData.append("applications", JSON.stringify(applications));
+      const response = await api.post("/applications/extract", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
 
-      // Replace with your actual upload endpoint
-      // const response = await api.post("/applications/upload", formData, {
-      //   headers: {
-      //     "Content-Type": "multipart/form-data",
-      //   },
-      // });
+      const extractedCandidates = response.data?.data || [];
 
-      console.log("Submitting applications...");
-      console.log("Job Profile ID:", selectedJobProfile!.job_profile_id);
-      console.log("Files:", selectedFiles);
-      console.log("Application Details:", applications);
+      if (!extractedCandidates || extractedCandidates.length === 0) {
+        throw new Error(
+          "No data could be extracted from the uploaded files. Please check the PDFs and try again."
+        );
+      }
 
-      setLoading(false);
-      setSuccessMessage(`${applications.length} application(s) uploaded for ${selectedJobProfile?.job_profile_title} position successfully!`);
+      console.log("Extracted candidates from backend:", extractedCandidates);
 
-      // Delay navigation to allow success message to be visible
-      setTimeout(() => {
-        handleCancel();
-      }, 3000); // Wait 3 seconds before navigating away
-    } catch (err) {
-      console.error("Failed to upload applications:", err);
-      setErrorMessage("Failed to upload applications. Please try again.");
-      setLoading(false);
+      return extractedCandidates.map((candidate: any, index: number) => {
+        const mappedCandidate = {
+          id: `app-${Date.now()}-${index}`,
+          name: (candidate.name || candidate.full_name || "").trim(),
+          email: (candidate.email || "").trim(),
+          phoneNumber: (candidate.phone_number || candidate.phone || "").trim(),
+          fileName: files[index]?.name || `document-${index + 1}.pdf`,
+          isDuplicate: false,
+        };
+
+        console.log(`Mapped candidate ${index}:`, mappedCandidate);
+        return mappedCandidate;
+      });
+    } catch (error: any) {
+      console.error("PDF extraction failed:", error);
+      throw error;
     }
   };
+
+  const getBackendErrorMessage = (err: any): string => {
+    if (err.response?.data?.message) {
+      return err.response.data.message;
+    }
+
+    if (
+      err.response?.data?.details &&
+      Array.isArray(err.response.data.details)
+    ) {
+      return err.response.data.details[0]?.message || "An error occurred";
+    }
+
+    if (err.response?.data?.error) {
+      return err.response.data.error;
+    }
+
+    if (err.message) {
+      return err.message;
+    }
+
+    return "An unexpected error occurred. Please try again.";
+  };
+
+  const validateApplications = (apps: ApplicationDetail[]): string | null => {
+    for (const app of apps) {
+      if (!app.name?.trim()) return "All applications must have a name";
+      if (!app.email?.trim()) return "All applications must have an email";
+      if (!app.phoneNumber?.trim())
+        return "All applications must have a phone number";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(app.email))
+        return "Invalid email format";
+    }
+    return null;
+  };
+
+const handleSubmit = async () => {
+  if (!selectedJobProfile) {
+    setErrorMessage("Please select a job profile");
+    return;
+  }
+  if (selectedFiles.length === 0) {
+    setErrorMessage("Please upload at least one file");
+    return;
+  }
+
+  try {
+    setLoading(true);
+    setErrorMessage("");
+
+    const extractedData = await extractDataFromPDFs(selectedFiles);
+
+    if (!extractedData || extractedData.length === 0) {
+      setErrorMessage(
+        "No data could be extracted from the uploaded files. Please check the PDFs and try again."
+      );
+      setLoading(false);
+      return;
+    }
+
+    // ✅ SET THE EXTRACTED DATA TO STATE
+    setExtractedApplications(extractedData);
+    
+    // ✅ THEN SHOW THE REVIEW PAGE
+    setShowReviewPage(true);
+  } catch (err: any) {
+    console.error("Failed to process applications:", err);
+    const errorMsg = getBackendErrorMessage(err);
+    setErrorMessage(errorMsg);
+  } finally {
+    setLoading(false);
+  }
+};
+
+  const handlePrevious = () => {
+    setShowReviewPage(false);
+  };
+
+const handleSaveApplications = async (
+  applications: ApplicationDetail[]
+) => {
+  if (!selectedJobProfile) {
+    setErrorMessage("No job profile selected");
+    return;
+  }
+
+  if (!applications || applications.length === 0) {
+    setErrorMessage("No applications to save");
+    return;
+  }
+
+  // Validate all fields are filled
+  const validationError = validateApplications(applications);
+  if (validationError) {
+    setErrorMessage(validationError);
+    return;
+  }
+
+  try {
+    setLoading(true);
+    setErrorMessage("");
+
+    // Get user ID
+    const performedByUserId = getUserIdFromStorage();
+
+    // Upload each application individually
+    let successCount = 0;
+    let failedCount = 0;
+    const failedApplications: string[] = [];
+
+    for (let i = 0; i < applications.length; i++) {
+      const app = applications[i];
+      
+      try {
+        // Create FormData for each application
+        const formData = new FormData();
+        
+        // Add required fields
+        formData.append("job_profile_id", selectedJobProfile.job_profile_id.toString());
+        formData.append("performedByUserId", performedByUserId);
+        
+        // Add single application data
+        formData.append("name", app.name.trim());
+        formData.append("email", app.email.trim());
+        formData.append("phone_number", app.phoneNumber.trim());
+        
+        // Add corresponding PDF file
+        if (selectedFiles[i]) {
+          formData.append("cvs", selectedFiles[i]);
+        }
+
+        console.log(`Uploading application ${i + 1}/${applications.length}:`, {
+          name: app.name.trim(),
+          email: app.email.trim(),
+          phone_number: app.phoneNumber.trim(),
+          file: selectedFiles[i]?.name,
+        });
+
+        // Make individual request
+        const response = await api.post("/applications/save", formData, {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        });
+
+        console.log(`✅ Application ${i + 1} uploaded successfully:`, response.data);
+        successCount++;
+
+      } catch (err: any) {
+        console.error(`❌ Failed to upload application ${i + 1}:`, err);
+        failedCount++;
+        failedApplications.push(`${app.name} (${app.email})`);
+      }
+    }
+
+    // Show summary message
+    if (failedCount === 0) {
+      setSuccessMessage(
+        `All ${successCount} application(s) uploaded for ${selectedJobProfile.job_profile_title} position successfully!`
+      );
+      setTimeout(() => {
+        handleCancel();
+      }, 3000);
+    } else if (successCount === 0) {
+      setErrorMessage(
+        `Failed to upload all ${failedCount} application(s). Please try again.`
+      );
+    } else {
+      setErrorMessage(
+        `${successCount} application(s) uploaded successfully, but ${failedCount} failed: ${failedApplications.join(", ")}`
+      );
+    }
+
+  } catch (err: any) {
+    console.error("❌ Error in batch upload process:", err);
+    const errorMsg = getBackendErrorMessage(err);
+    setErrorMessage(errorMsg);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <>
@@ -337,7 +501,6 @@ const UploadApplications = () => {
 
       <div className="min-h-screen bg-gray-50 p-6">
         <div className="max-w-7xl mx-auto">
-          {/* Header */}
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
               Upload applications
@@ -349,9 +512,7 @@ const UploadApplications = () => {
           </div>
 
           {!showReviewPage ? (
-            /* Upload Form */
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              {/* Job Profile Dropdown */}
               <div className="mb-6">
                 <label className="block text-sm font-medium text-gray-900 mb-2">
                   Select Job Profile
@@ -381,7 +542,6 @@ const UploadApplications = () => {
                     <ChevronDown className="w-5 h-5 text-gray-400" />
                   </div>
 
-                  {/* Dropdown Menu */}
                   {isDropdownOpen && jobProfiles.length > 0 && (
                     <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                       {jobProfiles.map((profile) => (
@@ -405,7 +565,6 @@ const UploadApplications = () => {
                 {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
               </div>
 
-              {/* File Upload Area */}
               <input
                 id="file-upload"
                 type="file"
@@ -460,7 +619,6 @@ const UploadApplications = () => {
                 )}
               </label>
 
-              {/* Selected Files List */}
               {selectedFiles.length > 0 && (
                 <div className="mt-4 space-y-2">
                   <p className="text-sm font-medium text-gray-700">
@@ -509,7 +667,6 @@ const UploadApplications = () => {
                 </div>
               )}
 
-              {/* Action Buttons */}
               <div className="flex justify-end gap-3 mt-6">
                 <button
                   onClick={handleCancel}
@@ -529,7 +686,6 @@ const UploadApplications = () => {
               </div>
             </div>
           ) : (
-            /* Application Details Review */
             <ApplicationDetailsReview
               jobProfileTitle={selectedJobProfile?.job_profile_title || ""}
               applications={extractedApplications}

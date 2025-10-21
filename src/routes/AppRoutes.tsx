@@ -23,9 +23,13 @@ import AddVacancyPage from "../pages/vacancyManagement/AddVacancy.tsx";
 import CandidateManagement from "../pages/candidateManagement/candidateManagement.tsx";
 import UploadApplications from "../pages/candidateManagement/uploadApplications.tsx";
 import CandidatesDetails from "../pages/candidateManagement/candidatesDetails.tsx";
+import FeedbackForm from "../pages/candidateManagement/feedbackForm.tsx";
+import CandidateView from "../pages/candidateManagement/viewCandidate.tsx"
+import PendingCandidateView from "../pages/candidateManagement/viewPendingCandidate.tsx"
 import Settings from "../pages/settings.tsx";
 import Logs from "../pages/logs.tsx";
-import AdminDashboard from "../pages/Dashboards/adminDashboard.tsx";
+import Dashboard from "../pages/Dashboards/dashboard.tsx";
+
 
 
 // Role-based route guard component
@@ -52,7 +56,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Layout>
-              <AdminDashboard />
+              <Dashboard />
             </Layout>
           </ProtectedRoute>
         }
@@ -183,7 +187,7 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/candidates/candidatesDetails"
+        path="/candidates/candidatesDetails/:id"
         element={
           <ProtectedRoute>
             <Layout>
@@ -192,6 +196,39 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      
+      <Route
+        path="/candidates/viewCandidate/:vacancyId/:applicationId"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <CandidateView />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/candidates/candidatesDetails/:vacancyId/feedback"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <FeedbackForm />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/candidates/candidatesDetails/:vacancyId/:applicationId"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <PendingCandidateView />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+
+
       <Route
         path="/candidates/vacancy/:id"
         element={

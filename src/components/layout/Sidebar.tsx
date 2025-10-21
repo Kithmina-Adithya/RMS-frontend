@@ -16,6 +16,7 @@ import {
   UserSearch,
   BarChart3,
   ListChecks,
+  User,
 } from "lucide-react";
 import orelLogo from "../../assets/images/sidebar/rmsLogo.jpg";
 import smallLogo from "../../assets/images/sidebar/rmsMiniLogo.jpeg";
@@ -43,18 +44,19 @@ const featureGroups: Record<
     path: "/job-profile",
     prefix: "JP",
   },
-  Candidates: {
-    icon: UserSearch,
-    label: "Candidates",
-    path: "/candidates",
-    prefix: "CM",
-  },
   Vacancies: {
     icon: FileBadge,
     label: "Vacancies",
     path: "/vacancy",
     prefix: "VM",
   },
+  Candidates: {
+    icon: UserSearch,
+    label: "Candidates",
+    path: "/candidates",
+    prefix: "CM",
+  },
+  
   
 };
 
@@ -334,14 +336,14 @@ const Sidebar = () => {
             {showProfileModal && (
               <>
                 {!isCollapsed ? (
-                  <div className="absolute bottom-full right-0 mb-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-1 z-50">
+                  <div className="absolute bottom-full right-0 mb-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 rounded-ld py-1 px-1 z-50">
                     <Link
                       to="/settings"
                       className="flex items-center px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
                       onClick={() => setShowProfileModal(false)}
                     >
-                      <Settings className="h-4 w-4 mr-3" />
-                      Settings
+                      <User className="h-4 w-4 mr-3" />
+                      My Profile
                     </Link>
                     <button
                       onClick={handleConfirm}
