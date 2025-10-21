@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Users, Building2, Layers, UserPlus, Activity, Shield, TrendingUp, TrendingDown, CheckCircle, XCircle, AlertCircle } from "lucide-react";
-import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { Users, Building2, Layers, UserPlus, Activity, TrendingUp, TrendingDown, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 
 // Types
 type DashboardStats = {
