@@ -18,7 +18,6 @@ const HeaderNav = () => {
     "/vacancy": "Vacancies",
     "/vacancy/add": "Add Vacancy",
     "/candidates": "Candidate Management",
-    "/candidates/upload-applications": "Upload Applications",
     "/maintenance": "System Maintenance",
     "/system/assignfeatures": "Assign Features",
     "/system/logs": "Activity Logs",
@@ -80,6 +79,11 @@ const HeaderNav = () => {
   // Edit users
   if (pathSegments[0] === "users" && pathSegments[1] === "editusers") {
     return "Edit User";
+  }
+
+  // Upload Applications
+  if (pathSegments[0] === "candidates" && pathSegments[1] === "upload-applications") {
+    return "Upload Applications";
   }
 
   // Customize features

@@ -82,7 +82,7 @@ const UploadApplications = () => {
         const response = await api.get("/job-profiles/vacancy");
         const data = response.data?.data || response.data || [];
         const profilesWithVacancies = data.filter(
-          (profile: JobProfile) => profile.has_vacancies === true
+          (profile: JobProfile) => (profile.has_vacancies === true || profile.has_vacancies === false)
         );
         setJobProfiles(profilesWithVacancies);
 

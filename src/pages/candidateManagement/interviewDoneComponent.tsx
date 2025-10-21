@@ -61,9 +61,9 @@ const InterviewDoneComponent: React.FC<InterviewDoneComponentProps> = ({
 
       console.log('API Response:', response.data);
 
-      if (response.data?.success && response.data?.data?.Interview_Done) {
-        setCandidates(response.data.data.Interview_Done);
-        console.log('Interview Done candidates loaded:', response.data.data.Interview_Done);
+      if (response.data?.success && response.data?.data?.Interview_done) {
+        setCandidates(response.data.data.Interview_done);
+        console.log('Interview Done candidates loaded:', response.data.data.Interview_done);
       } else {
         setError('No interview done candidates found');
         setCandidates([]);

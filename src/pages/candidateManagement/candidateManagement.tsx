@@ -22,6 +22,7 @@ type Vacancy = {
   job_profile_id: number;
   job_profile_title: string;
   department_name: string;
+  department_id: number; 
   carder_amount: number;
   count: number;
   start_date: string;
@@ -42,7 +43,6 @@ const CandidateManagement = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [, setUserDepartmentName] = useState<string>("");
   const [openDepartmentDropdown, setOpenDepartmentDropdown] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [vacancies, setVacancies] = useState<Vacancy[]>([]);
@@ -64,22 +64,37 @@ const CandidateManagement = () => {
   const fetchVacancies = async () => {
     try {
       setLoading(true);
-      const response = await api.get("/vacancy/candidate/active");
+      let response;
+
+      // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
+      if (isDepartmentSpecificUser && userDepartmentId) {
+        // Fetch vacancies for specific department
+        response = await api.get(`/vacancy/candidate/active/department/${userDepartmentId}`);
+      } else {
+        // Fetch all vacancies for other users
+        response = await api.get("/vacancy/candidate/active");
+      }
       
       if (response.data && response.data.data) {
         const vacanciesData = Array.isArray(response.data.data)
           ? response.data.data
           : [response.data.data];
-        setVacancies(vacanciesData);
+        
+        // Filter vacancies by department if user is department-specific
+        let filteredVacancies = vacanciesData;
+        if (isDepartmentSpecificUser && userDepartmentId) {
+          filteredVacancies = vacanciesData.filter(
+            (vacancy: Vacancy) => vacancy.department_id === userDepartmentId
+          );
+        }
+        
+        setVacancies(filteredVacancies);
 
-        // Extract unique departments from vacancies
+        // Extract unique departments from filtered vacancies
         const uniqueDepts = Array.from(
-          new Map(
-            vacanciesData.map((vacancy: Vacancy) => [
-              vacancy.department_name,
-              vacancy.department_name,
-            ])
-          ).values()
+          new Set(
+            filteredVacancies.map((vacancy: Vacancy) => vacancy.department_name)
+          )
         );
 
         const deptArray = uniqueDepts.map((dept, idx) => ({
@@ -104,6 +119,7 @@ const CandidateManagement = () => {
         try {
           response = await api.get(`/departments/${userDepartmentId}`);
         } catch (error) {
+          console.log("Single department endpoint failed, fetching all and filtering", error);
           response = await api.get("/departments");
         }
       } else {
@@ -122,7 +138,7 @@ const CandidateManagement = () => {
         }
       }
 
-      const validDepartments = departmentData
+      let validDepartments = departmentData
         .filter(
           (dept: any) => dept && dept.department_id && dept.department_name
         )
@@ -131,16 +147,18 @@ const CandidateManagement = () => {
           name: dept.department_name,
         }));
 
+      // Filter departments for department-specific users
+      if (isDepartmentSpecificUser && userDepartmentId) {
+        validDepartments = validDepartments.filter(
+          (dept: { id: any }) => dept.id === userDepartmentId
+        );
+      }
+
       setDepartments(validDepartments);
 
-      if (isDepartmentSpecificUser && userDepartmentId) {
-        const userDept = validDepartments.find(
-          (d) => d.id === userDepartmentId
-        );
-        if (userDept) {
-          setDepartmentFilter(userDept.id.toString());
-          setUserDepartmentName(userDept.name);
-        }
+      // Auto-select department for department-specific users
+      if (isDepartmentSpecificUser && userDepartmentId && validDepartments.length > 0) {
+        setDepartmentFilter(validDepartments[0].name);
       }
     } catch (error) {
       console.error("Failed to fetch departments:", error);
@@ -154,8 +172,12 @@ const CandidateManagement = () => {
 
   const handleReset = () => {
     setSearchTerm("");
+    // Keep department filter for department-specific users
     if (isDepartmentSpecificUser && userDepartmentId) {
-      setDepartmentFilter(userDepartmentId.toString());
+      const userDept = departments.find((d) => d.id === userDepartmentId);
+      if (userDept) {
+        setDepartmentFilter(userDept.name);
+      }
     } else {
       setDepartmentFilter("");
     }
@@ -166,10 +188,16 @@ const CandidateManagement = () => {
     const matchesSearch = vacancy.job_profile_title
       .toLowerCase()
       .includes(searchTerm.toLowerCase());
+    
     let matchesDepartment = true;
-    if (departmentFilter) {
+    
+    // For department-specific users, always filter by their department
+    if (isDepartmentSpecificUser && userDepartmentId) {
+      matchesDepartment = vacancy.department_id === userDepartmentId;
+    } else if (departmentFilter) {
       matchesDepartment = vacancy.department_name === departmentFilter;
     }
+    
     return matchesSearch && matchesDepartment;
   });
 
@@ -212,6 +240,11 @@ const CandidateManagement = () => {
           <div>
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
               Candidates
+              {isDepartmentSpecificUser && departments.length > 0 && (
+                <span className="text-lg font-normal text-gray-600 ml-2">
+                  - {departments[0]?.name}
+                </span>
+              )}
             </h1>
             <p className="text-sm text-gray-600">
               Manage and review all candidates under your assigned vacancies.
@@ -258,7 +291,7 @@ const CandidateManagement = () => {
                   : "text-gray-500"
               }`}
             >
-              {departmentFilter || "Department Name"}
+              {departmentFilter || "All Departments"}
               <ChevronDown className="w-4 h-4 ml-2" />
             </button>
 

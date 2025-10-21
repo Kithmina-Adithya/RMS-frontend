@@ -96,7 +96,7 @@ export default function CandidateView() {
           assignedTo: null,
         },
         {
-          name: "Interview_done",
+          name: "Interview Done",
           status: "rejected",
           person: null,
           assignedTo: null,
@@ -132,7 +132,7 @@ export default function CandidateView() {
           assignedTo: null,
         },
         {
-          name: "Interview_done",
+          name: "Interview Done",
           status: "done",
           person: null,
           assignedTo: null,

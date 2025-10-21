@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Mail, Phone, Briefcase, Eye, CheckCircle, X } from "lucide-react";
 import { authService } from "../../services/auth";
 import api from "../../services/api";
@@ -47,8 +47,9 @@ export default function CandidateView() {
   const [error, setError] = useState<string | null>(null);
 
   const currentUser = authService.getCurrentUser();
-  const allowedFeatureIds: string[] = currentUser?.feature_ids || [];
-  const hasShortlistRejectApplication = allowedFeatureIds.includes("CM001");
+  
+
+  const navigate = useNavigate();
 
   // Fetch candidate details
   useEffect(() => {
@@ -103,6 +104,7 @@ export default function CandidateView() {
         {
           userId: currentUser?.id,
         }
+        
       );
 
       if (response.data?.success) {
@@ -112,6 +114,10 @@ export default function CandidateView() {
           status: "Selected",
         });
       }
+      navigate(
+        `/candidates/candidatesDetails/${candidateData.vacancy_id}`,
+        { replace: true }
+      );
     } catch (error: any) {
       console.error("Error Shortlisting candidate:", error);
       alert("Failed to Shortlist candidate");
