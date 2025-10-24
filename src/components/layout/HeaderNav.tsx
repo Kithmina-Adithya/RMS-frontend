@@ -59,7 +59,7 @@ const HeaderNav = () => {
     return state?.jobProfileTitle || state?.job_profile_title || "Candidates Details";
   }
 
-  // ✅ View Candidate (/candidates/viewCandidate/:vacancyId/:applicationId)
+  // View Candidate (/candidates/viewCandidate/:vacancyId/:applicationId)
   if (
     pathSegments[0] === "candidates" &&
     pathSegments[1] === "viewCandidate" &&
@@ -67,7 +67,8 @@ const HeaderNav = () => {
   ) {
     return state?.candidate_name || "Candidate Details";
   }
-  // ✅ View Candidate (/candidates/viewCandidate/:vacancyId/:applicationId)
+  
+  // View Candidate (/candidates/viewCandidate/:vacancyId/:applicationId)
   if (
     pathSegments[0] === "candidates" &&
     pathSegments[1] === "candidatesDetails" &&

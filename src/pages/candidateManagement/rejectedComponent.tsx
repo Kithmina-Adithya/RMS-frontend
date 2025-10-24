@@ -218,7 +218,7 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({
                     <button
                       onClick={() =>
                         navigate(
-                          `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
+                          `/candidates/candidatesDetails/${vacancyId}/${candidate.application_id}`,
                           {
                             state: {
                               job_profile_title: jobProfileTitle,

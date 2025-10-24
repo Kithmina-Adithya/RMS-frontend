@@ -387,7 +387,7 @@ const VacancyManagement = () => {
           <Clock className="w-6 h-6 text-yellow-600" />
         </div>
 
-        <span className="border border-gray-300 text-gray-700 px-6 py-2 rounded-full text-sm">
+        <span className="border border-yellow-400 bg-yellow-50text-gray-700 px-6 py-2 rounded-full text-sm">
           {vac.vacancies || 0} vacancies
         </span>
       </div>
@@ -427,7 +427,7 @@ const VacancyManagement = () => {
             </svg>
           </div>
         </div>
-        <span className="border border-gray-300 text-gray-700 px-6 py-2 rounded-full text-sm">
+        <span className="border border-green-400 bg-green-50 text-gray-700 px-6 py-2 rounded-full text-sm">
           {vac.vacancies || 0} vacancies
         </span>
       </div>
@@ -467,7 +467,7 @@ const VacancyManagement = () => {
             </svg>
           </div>
         </div>
-        <span className="border border-gray-300 text-gray-700 px-6 py-2 rounded-full text-sm">
+        <span className="border border-red-400 bg-red-50 text-gray-700 px-6 py-2 rounded-full text-sm">
           {vac.vacancies || 0} vacancies
         </span>
       </div>

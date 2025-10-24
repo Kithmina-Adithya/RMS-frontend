@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCcw,
+  CheckCircle,
 } from "lucide-react";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
@@ -215,12 +216,13 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
                         onClick={() => handleRecruitClick(candidate)}
                         className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
                       >
+                        <CheckCircle className="w-4 h-4 inline-block mr-2 mb-1" />
                         Recruit
                       </button>
                       <button
                         onClick={() =>
                           navigate(
-                            `/candidates/viewCandidate/${vacancyId}/${candidate.application_id}`,
+                            `/candidates/candidatesDetails/${vacancyId}/${candidate.application_id}`,
                             {
                               state: {
                                 job_profile_title: jobProfileTitle,
