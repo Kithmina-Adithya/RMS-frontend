@@ -7,6 +7,7 @@ import {
   ChevronRight,
   MessageSquare,
   LogIn,
+  Calendar,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
@@ -148,10 +149,9 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
       Scheduled: "bg-green-100 text-green-700",
       Rescheduled: "bg-green-100 text-green-700",
       Pending: "bg-yellow-100 text-yellow-700",
-      "Not Attend": "bg-red-100 text-red-600",
+      Not_attended: "bg-red-100 text-red-600",
       Cancel: "bg-red-100 text-red-600",
-      Done: "bg-green-100 text-green-700",
-      Interview_processing: "bg-blue-100 text-blue-700",
+      Done: "bg-purple-100 text-purple-700",
     };
     return colors[status] || "bg-gray-100 text-gray-700";
   };
@@ -159,12 +159,13 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
   const handleFeedback = (row: Candidate & { interview: InterviewDetail }) => {
     navigate(`/candidates/candidatesDetails/${vacancyId}/feedback`, {
       state: {
-        candidate: {
-          name: row.candidate_name,
-          email: row.candidate_email,
-          processName: row.interview.interview_process_name,
+        interviewData: {
+          interview_id: row.interview.interview_id,
           application_id: row.application_id,
-          vacancy_id: vacancyId,
+          user_id: currentUser?.id,
+          candidateName: row.candidate_name,
+          candidateEmail: row.candidate_email,
+          processName: row.interview.interview_process_name,
         },
       },
     });
@@ -224,7 +225,7 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                   Candidate Name
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                  Email
+                  Contact Details
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
                   Interview Process
@@ -243,8 +244,13 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {row.candidate_name}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {row.candidate_email}
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-600">
+                      {row.candidate_email}
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      {row.candidate_phone_number}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                     <span className="inline-block bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-medium">
@@ -265,7 +271,7 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                       <button
                         onClick={() =>
                           navigate(
-                            `/candidates/viewCandidate/${vacancyId}/${row.application_id}`,
+                            `/candidates/candidatesDetails/${vacancyId}/${row.application_id}`,
                             {
                               state: {
                                 job_profile_title: jobProfileTitle,
@@ -287,27 +293,36 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                             href={row.interview.meeting_link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-2 px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
+                            className="flex items-center gap-2 px-3 py-2 bg-green-100 text-green-600 rounded-lg hover:bg-green-200 transition-colors"
                           >
                             <LogIn className="w-4 h-4" />
                             <span className="text-sm font-medium">Join</span>
                           </a>
                         )}
 
-                        {(row.interview.interview_status === "Canceled" || row.interview.interview_status === "Pending" ||
-                        row.interview.interview_status === "Not_attended") && (
+                        { row.interview.interview_status === "Pending" && (
+                          <button
+                        onClick={() => handleScheduleClick(row)}
+                        className="px-3 py-2 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition-colors"
+                      >
+                        <Calendar className="w-4 h-4 inline-block mr-2 mb-1" />
+                        Schedule
+                      </button>
+                        )}
+
+                        {(row.interview.interview_status === "Canceled" || row.interview.interview_status === "Not_attended") && (
                           <button
                         onClick={() => handleScheduleClick(row)}
                         className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
                       >
-                        Schedule
+                        Reschedule
                       </button>
                         )}
 
                       {row.interview.interview_status === "Done" && (
                         <button
                           onClick={() => handleFeedback(row)}
-                          className="flex items-center gap-2 px-3 py-2 bg-green-100 text-green-600 rounded-lg hover:bg-green-200 transition-colors"
+                          className="flex items-center gap-2 px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
                         >
                           <MessageSquare className="w-4 h-4" />
                           <span className="text-sm font-medium">Feedback</span>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import api from "../../services/api";
+import { authService } from "../../services/auth";
 
 interface ApprovalModalProps {
   isOpen: boolean;
@@ -23,6 +24,8 @@ export default function ApprovalModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const currentUser = authService.getCurrentUser();
+
   const handleSubmit = async () => {
     if (!action) {
       setError("Please select an action");
@@ -34,21 +37,29 @@ export default function ApprovalModal({
       return;
     }
 
+    if (!currentUser?.id) {
+      setError("User not authenticated");
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
 
       const payload = {
         application_id: applicationId,
-        vacancy_id: vacancyId,
-        action: action === "approve" ? "Approved" : "Rejected",
-        reason: action === "reject" ? reason : null,
+        userId: currentUser.id,
+        Status: action === "approve" ? "Approved" : "Not_approved",
+        ...(action === "reject" && { rejectReason: reason.trim() }),
       };
+
+      console.log("Submitting approval:", payload);
 
       const response = await api.post("/candidates/approval", payload);
 
+      console.log("API Response:", response.data);
+
       if (response.data?.success) {
-        // Show success message and close modal
         alert(
           `Candidate ${action === "approve" ? "approved" : "rejected"} successfully!`
         );
@@ -79,14 +90,31 @@ export default function ApprovalModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-blue-100/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <h2 className="text-xl font-bold text-gray-800">
             Approval Decision
           </h2>
-
+          <button
+            onClick={resetModal}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+          >
+            <svg
+              className="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
         </div>
 
         {/* Content */}
@@ -100,7 +128,36 @@ export default function ApprovalModal({
           {/* Error Message */}
           {error && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-sm text-red-700">{error}</p>
+              <div className="flex items-start">
+                <div className="flex-shrink-0">
+                  <svg
+                    className="h-5 w-5 text-red-400"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </div>
+                <div className="ml-3">
+                  <p className="text-sm text-red-800">{error}</p>
+                </div>
+                <button
+                  onClick={() => setError(null)}
+                  className="ml-auto flex-shrink-0 text-red-400 hover:text-red-600"
+                >
+                  <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                      fillRule="evenodd"
+                      d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </button>
+              </div>
             </div>
           )}
 
@@ -109,7 +166,8 @@ export default function ApprovalModal({
             <p className="font-semibold text-gray-800">Select Action</p>
 
             {/* Approve Option */}
-            <label className="flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all"
+            <label
+              className="flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all"
               style={{
                 borderColor: action === "approve" ? "#10b981" : "#e5e7eb",
                 backgroundColor: action === "approve" ? "#ecfdf5" : "#f9fafb",
@@ -125,7 +183,8 @@ export default function ApprovalModal({
                   setReason("");
                   setError(null);
                 }}
-                className="w-4 h-4"
+                className="w-4 h-4 text-green-600 focus:ring-green-500"
+                disabled={loading}
               />
               <span className="ml-3 flex-1">
                 <p className="font-medium text-gray-800">Approve</p>
@@ -135,7 +194,8 @@ export default function ApprovalModal({
             </label>
 
             {/* Reject Option */}
-            <label className="flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all"
+            <label
+              className="flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all"
               style={{
                 borderColor: action === "reject" ? "#ef4444" : "#e5e7eb",
                 backgroundColor: action === "reject" ? "#fef2f2" : "#f9fafb",
@@ -150,7 +210,8 @@ export default function ApprovalModal({
                   setAction("reject");
                   setError(null);
                 }}
-                className="w-4 h-4"
+                className="w-4 h-4 text-red-600 focus:ring-red-500"
+                disabled={loading}
               />
               <span className="ml-3 flex-1">
                 <p className="font-medium text-gray-800">Reject</p>
@@ -163,8 +224,11 @@ export default function ApprovalModal({
           {/* Rejection Reason */}
           {action === "reject" && (
             <div className="space-y-2 animate-in fade-in">
-              <label htmlFor="reason" className="block text-sm font-medium text-gray-700">
-                Reason for Rejection *
+              <label
+                htmlFor="reason"
+                className="block text-sm font-medium text-gray-700"
+              >
+                Reason for Rejection <span className="text-red-500">*</span>
               </label>
               <textarea
                 id="reason"
@@ -173,6 +237,7 @@ export default function ApprovalModal({
                 placeholder="Please provide a reason for rejection..."
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent resize-none"
                 rows={4}
+                disabled={loading}
               />
               <p className="text-xs text-gray-500">
                 This reason will be communicated to the candidate.
@@ -186,14 +251,14 @@ export default function ApprovalModal({
           <button
             onClick={resetModal}
             disabled={loading}
-            className="flex-1 px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 font-medium transition-colors disabled:opacity-50"
+            className="flex-1 px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={loading || !action}
-            className={`flex-1 px-4 py-2 text-white rounded-lg font-medium transition-colors disabled:opacity-50 ${
+            className={`flex-1 px-4 py-2 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
               action === "approve"
                 ? "bg-green-600 hover:bg-green-700"
                 : action === "reject"
@@ -201,7 +266,35 @@ export default function ApprovalModal({
                 : "bg-gray-400 cursor-not-allowed"
             }`}
           >
-            {loading ? "Processing..." : action === "approve" ? "Approve" : "Reject"}
+            {loading ? (
+              <span className="flex items-center justify-center gap-2">
+                <svg
+                  className="animate-spin h-5 w-5 text-white"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+                Processing...
+              </span>
+            ) : action === "approve" ? (
+              "Approve"
+            ) : (
+              "Reject"
+            )}
           </button>
         </div>
       </div>

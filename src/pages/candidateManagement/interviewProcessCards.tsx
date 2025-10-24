@@ -9,27 +9,75 @@ import {
 } from "lucide-react";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
-import { useNavigate } from "react-router-dom";
+import InterviewMenuButtons from "./interviewMenuButtons";
+
+// -------------------- INTERFACES --------------------
 
 interface InterviewProcessDetail {
   interview_process_id: number;
   interview_process_name: string;
   is_process_active: boolean;
+  schedulable: boolean;
+}
+
+interface InterviewUserDetails {
+  interview_user_id: number;
+  interview_user_name: string;
+  interview_user_email: string;
+  interview_user_comments?: string | null;
+  feedback_status?: string;
+}
+
+interface InterviewDetail {
+  interview_id: number;
+  interview_status: string;
+  interview_process_name: string;
+  interview_date: string;
+  meeting_link: string;
+  time_slot?: string | null;
+  interview_user_details?: Array<{
+    interviewer_id: number;
+    interviewer_name: string;
+    interviewer_email: string;
+    interview_user_comments?: string | null;
+    feedback_status?: string;
+  }>;
 }
 
 interface InterviewSchedule {
-  interview_id: number;
-  candidate_id: number;
-  application_id: number;
-  interview_status: string;
-  interview_user: string | null;
-  interview_date: string;
-  time_slot: string;
-  meeting_URL: string | null;
+  interview_id?: number;
+  interview_status?: string;
+  interview_user?: InterviewUserDetails[] | null;
+  interview_date?: string | null;
+  time_slot?: string | null;
+  meeting_URL?: string | null;
   interview_process_details: InterviewProcessDetail[];
-  interviewers?: string[];
-  feedbackStatus?: string;
-  feedback?: string;
+  candidate_id?: number;
+  application_id?: number;
+  candidate_name?: string;
+  candidate_email?: string;
+}
+
+interface FullCandidateDetailsResponse {
+  success: boolean;
+  data: {
+    application_id: number;
+    candidate_id: number;
+    candidate_name: string;
+    candidate_email: string;
+    candidate_phone_number: string;
+    main_status: string;
+    interview_process_details: InterviewProcessDetail[] | null;
+    interview_details: InterviewDetail[] | null;
+    HR_Approval_details?: {
+      HR_approval_status: string;
+      comments: string;
+    };
+    DPT_head_Approval_details?: {
+      DPT_head_approval_status: string;
+      comments: string;
+    };
+  };
 }
 
 interface InterviewProcessCardsProps {
@@ -50,6 +98,8 @@ interface InterviewProcessCardsProps {
   onDone?: (interviewId: number) => void;
 }
 
+// -------------------- COMPONENT --------------------
+
 const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
   applicationId,
   vacancyId,
@@ -61,135 +111,107 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
   onViewFeedback,
   onDone,
 }) => {
-  const [interviewSchedules, setInterviewSchedules] = useState<
-    InterviewSchedule[]
-  >([]);
+  const [interviewSchedules, setInterviewSchedules] = useState<InterviewSchedule[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const menuRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
-
   const currentUser = authService.getCurrentUser();
+  const [hrApproval, setHrApproval] = useState<{ status: string; comments: string } | null>(null);
+  const [dptHeadApproval, setDptHeadApproval] = useState<{ status: string; comments: string } | null>(null);
+  const [mainStatus, setMainStatus] = useState<string>("");
 
-  const getDummyData = () => {
-    return [
-      {
-        interview_id: 1,
-        candidate_id: 1,
-        application_id: applicationId,
-        interview_status: "scheduled",
-        interview_user: "John Doe",
-        interview_date: "2025-10-25",
-        time_slot: "10:00 AM - 11:00 AM",
-        meeting_URL: "https://meet.google.com/abc-defg-hij",
-        interview_process_details: [
-          {
-            interview_process_id: 1,
-            interview_process_name: "HR Round",
-            is_process_active: true,
-          },
-        ],
-        interviewers: ["Samoda Prabath", "Thavindu Perera"],
-      },
-      {
-        interview_id: 2,
-        candidate_id: 1,
-        application_id: applicationId,
-        interview_status: "pending",
-        interview_user: null,
-        interview_date: "N/A",
-        time_slot: "N/A",
-        meeting_URL: null,
-        interview_process_details: [
-          {
-            interview_process_id: 2,
-            interview_process_name: "Technical Round",
-            is_process_active: true,
-          },
-        ],
-        interviewers: [],
-      },
-      {
-        interview_id: 3,
-        candidate_id: 1,
-        application_id: applicationId,
-        interview_status: "completed",
-        interview_user: "Jane Doe",
-        interview_date: "2025-10-15",
-        time_slot: "02:00 PM - 03:00 PM",
-        meeting_URL: "https://meet.google.com/xyz-uvwx-yz",
-        interview_process_details: [
-          {
-            interview_process_id: 3,
-            interview_process_name: "Final Round",
-            is_process_active: true,
-          },
-        ],
-        interviewers: ["Emma Wilson"],
-        feedbackStatus: "Pending",
-      },
-    ];
-  };
-  const navigate = useNavigate();
+  // -------------------- FETCH DATA --------------------
 
   const fetchInterviewSchedules = async () => {
     try {
       setLoading(true);
-      setError(null);
+      const response = await api.get<FullCandidateDetailsResponse>(
+        `/candidates/full-details/${applicationId}`
+      );
 
-      if (!applicationId || !vacancyId) {
-        setInterviewSchedules(getDummyData());
-        setLoading(false);
-        return;
+      const candidateData = response.data?.data;
+
+      // Store main status
+      setMainStatus(candidateData.main_status);
+
+      // Store approval details
+      if (candidateData.HR_Approval_details) {
+        setHrApproval({
+          status: candidateData.HR_Approval_details.HR_approval_status,
+          comments: candidateData.HR_Approval_details.comments,
+        });
+      }
+      if (candidateData.DPT_head_Approval_details) {
+        setDptHeadApproval({
+          status: candidateData.DPT_head_Approval_details.DPT_head_approval_status,
+          comments: candidateData.DPT_head_Approval_details.comments,
+        });
       }
 
-      const response = await api.get(`/candidates/schedule/${applicationId}`, {
-        params: {
-          vacancy_id: vacancyId,
-          userId: currentUser?.id,
-        },
+      const processCards: InterviewSchedule[] = (
+        candidateData.interview_process_details ?? []
+      ).map((process) => {
+        const matchedInterview = (candidateData.interview_details ?? []).find(
+          (int) => int.interview_process_name === process.interview_process_name
+        );
+
+        const interviewUsers: InterviewUserDetails[] = (
+          matchedInterview?.interview_user_details ?? []
+        ).map((u) => ({
+          interview_user_id: u.interviewer_id,
+          interview_user_name: u.interviewer_name,
+          interview_user_email: u.interviewer_email,
+          interview_user_comments: u.interview_user_comments,
+          feedback_status: u.feedback_status,
+        }));
+
+        return {
+          interview_id: matchedInterview?.interview_id,
+          interview_status: matchedInterview?.interview_status || "Pending",
+          interview_user: interviewUsers,
+          interview_date: matchedInterview?.interview_date || "N/A",
+          time_slot: matchedInterview?.time_slot || "N/A",
+          meeting_URL: matchedInterview?.meeting_link || null,
+          interview_process_details: [process],
+          candidate_id: candidateData.candidate_id,
+          application_id: candidateData.application_id,
+          candidate_name: candidateData.candidate_name,
+          candidate_email: candidateData.candidate_email,
+        };
       });
 
-      if (
-        response.data?.success &&
-        response.data?.data &&
-        response.data.data.length > 0
-      ) {
-        setInterviewSchedules(response.data.data);
-      } else {
-        setInterviewSchedules(getDummyData());
-      }
+      setInterviewSchedules(processCards);
     } catch (err: any) {
-      console.error("Error fetching interview schedules:", err);
-      setInterviewSchedules(getDummyData());
+      console.error("Error fetching full details:", err);
+      setError("Failed to load interview details");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchInterviewSchedules();
-  }, [applicationId, vacancyId, currentUser?.id]);
+    if (applicationId) fetchInterviewSchedules();
+  }, [applicationId]);
 
-  // Close menu when clicking outside
+  // -------------------- CLOSE MENU OUTSIDE CLICK --------------------
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       let isClickInsideMenu = false;
-
       Object.values(menuRefs.current).forEach((ref) => {
         if (ref && ref.contains(e.target as Node)) {
           isClickInsideMenu = true;
         }
       });
-
-      if (!isClickInsideMenu) {
-        setOpenMenuId(null);
-      }
+      if (!isClickInsideMenu) setOpenMenuId(null);
     };
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  // -------------------- HELPERS --------------------
 
   const getIconForProcess = (processName: string) => {
     const name = processName.toLowerCase();
@@ -198,40 +220,36 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
     return <Briefcase className="w-5 h-5" />;
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status?: string) => {
     switch (status?.toLowerCase()) {
       case "scheduled":
         return "bg-green-50 border-green-200";
       case "rescheduled":
-        return "bg-orange-50 border-orange-200";
+        return "bg-blue-50 border-blue-200";
       case "pending":
         return "bg-yellow-50 border-yellow-200";
-      case "interview_processing":
-        return "bg-blue-50 border-blue-200";
-      case "completed":
+      case "done":
         return "bg-purple-50 border-purple-200";
-      case "cancelled":
+      case "canceled":
         return "bg-red-50 border-red-200";
-      case "not_attend":
+      case "not_attended":
         return "bg-gray-50 border-gray-200";
       default:
         return "bg-gray-50 border-gray-200";
     }
   };
 
-  const getStatusBadgeColor = (status: string) => {
+  const getStatusBadgeColor = (status?: string) => {
     switch (status?.toLowerCase()) {
       case "scheduled":
         return "bg-green-100 text-green-800";
       case "rescheduled":
-        return "bg-orange-100 text-orange-800";
+        return "bg-blue-100 text-blue-800";
       case "pending":
         return "bg-yellow-100 text-yellow-800";
-      case "interview_processing":
-        return "bg-blue-100 text-blue-800";
-      case "completed":
+      case "done":
         return "bg-purple-100 text-purple-800";
-      case "cancelled":
+      case "canceled":
         return "bg-red-100 text-red-800";
       case "not_attend":
         return "bg-gray-100 text-gray-800";
@@ -240,180 +258,29 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
     }
   };
 
-  const getStatusText = (status: string) => {
-    const statusMap: { [key: string]: string } = {
+  const getStatusText = (status?: string) => {
+    const map: Record<string, string> = {
       not_attend: "Not Attended",
       interview_processing: "Processing",
     };
-    return (
-      statusMap[status?.toLowerCase()] ||
-      status?.charAt(0).toUpperCase() + status?.slice(1).toLowerCase() ||
-      "Pending"
-    );
+    const key = status?.toLowerCase() || "";
+    return map[key] || (status ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : "Pending");
   };
 
-  const renderMenuButtons = (schedule: InterviewSchedule) => {
-    const status = schedule.interview_status?.toLowerCase();
-
-    return (
-      <div
-        ref={(el) => {
-          if (el) menuRefs.current[schedule.interview_id] = el;
-        }}
-        className="absolute right-0 top-full mt-1 z-20 bg-white border border-gray-300 rounded-lg shadow-lg p-1 min-w-[180px] flex flex-col gap-1"
-      >
-        {status === "pending" && (
-          <button
-            onClick={() => {
-              onSchedule?.(
-                `process-${schedule.interview_id}`,
-                schedule.interview_process_details[0]?.interview_process_name ||
-                  "Interview",
-                schedule
-              );
-              setOpenMenuId(null);
-            }}
-            className="block w-full text-left px-10 py-2 text-sm text-gray-700 hover:bg-blue-50 font-medium transition-colors border border-gray-300 rounded-lg"
-          >
-            Schedule
-          </button>
-        )}
-
-        {status === "scheduled" && (
-          <>
-            <button
-              onClick={() => {
-                onReschedule?.(schedule.interview_id, schedule);
-                setOpenMenuId(null);
-              }}
-              className="block w-full text-left px-8 py-2 text-sm text-gray-700 hover:bg-blue-50 font-medium transition-colors border border-gray-300 rounded-lg"
-            >
-              Reschedule
-            </button>
-            <button
-              onClick={() => {
-                onCancel?.(schedule.interview_id);
-                setOpenMenuId(null);
-              }}
-              className="block w-full text-left px-8 py-2 text-sm text-red-700 hover:bg-red-50 font-medium transition-colors border border-gray-300 rounded-lg"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={() => {
-                onNotAttend?.(schedule.interview_id);
-                setOpenMenuId(null);
-              }}
-              className="block w-full text-left px-8 py-2 text-sm text-orange-700 hover:bg-orange-50 font-medium transition-colors border border-gray-300 rounded-lg"
-            >
-              Not Attend
-            </button>
-            <button
-              onClick={() => {
-                onDone?.(schedule.interview_id);
-                setOpenMenuId(null);
-              }}
-              className="block w-full text-left px-8 py-2 text-sm text-green-700 hover:bg-green-50 font-medium transition-colors border border-gray-300 rounded-lg"
-            >
-              Done
-            </button>
-          </>
-        )}
-
-        {status === "rescheduled" && (
-          <>
-            <button
-              onClick={() => {
-                onReschedule?.(schedule.interview_id, schedule);
-                setOpenMenuId(null);
-              }}
-              className="block w-full text-left px-8 py-2 text-sm text-gray-700 hover:bg-blue-50 font-medium transition-colors border border-gray-300 rounded-lg"
-            >
-              Reschedule
-            </button>
-            <button
-              onClick={() => {
-                onCancel?.(schedule.interview_id);
-                setOpenMenuId(null);
-              }}
-              className="block w-full text-left px-8 py-2 text-sm text-red-700 hover:bg-red-50 font-medium transition-colors border border-gray-300 rounded-lg"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={() => {
-                onNotAttend?.(schedule.interview_id);
-                setOpenMenuId(null);
-              }}
-              className="block w-full text-left px-8 py-2 text-sm text-orange-700 hover:bg-orange-50 font-medium transition-colors border border-gray-300 rounded-lg"
-            >
-              Not Attend
-            </button>
-            <button
-              onClick={() => {
-                onDone?.(schedule.interview_id);
-                setOpenMenuId(null);
-              }}
-              className="block w-full text-left px-8 py-2 text-sm text-green-700 hover:bg-green-50 font-medium transition-colors border border-gray-300 rounded-lg"
-            >
-              Done
-            </button>
-          </>
-        )}
-
-        {(status === "canceled" || status === "not_attended") && (
-          <button
-            onClick={() => {
-              onSchedule?.(
-                `process-${schedule.interview_id}`,
-                schedule.interview_process_details[0]?.interview_process_name ||
-                  "Interview",
-                schedule
-              );
-              setOpenMenuId(null);
-              
-            }}
-            className="block w-full text-left px-8 py-2 text-sm text-gray-700 hover:bg-blue-50 font-medium transition-colors border border-gray-300 rounded-lg"
-          >
-            Schedule
-          </button>
-        )}
-
-        {status === "done" && (
-          <>
-            <button
-              onClick={() => {
-                onProvideFeedback?.(schedule.interview_id);
-                setOpenMenuId(null);
-                navigate(`/candidates/candidatesDetails/${vacancyId}/feedback`, {
-                
-              });
-              }}
-              className="block w-full text-left px-4 py-2 text-sm text-blue-700 hover:bg-blue-50 font-medium transition-colors border border-gray-300 rounded-lg"
-            >
-              Provide Feedback
-            </button>
-            <button
-              onClick={() => {
-                onViewFeedback?.(schedule.interview_id);
-                setOpenMenuId(null);
-              }}
-              className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 font-medium transition-colors border border-gray-300 rounded-lg"
-            >
-              View Feedback
-            </button>
-          </>
-        )}
-      </div>
-    );
-  };
+  // -------------------- RENDER --------------------
 
   if (loading) {
     return (
       <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm mb-6">
-        <p className="text-gray-600 text-center">
-          Loading interview processes...
-        </p>
+        <p className="text-gray-600 text-center">Loading interview processes...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-red-50 border border-red-200 p-4 rounded-lg shadow-sm mb-6">
+        <p className="text-red-600 text-center">{error}</p>
       </div>
     );
   }
@@ -421,46 +288,30 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
   if (interviewSchedules.length === 0) {
     return (
       <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm mb-6">
-        <p className="text-gray-600 text-center">
-          No interview schedules found
-        </p>
+        <p className="text-gray-600 text-center">No interview schedules found</p>
       </div>
     );
   }
 
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm mb-6">
-      <h3 className="text-lg font-semibold text-gray-800 mb-4">
-        Interview Schedules
-      </h3>
-
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {interviewSchedules.map((schedule) => (
           <div
-            key={schedule.interview_id}
+            key={schedule.interview_id || schedule.interview_process_details[0].interview_process_id}
             className={`border rounded-lg transition-all h-full flex flex-col overflow-hidden ${getStatusColor(
               schedule.interview_status
             )}`}
           >
             <div className="p-4 flex flex-col h-full">
-              {/* Header with Title and Status */}
+              {/* HEADER */}
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div className="flex items-start gap-3 flex-1 min-w-0">
                   <div className="text-gray-600 mt-0.5 flex-shrink-0">
-                    {schedule.interview_process_details.length > 0 ? (
-                      getIconForProcess(
-                        schedule.interview_process_details[0]
-                          .interview_process_name
-                      )
-                    ) : (
-                      <Briefcase className="w-5 h-5" />
-                    )}
+                    {getIconForProcess(schedule.interview_process_details[0].interview_process_name)}
                   </div>
                   <h4 className="font-semibold text-gray-800 text-sm break-words">
-                    {schedule.interview_process_details.length > 0
-                      ? schedule.interview_process_details[0]
-                          .interview_process_name
-                      : "Interview"}
+                    {schedule.interview_process_details[0].interview_process_name}
                   </h4>
                 </div>
 
@@ -473,32 +324,48 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
                     {getStatusText(schedule.interview_status)}
                   </span>
 
-                  {/* Toggle Menu Button */}
+                  {/* MENU */}
                   <div className="relative">
+                    {(mainStatus === "Interview_processing" || mainStatus === "Selected") && (
                     <button
-                      onClick={() => {
+                      onClick={() =>
                         setOpenMenuId(
                           openMenuId === schedule.interview_id
                             ? null
-                            : schedule.interview_id
-                        );
-                      }}
+                            : schedule.interview_id ?? null
+                        )
+                      }
                       className="p-1.5 text-gray-600 hover:bg-gray-50 rounded transition-colors"
                       title="More options"
                     >
                       <MoreVertical className="w-4 h-4" />
                     </button>
-
-                    {/* Dropdown Menu */}
-                    {openMenuId === schedule.interview_id &&
-                      renderMenuButtons(schedule)}
+                    )}
+                    {openMenuId === schedule.interview_id && (mainStatus === "Interview_processing" || mainStatus === "Selected") && (
+                      <InterviewMenuButtons
+                        schedule={schedule as any}
+                        currentUser={currentUser}
+                        vacancyId={vacancyId}
+                        onSchedule={onSchedule as any}
+                        onReschedule={onReschedule as any}
+                        onCancel={onCancel}
+                        onNotAttend={onNotAttend}
+                        onProvideFeedback={onProvideFeedback}
+                        onViewFeedback={onViewFeedback}
+                        onDone={onDone}
+                        onClose={() => setOpenMenuId(null)}
+                        menuRef={(el: HTMLDivElement | null) => {
+                          if (el && schedule.interview_id != null)
+                            menuRefs.current[schedule.interview_id] = el;
+                        }}
+                      />
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Content */}
+              {/* CONTENT */}
               <div className="flex-1 space-y-3">
-                {/* Pending Status - Waiting Message */}
                 {schedule.interview_status?.toLowerCase() === "pending" && (
                   <div className="py-6 px-3 text-center">
                     <div className="text-4xl mb-2">⏳</div>
@@ -508,45 +375,35 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
                   </div>
                 )}
 
-                {/* Date */}
-                {schedule.interview_status?.toLowerCase() !== "pending" &&
-                schedule.interview_date &&
-                schedule.interview_date !== "N/A" ? (
+                {/* DATE */}
+                {schedule.interview_status?.toLowerCase() !== "pending" && (
                   <div className="flex items-center gap-2 text-sm">
                     <Calendar className="w-4 h-4 text-gray-600 flex-shrink-0" />
                     <span className="text-gray-700 font-medium">
-                      {schedule.interview_date}
+                      {schedule.interview_date && schedule.interview_date !== "N/A"
+                        ? schedule.interview_date
+                        : "Date not scheduled"}
                     </span>
                   </div>
-                ) : schedule.interview_status?.toLowerCase() !== "pending" ? (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Calendar className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                    <span className="text-gray-500">Date not scheduled</span>
-                  </div>
-                ) : null}
+                )}
 
-                {/* Time */}
-                {schedule.interview_status?.toLowerCase() !== "pending" &&
-                schedule.time_slot &&
-                schedule.time_slot !== "N/A" ? (
+                {/* TIME */}
+                {schedule.interview_status?.toLowerCase() !== "pending" && (
                   <div className="flex items-center gap-2 text-sm">
                     <Clock className="w-4 h-4 text-gray-600 flex-shrink-0" />
                     <span className="text-gray-700 font-medium">
-                      {schedule.time_slot}
+                      {schedule.time_slot && schedule.time_slot !== "N/A"
+                        ? schedule.time_slot
+                        : "Time not scheduled"}
                     </span>
                   </div>
-                ) : schedule.interview_status?.toLowerCase() !== "pending" ? (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Clock className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                    <span className="text-gray-500">Time not scheduled</span>
-                  </div>
-                ) : null}
+                )}
 
-                {/* Join Meeting Button - Show if scheduled/rescheduled with URL */}
+                {/* MEETING LINK */}
                 {schedule.meeting_URL &&
-                  (schedule.interview_status?.toLowerCase() === "scheduled" ||
-                    schedule.interview_status?.toLowerCase() ===
-                      "rescheduled") && (
+                  ["scheduled", "rescheduled"].includes(
+                    schedule.interview_status?.toLowerCase() || ""
+                  ) && (
                     <div className="pt-2">
                       <a
                         href={schedule.meeting_URL}
@@ -560,45 +417,66 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
                     </div>
                   )}
 
-                {/* Interviewers - Show after join button if scheduled or rescheduled */}
-                {(schedule.interview_status?.toLowerCase() === "scheduled" ||
-                  schedule.interview_status?.toLowerCase() ===
-                    "rescheduled") && (
+                {/* INTERVIEWERS */}
+                {["scheduled", "rescheduled", "done"].includes(
+                  schedule.interview_status?.toLowerCase() || ""
+                ) && (
                   <div className="pt-2 border-t border-gray-300">
                     <p className="text-xs text-gray-600 mb-2 font-semibold">
                       Interviewers
                     </p>
-                    {schedule.interviewers &&
-                    schedule.interviewers.length > 0 ? (
+                    {schedule.interview_user && schedule.interview_user.length > 0 ? (
                       <div className="flex items-start gap-2">
-                        <Users className="w-4 h-4 text-gray-600 flex-shrink-0 mt-0.5" />
+                        <Users className="w-4 h-4 text-gray-600 mt-0.5" />
                         <div className="text-sm text-gray-700">
-                          {schedule.interviewers.join(", ")}
+                          {schedule.interview_user
+                            .map((user) => user.interview_user_name)
+                            .join(", ")}
                         </div>
                       </div>
                     ) : (
                       <div className="flex items-start gap-2">
-                        <Users className="w-4 h-4 text-gray-600 flex-shrink-0 mt-0.5" />
+                        <Users className="w-4 h-4 text-gray-600 mt-0.5" />
                         <div className="text-sm text-gray-700">
-                          {schedule.interviewers &&
-                          schedule.interviewers.length === 0
-                            ? "No interviewers assigned"
-                            : "Loading interviewers..."}
+                          No interviewers assigned
                         </div>
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* Feedback Status - Show if completed */}
-                {schedule.interview_status?.toLowerCase() === "completed" && (
+                {/* FEEDBACK STATUS */}
+                {schedule.interview_status?.toLowerCase() === "done" && (
                   <div className="pt-2 border-t border-gray-300">
                     <p className="text-xs text-gray-600 mb-1 font-semibold">
                       Feedback Status
                     </p>
-                    <p className="text-sm font-medium text-gray-800">
-                      {schedule.feedbackStatus || "Pending"}
-                    </p>
+                    {schedule.interview_user && schedule.interview_user.length > 0 ? (
+                      <div className="space-y-1">
+                        {schedule.interview_user.map((user, index) => (
+                          <div key={index} className="text-sm">
+                            <span className="font-medium text-gray-800">
+                              {user.interview_user_name}:{" "}
+                            </span>
+                            <span
+                              className={`font-semibold ${
+                                user.feedback_status === "Done"
+                                  ? "text-green-600"
+                                  : "text-yellow-600"
+                              }`}
+                            >
+                              {user.feedback_status === "Done"
+                                ? "Done"
+                                : "Pending"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm font-medium text-gray-800">
+                        No feedback data
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

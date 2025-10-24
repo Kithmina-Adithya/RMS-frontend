@@ -10,7 +10,7 @@ import RecruitedComponent from "./recruitedComponent";
 import RejectedComponent from "./rejectedComponent";
 
 const CandidatesDetails = () => {
-  const [activeTab, setActiveTab] = useState("Pending");
+  const [activeTab, setActiveTab] = useState("");
   const [jobProfileTitle, setJobProfileTitle] = useState<string>("");
 
   const { id } = useParams();

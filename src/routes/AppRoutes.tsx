@@ -24,13 +24,10 @@ import CandidateManagement from "../pages/candidateManagement/candidateManagemen
 import UploadApplications from "../pages/candidateManagement/uploadApplications.tsx";
 import CandidatesDetails from "../pages/candidateManagement/candidatesDetails.tsx";
 import FeedbackForm from "../pages/candidateManagement/feedbackForm.tsx";
-import CandidateView from "../pages/candidateManagement/viewCandidate.tsx"
-import PendingCandidateView from "../pages/candidateManagement/viewPendingCandidate.tsx"
+import CandidateView from "../pages/candidateManagement/viewCandidate.tsx";
 import Settings from "../pages/settings.tsx";
 import Logs from "../pages/logs.tsx";
 import Dashboard from "../pages/Dashboards/dashboard.tsx";
-
-
 
 // Role-based route guard component
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
@@ -119,7 +116,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Layout>
-              <AddJobProfilePage/>
+              <AddJobProfilePage />
             </Layout>
           </ProtectedRoute>
         }
@@ -135,12 +132,12 @@ function AppRoutes() {
         }
       />
 
-<Route
+      <Route
         path="/vacancy/add"
         element={
           <ProtectedRoute>
             <Layout>
-              <AddVacancyPage  />
+              <AddVacancyPage />
             </Layout>
           </ProtectedRoute>
         }
@@ -196,9 +193,9 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      
+
       <Route
-        path="/candidates/viewCandidate/:vacancyId/:applicationId"
+        path="/candidates/candidatesDetails/:vacancyId/:applicationId"
         element={
           <ProtectedRoute>
             <Layout>
@@ -217,17 +214,6 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/candidates/candidatesDetails/:vacancyId/:applicationId"
-        element={
-          <ProtectedRoute>
-            <Layout>
-              <PendingCandidateView />
-            </Layout>
-          </ProtectedRoute>
-        }
-      />
-
 
       <Route
         path="/candidates/vacancy/:id"
@@ -239,7 +225,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      
+
       <Route
         path="/system/assignfeatures"
         element={

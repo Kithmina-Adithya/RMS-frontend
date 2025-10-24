@@ -10,12 +10,31 @@ interface Interviewer {
   department_name: string;
 }
 
+interface InterviewProcessDetail {
+  interview_process_id: number;
+  interview_process_name: string;
+  is_process_active: boolean;
+}
+
+interface InterviewUserDetails {
+  interview_user_id: number;
+  interview_user_name: string;
+  interview_user_email: string;
+  interview_user_comments?: string | null;
+  feedback_status?: string;
+}
+
 interface InterviewSchedule {
   interview_id: number;
   interview_date: string;
   time_slot: string;
-  interview_process_details: { interview_process_id: number; interview_process_name: string }[];
+  interview_process_details: InterviewProcessDetail[];
+  interview_user: InterviewUserDetails[] | null;
   interviewers?: string[];
+  candidate_id?: number;
+  application_id?: number;
+  interview_status?: string;
+  meeting_URL?: string | null;
 }
 
 interface ScheduleModalProps {
@@ -25,8 +44,10 @@ interface ScheduleModalProps {
   candidateEmail: string;
   applicationId: number;
   vacancyId?: string;
-  scheduleData?: InterviewSchedule; // For reschedule
+  scheduleData?: InterviewSchedule;
   isReschedule?: boolean;
+  preSelectedProcessId?: string;
+  preSelectedProcessName?: string;
 }
 
 const ScheduleModal: React.FC<ScheduleModalProps> = ({
@@ -38,6 +59,8 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
   vacancyId,
   scheduleData,
   isReschedule = false,
+  preSelectedProcessId,
+  preSelectedProcessName,
 }) => {
   const [interviewProcess, setInterviewProcess] = useState("");
   const [date, setDate] = useState("");
@@ -54,38 +77,10 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
   const currentUser = authService.getCurrentUser();
 
   const [showNotification, setShowNotification] = useState(false);
-const [errorNotification, setErrorNotification] = useState<string | null>(null);
-
-
-  // Pre-fill form when modal opens for reschedule
-  useEffect(() => {
-    if (isOpen && isReschedule && scheduleData) {
-      // Set interview process
-      if (scheduleData.interview_process_details?.[0]) {
-        setInterviewProcess(
-          scheduleData.interview_process_details[0].interview_process_id.toString()
-        );
-      }
-
-      // Set date
-      if (scheduleData.interview_date && scheduleData.interview_date !== "N/A") {
-        setDate(scheduleData.interview_date);
-      }
-
-      // Parse and set times
-      if (scheduleData.time_slot && scheduleData.time_slot !== "N/A") {
-        const times = scheduleData.time_slot.split(" - ");
-        if (times.length === 2) {
-          setStartTime(parseTimeToInput(times[0]));
-          setEndTime(parseTimeToInput(times[1]));
-        }
-      }
-    }
-  }, [isOpen, isReschedule, scheduleData]);
+  const [errorNotification, setErrorNotification] = useState<string | null>(null);
 
   // Helper function to parse time string to 24h format for input
   const parseTimeToInput = (timeStr: string): string => {
-    // Convert "10:00 AM" to "10:00"
     const time = timeStr.trim();
     const match = time.match(/(\d+):(\d+)\s*(AM|PM)/i);
     if (!match) return "";
@@ -99,6 +94,64 @@ const [errorNotification, setErrorNotification] = useState<string | null>(null);
 
     return `${hour.toString().padStart(2, "0")}:${minute}`;
   };
+
+  // Pre-fill form when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      // Reset form first
+      setInterviewProcess("");
+      setDate("");
+      setStartTime("");
+      setEndTime("");
+      setSelectedInterviewers([]);
+      setSearchTerm("");
+      setValidationErrors({});
+      setError(null);
+
+      // For Schedule button click (with pre-selected process)
+      if (!isReschedule && preSelectedProcessId) {
+        console.log("Pre-filling process:", preSelectedProcessId, preSelectedProcessName);
+        setInterviewProcess(preSelectedProcessId);
+      }
+
+      // For Reschedule (with full schedule data)
+      if (isReschedule && scheduleData) {
+        console.log("Pre-filling reschedule data:", scheduleData);
+
+        // Set interview process
+        if (scheduleData.interview_process_details?.[0]) {
+          setInterviewProcess(
+            scheduleData.interview_process_details[0].interview_process_id.toString()
+          );
+        }
+
+        // Set date
+        if (scheduleData.interview_date && scheduleData.interview_date !== "N/A") {
+          setDate(scheduleData.interview_date);
+        }
+
+        // Parse and set times
+        if (scheduleData.time_slot && scheduleData.time_slot !== "N/A") {
+          const times = scheduleData.time_slot.split(" - ");
+          if (times.length === 2) {
+            setStartTime(parseTimeToInput(times[0]));
+            setEndTime(parseTimeToInput(times[1]));
+          }
+        }
+
+        // Pre-fill interviewers from interview_user array
+        if (scheduleData.interview_user && scheduleData.interview_user.length > 0) {
+          const preSelectedInterviewers = scheduleData.interview_user.map(user => ({
+            id: user.interview_user_id,
+            name: user.interview_user_name,
+            email: user.interview_user_email,
+            department_name: "N/A"
+          }));
+          setSelectedInterviewers(preSelectedInterviewers);
+        }
+      }
+    }
+  }, [isOpen, isReschedule, scheduleData, preSelectedProcessId]);
 
   // Fetch interviewers on modal open
   useEffect(() => {
@@ -115,62 +168,26 @@ const [errorNotification, setErrorNotification] = useState<string | null>(null);
       const response = await api.get("/users");
 
       if (response.data?.success && Array.isArray(response.data?.data)) {
-        const formatted: Interviewer[] = response.data.data.map((int: {
-          id: number;
-          name: string;
-          email: string;
-          department_name?: string;
-        }) => ({
+        const formatted: Interviewer[] = response.data.data.map((int: any) => ({
           id: int.id,
           name: int.name,
           email: int.email,
           department_name: int.department_name || "N/A",
         }));
-        
-        
         setAvailableInterviewers(formatted);
-
-        // Pre-fill interviewers if reschedule
-        if (isReschedule && scheduleData?.interviewers) {
-          const preSelected = formatted.filter((int) =>
-            scheduleData.interviewers?.includes(int.name)
-          );
-          setSelectedInterviewers(preSelected);
-        }
       } else {
-        setError("Failed to load interviewers");
+        throw new Error(response.data?.error || "Failed to load interviewers");
       }
     } catch (err: any) {
       console.error("Error fetching interviewers:", err);
-      // Use dummy interviewers if API fails
-      const dummyInterviewers = [
-        {
-          id: 1,
-          name: "Sarah Johnson",
-          email: "sarah@company.com",
-          department_name: "HR",
-        },
-        {
-          id: 2,
-          name: "Mike Smith",
-          email: "mike@company.com",
-          department_name: "Tech",
-        },
-        {
-          id: 3,
-          name: "Emma Wilson",
-          email: "emma@company.com",
-          department_name: "Tech",
-        },
-      ];
-      setAvailableInterviewers(dummyInterviewers);
+      const message =
+        err.response?.data?.error ||
+        err.error ||
+        "Unable to load interviewers. Please try again.";
 
-      if (isReschedule && scheduleData?.interviewers) {
-        const preSelected = dummyInterviewers.filter((int) =>
-          scheduleData.interviewers?.includes(int.name)
-        );
-        setSelectedInterviewers(preSelected);
-      }
+      setErrorNotification(message);
+      setTimeout(() => setErrorNotification(null), 4000);
+
     } finally {
       setLoading(false);
     }
@@ -237,23 +254,23 @@ const [errorNotification, setErrorNotification] = useState<string | null>(null);
       setSubmitting(true);
       setError(null);
 
-      // Convert start/end times into readable time slot
+      // Format date to ensure consistency (YYYY-MM-DD)
+      const formattedDate = new Date(date).toISOString().split('T')[0];
+      
       const formattedStart = formatTime(startTime);
       const formattedEnd = formatTime(endTime);
       const timeSlot = `${formattedStart} - ${formattedEnd}`;
 
-      // Prepare full API payload
-      const payload = {
+      const payload: any = {
         candidate_id: currentUser?.candidate_id || 1,
-        application_id: applicationId,
-        interview_id: isReschedule ? scheduleData?.interview_id : undefined,
+        application_id: Number(applicationId),
         interview_status: isReschedule ? "Rescheduled" : "Scheduled",
         interview_user: selectedInterviewers.map((int) => ({
-          interview_user_id: int.id,
+          interview_user_id: Number(int.id),
           interview_user_email: int.email,
           interview_user_name: int.name,
         })),
-        interview_date: date,
+        interview_date: formattedDate,
         time_slot: timeSlot,
         meeting_URL: "https://meet.google.com/abc-defg-hij",
         interview_process_details: [
@@ -264,37 +281,55 @@ const [errorNotification, setErrorNotification] = useState<string | null>(null);
             is_process_active: true,
           },
         ],
-        performedByUserId: currentUser?.id,
+        performedByUserId: Number(currentUser?.id),
       };
 
-      console.log("Scheduling interview payload:", payload);
+      // Add interview_id if it exists in scheduleData (works for both scheduling pending interviews and rescheduling)
+      if (scheduleData?.interview_id) {
+        payload.interview_id = Number(scheduleData.interview_id);
+      }
 
-      const response = await api.put("/interviews/schedule", payload);
+      console.log("=== PAYLOAD DEBUG ===");
+      console.log("isReschedule:", isReschedule);
+      console.log("scheduleData?.interview_id:", scheduleData?.interview_id);
+      console.log("Final payload:", JSON.stringify(payload, null, 2));
+      console.log("===================");
 
-      setShowNotification(true);
-      setTimeout(() => {
-        setShowNotification(false);
-        handleCancel();
-      }, 3000);
-      
+      const response = await api.put("/interviews/schedule", payload, {
+        timeout: 30000 // Increase timeout to 30 seconds
+      });
 
-if (response.data?.success) {
-  console.log("Interview scheduled successfully:", response.data);
-
-  setShowNotification(true); // show green banner
-  setTimeout(() => {
-    setShowNotification(false);
-    handleCancel();
-  }, 3000);
-} else {
-  setErrorNotification(response.data?.message || "Failed to schedule interview");
-  setTimeout(() => setErrorNotification(null), 3000);
-}
-
+      if (response.data?.message) {
+        console.log("Interview scheduled successfully:", response.data);
+        setShowNotification(true);
+        setTimeout(() => {
+          setShowNotification(false);
+          handleCancel();
+          window.location.reload();
+        }, 3000);
+      } else {
+        throw new Error(response.data?.error || "Failed to schedule interview");
+      }
     } catch (err: any) {
-      setErrorNotification("Failed to schedule interview. Please try again.");
-setTimeout(() => setErrorNotification(null), 3000);
-
+      console.error("Schedule error:", err);
+      console.error("Error response:", err.response?.data);
+      console.error("Error status:", err.response?.status);
+      console.error("Error code:", err.code);
+      
+      let message = "Failed to schedule interview. Please try again.";
+      
+      if (err.code === 'ECONNABORTED') {
+        message = "Request timeout - the server is taking too long to respond. Please check your backend logs or try again.";
+      } else if (err.response?.data?.error) {
+        message = err.response.data.error;
+      } else if (err.response?.data?.message) {
+        message = err.response.data.message;
+      } else if (err.message) {
+        message = err.message;
+      }
+      
+      setErrorNotification(message);
+      setTimeout(() => setErrorNotification(null), 6000);
     } finally {
       setSubmitting(false);
     }
@@ -352,10 +387,17 @@ setTimeout(() => setErrorNotification(null), 3000);
         }));
         setInterviewProcesses(processes);
       } else {
-        setInterviewProcesses([]);
+        throw new Error(response.data?.error || "No interview processes found.");
       }
-    } catch (error) {
-      console.error("Error fetching interview processes:", error);
+    } catch (err: any) {
+      console.error("Error fetching interview processes:", err);
+      const message =
+        err.response?.data?.error ||
+        err.error ||
+        "Unable to fetch interview processes. Please try again later.";
+
+      setErrorNotification(message);
+      setTimeout(() => setErrorNotification(null), 4000);
       setInterviewProcesses([]);
     } finally {
       setLoadingProcesses(false);
@@ -368,68 +410,67 @@ setTimeout(() => setErrorNotification(null), 3000);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-
       {/* Success Notification */}
-{showNotification && (
-  <div
-    className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
-    style={{ animation: "slideInOut 3s forwards" }}
-  >
-    <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
-      <div className="flex-shrink-0">
-        <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-          <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-            <path
-              fillRule="evenodd"
-              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-              clipRule="evenodd"
-            />
-          </svg>
+      {showNotification && (
+        <div
+          className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
+          style={{ animation: "slideInOut 3s forwards" }}
+        >
+          <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path
+                    fillRule="evenodd"
+                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+            <div className="flex-1">
+              <p className="text-green-800 font-medium text-sm">
+                {isReschedule ? "Interview rescheduled successfully!" : "Interview scheduled successfully!"}
+              </p>
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="flex-1">
-        <p className="text-green-800 font-medium text-sm">
-          {isReschedule ? "Interview rescheduled successfully!" : "Interview scheduled successfully!"}
-        </p>
-      </div>
-    </div>
-  </div>
-)}
+      )}
 
-{/* Error Notification */}
-{errorNotification && (
-  <div
-    className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
-    style={{ animation: "slideInOut 3s forwards" }}
-  >
-    <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
-      <div className="flex-shrink-0">
-        <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
-          <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-            <path
-              fillRule="evenodd"
-              d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11h2v4h-2V7zm0 6h2v2h-2v-2z"
-              clipRule="evenodd"
-            />
-          </svg>
+      {/* Error Notification */}
+      {errorNotification && (
+        <div
+          className="fixed top-0 left-0 right-0 z-50 transition-transform duration-500 ease-out transform"
+          style={{ animation: "slideInOut 3s forwards" }}
+        >
+          <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
+            <div className="flex-shrink-0">
+              <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path
+                    fillRule="evenodd"
+                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11h2v4h-2V7zm0 6h2v2h-2v-2z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+            <div className="flex-1">
+              <p className="text-red-800 font-medium text-sm">{errorNotification}</p>
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="flex-1">
-        <p className="text-red-800 font-medium text-sm">{errorNotification}</p>
-      </div>
-    </div>
-  </div>
-)}
+      )}
 
-{/* Animation CSS */}
-<style>{`
-  @keyframes slideInOut {
-    0% { transform: translateY(-100%); opacity: 0; }
-    10% { transform: translateY(0); opacity: 1; }
-    90% { transform: translateY(0); opacity: 1; }
-    100% { transform: translateY(-100%); opacity: 0; }
-  }
-`}</style>
+      {/* Animation CSS */}
+      <style>{`
+        @keyframes slideInOut {
+          0% { transform: translateY(-100%); opacity: 0; }
+          10% { transform: translateY(0); opacity: 1; }
+          90% { transform: translateY(0); opacity: 1; }
+          100% { transform: translateY(-100%); opacity: 0; }
+        }
+      `}</style>
 
       {/* Backdrop */}
       <div
@@ -446,16 +487,10 @@ setTimeout(() => setErrorNotification(null), 3000);
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b sticky top-0 bg-white">
+        <div className="flex items-center justify-between p-6 border-b sticky top-0 bg-white z-10">
           <h2 className="text-xl font-semibold text-gray-900">
             {isReschedule ? "Reschedule Interview" : "Schedule Interview"}
-          </h2>
-          <button
-            onClick={handleCancel}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          </h2>  
         </div>
 
         {/* Body */}
@@ -497,11 +532,9 @@ setTimeout(() => setErrorNotification(null), 3000);
                   <option
                     key={process.id}
                     value={process.id}
-                    disabled={!process.selectable_status}
-                    className={!process.selectable_status ? "text-gray-400" : ""}
+                    className={process.selectable_status ? "" : "text-gray-400"}
                   >
                     {process.name}
-                    {!process.selectable_status ? " (Not selectable)" : ""}
                   </option>
                 ))
               ) : (
