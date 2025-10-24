@@ -972,7 +972,7 @@ export default function CandidateView() {
             <div className="space-y-3 sm:space-y-4">{renderStatusCards()}</div>
 
             {/* Interview Process Cards - Updated with all handlers */}
-            {(nextPendingStep?.name === "Interview Processing") && (
+            {(nextPendingStep?.name === "Interview Processing") || (nextPendingStep?.name === "Interview Done") && (
               <InterviewProcessCards
                 applicationId={candidateData.application_id}
                 vacancyId={vacancyId || ""}
@@ -1507,7 +1507,7 @@ export default function CandidateView() {
             <div className="space-y-3 sm:space-y-4">{renderStatusCards()}</div>
 
             {/* Interview Process Cards - Updated with all handlers */}
-            {(nextPendingStep?.name === "Interview Processing" ) && (
+            {(nextPendingStep?.name === "Interview Processing" || nextPendingStep?.name === "Interview Done") && (
                 <InterviewProcessCards
                   applicationId={candidateData.application_id}
                   vacancyId={vacancyId || ""}
