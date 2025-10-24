@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import {Lock, Eye, EyeOff, User } from "lucide-react";
+import api from "../services/api"; 
 
 // Profile data type
 type UserProfile = {
@@ -153,53 +154,100 @@ const ProfileManagement: React.FC = () => {
       newPassword: "",
       confirmPassword: "",
     });
-
+  
     let hasError = false;
-
+  
     // Validate current password
     if (!passwordData.currentPassword) {
-      setPasswordErrors(prev => ({ ...prev, currentPassword: "Current password is required" }));
+      setPasswordErrors((prev) => ({
+        ...prev,
+        currentPassword: "Current password is required",
+      }));
       hasError = true;
     }
-
+  
     // Validate new password
     const passwordError = validatePassword(passwordData.newPassword);
     if (passwordError) {
-      setPasswordErrors(prev => ({ ...prev, newPassword: passwordError }));
+      setPasswordErrors((prev) => ({
+        ...prev,
+        newPassword: passwordError,
+      }));
       hasError = true;
     }
-
+  
     // Validate confirm password
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setPasswordErrors(prev => ({ ...prev, confirmPassword: "Passwords do not match" }));
+      setPasswordErrors((prev) => ({
+        ...prev,
+        confirmPassword: "Passwords do not match",
+      }));
       hasError = true;
     }
-
+  
     if (hasError) return;
-
+  
     try {
-      
-      // Simulated API call
-      // const response = await api.post("/user/change-password", 
-      //   { 
-      //     currentPassword: passwordData.currentPassword,
-      //     newPassword: passwordData.newPassword 
-      //   },
-      //   { headers: { Authorization: `Bearer ${token}` } }
-      // );
-
-      showNotificationMessage("Password changed successfully!", "success");
-      setShowChangePassword(false);
-      setPasswordData({
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      });
-    } catch (error) {
+      // ✅ Get userId and token from localStorage
+      const userData = JSON.parse(localStorage.getItem("user") || "{}");
+      const userId = userData.id || userData.userId;
+      const token = localStorage.getItem("authToken");
+  
+      if (!userId) {
+        showNotificationMessage("User not found in local storage!", "error");
+        return;
+      }
+  
+      if (!token) {
+        showNotificationMessage("Access token not found. Please log in again.", "error");
+        return;
+      }
+  
+      // ✅ Call backend using your api service (base URL already handled)
+      const response = await api.post(
+        "/users/ChangePassword",
+        {
+          userId,
+          currentPassword: passwordData.currentPassword,
+          newPassword: passwordData.newPassword,
+          confirmPassword: passwordData.confirmPassword,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+  
+      // ✅ Handle success
+      if (response.data && response.data.success) {
+        showNotificationMessage("Password changed successfully!", "success");
+  
+        setShowChangePassword(false);
+        setPasswordData({
+          currentPassword: "",
+          newPassword: "",
+          confirmPassword: "",
+        });
+  
+        // Optional logout for security
+        // localStorage.clear();
+        // window.location.href = "/login";
+      } else {
+        showNotificationMessage(
+          response.data?.message || "Failed to change password",
+          "error"
+        );
+      }
+    } catch (error: any) {
       console.error("Error changing password:", error);
-      showNotificationMessage("Failed to change password. Please check your current password.", "error");
+      const errorMessage =
+        error.response?.data?.message ||
+        "Failed to change password. Please try again.";
+      showNotificationMessage(errorMessage, "error");
     }
   };
+  
 
   // Show notification helper
   const showNotificationMessage = (message: string, type: "success" | "error") => {
