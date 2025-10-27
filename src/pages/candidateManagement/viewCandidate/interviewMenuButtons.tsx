@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
-import api from "../../services/api";
+import api from "../../../services/api";
 
 interface InterviewProcessDetail {
   interview_process_id: number;
@@ -125,7 +125,7 @@ const InterviewMenuButtons: React.FC<InterviewMenuButtonsProps> = ({
       onSchedule(
         processDetails.interview_process_id.toString(),
         processDetails.interview_process_name,
-        schedule // Pass the schedule object as-is
+        schedule 
       );
     } else {
       console.error("Process details are missing for scheduling.");

@@ -1,0 +1,198 @@
+import React from "react";
+import {
+  Mail,
+  Phone,
+  Briefcase,
+  Calendar,
+  CheckCircle,
+} from "lucide-react";
+
+interface PipelineStep {
+  name: string;
+  status: string;
+  person: string | null;
+  assignedTo?: string | null;
+}
+
+interface SelectorDetails {
+  selector_id: number;
+  selector_name: string;
+  selector_email: string;
+}
+
+interface CandidateHeaderCardProps {
+  candidateName: string;
+  candidateEmail: string;
+  candidatePhoneNumber: string;
+  jobProfileTitle: string;
+  mainStatus: string;
+  nextPendingStep: PipelineStep | null;
+  selectorDetails: SelectorDetails[];
+  currentUserId?: number;
+  actionLoading: boolean;
+  onApproveClick: () => void;
+  onRejectClick: () => void;
+  onScheduleClick: () => void;
+  onRecruitClick: () => void;
+  onDropClick: () => void;
+  onApprovalModalOpen: () => void;
+  showStatusInfo?: boolean;
+}
+
+const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
+  candidateName,
+  candidateEmail,
+  candidatePhoneNumber,
+  jobProfileTitle,
+  mainStatus,
+  nextPendingStep,
+  selectorDetails,
+  currentUserId,
+  actionLoading,
+  onApproveClick,
+  onRejectClick,
+  onScheduleClick,
+  onRecruitClick,
+  onDropClick,
+  onApprovalModalOpen,
+  showStatusInfo = true,
+}) => {
+  // Check if current user is the assigned selector
+  const isAssignedSelector =
+    selectorDetails &&
+    selectorDetails.length > 0 &&
+    currentUserId === selectorDetails[0].selector_id;
+
+  // Determine which buttons to show based on the current step
+  const renderActionButtons = () => {
+    // Shortlisted step - Show Shortlist/Reject buttons
+    if (
+      nextPendingStep?.name === "Shortlisted" &&
+      mainStatus === "Pending" &&
+      isAssignedSelector
+    ) {
+      return (
+        <div className="flex gap-2 w-full sm:w-auto">
+          <button
+            onClick={onApproveClick}
+            disabled={actionLoading}
+            className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+          >
+            {actionLoading ? "Processing..." : "Shortlist"}
+          </button>
+          <button
+            onClick={onRejectClick}
+            disabled={actionLoading}
+            className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-red-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+          >
+            {actionLoading ? "Processing..." : "Reject"}
+          </button>
+        </div>
+      );
+    }
+
+    // Interview Processing or Interview Done - Show Schedule button
+    if (
+      nextPendingStep?.name === "Interview Processing" ||
+      nextPendingStep?.name === "Interview Done"
+    ) {
+      return (
+        <button
+          onClick={onScheduleClick}
+          className="px-3 sm:px-4 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
+        >
+          <Calendar className="w-4 h-4 inline-block mr-2 mb-1" />
+          Schedule
+        </button>
+      );
+    }
+
+    // Recruited step - Show Recruit button
+    if (nextPendingStep?.name === "Recruited") {
+      return (
+        <button
+          onClick={onRecruitClick}
+          className="px-3 sm:px-4 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
+        >
+          <CheckCircle className="w-4 h-4 inline-block mr-2 mb-1" />
+          Recruit
+        </button>
+      );
+    }
+
+    // Interview Done with Drop Candidate button
+    if (nextPendingStep?.name === "Interview Done") {
+      return (
+        <button
+          onClick={onDropClick}
+          className="px-3 sm:px-4 py-2 border border-red-200 bg-red-100 text-red-600 text-xs sm:text-sm font-medium rounded-lg hover:bg-red-200 transition-colors whitespace-nowrap"
+        >
+          Drop Candidate
+        </button>
+      );
+    }
+
+    // Interview_done status - Show Approve/Reject buttons
+    if (mainStatus === "Interview_done") {
+      return (
+        <div className="flex gap-2 w-full sm:w-auto">
+          <button
+            onClick={onApprovalModalOpen}
+            className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-green-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
+          >
+            Approve
+          </button>
+          <button
+            onClick={onApprovalModalOpen}
+            className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-red-700 transition-colors"
+          >
+            Reject
+          </button>
+        </div>
+      );
+    }
+
+    return null;
+  };
+
+  return (
+    <div className="bg-gradient-to-r from-blue-50 to-gray-100 rounded-lg p-4 sm:p-6 shadow-sm mb-6">
+      <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-6 flex-wrap w-full sm:w-auto">
+          <h2 className="text-lg sm:text-xl font-bold text-gray-800 w-full sm:w-auto">
+            {candidateName}
+          </h2>
+          <div className="hidden sm:flex items-center gap-2 text-gray-700">
+            <Mail size={16} />
+            <span className="text-sm">{candidateEmail}</span>
+          </div>
+          <div className="hidden lg:flex items-center gap-2 text-gray-700">
+            <Phone size={16} />
+            <span className="text-sm">{candidatePhoneNumber}</span>
+          </div>
+          <div className="hidden lg:flex items-center gap-2 text-gray-700">
+            <Briefcase size={16} />
+            <span className="text-sm">{jobProfileTitle}</span>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        {renderActionButtons()}
+      </div>
+
+      {/* Status Info */}
+      {showStatusInfo && (
+        <div className="flex items-center gap-8 flex-wrap pt-4 border-none border-gray-200">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-gray-700">Status:</span>
+            <span className="px-3 sm:px-4 py-2 rounded-full bg-blue-100 text-blue-800 font-medium text-xs sm:text-sm">
+              {mainStatus}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default CandidateHeaderCard;
