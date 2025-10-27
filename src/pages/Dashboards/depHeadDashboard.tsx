@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Briefcase, FileText, Users, UserCheck, Calendar, TrendingUp, TrendingDown, Clock, Palette } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import api from "../../services/api";
+import { authService } from "../../services/auth";
 
 // Types
 type DeptStats = {
@@ -8,6 +10,16 @@ type DeptStats = {
   jobProfiles: number;
   candidates: number;
   users: number;
+  quickStats: {
+    positions_opened: number;
+    total_applicants: number;
+    active_job_profiles: number;
+  };
+  trends?: {
+    vacancies?: number;
+    candidates?: number;
+    users?: number;
+  };
 };
 
 type Interview = {
@@ -40,14 +52,18 @@ const UIUXDepartmentDashboard: React.FC = () => {
     jobProfiles: 0,
     candidates: 0,
     users: 0,
+    quickStats: {
+      positions_opened: 0,
+      total_applicants: 0,
+      active_job_profiles: 0,
+    },
   });
+  const [user, setUser] = useState<any>(null);
 
   const [interviews, setInterviews] = useState<Interview[]>([]);
   const [stages, setStages] = useState<StageData[]>([]);
   const [upcomingVacancies, setUpcomingVacancies] = useState<UpcomingVacancy[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const departmentName = "UI/UX";
 
   useEffect(() => {
     fetchDepartmentDashboardData();
@@ -56,39 +72,55 @@ const UIUXDepartmentDashboard: React.FC = () => {
   const fetchDepartmentDashboardData = async () => {
     try {
       setLoading(true);
-      
-      // Get auth token from memory/state instead of localStorage
-      const token = ""; // Token should be passed via props or context in production
-      
-      const headers = {
-        "Authorization": token ? `Bearer ${token}` : "",
-        "Content-Type": "application/json"
-      };
 
-      const [statsRes, interviewsRes, stagesRes, vacanciesRes] = await Promise.all([
-        fetch(`/api/department-dashboard/stats?department=${encodeURIComponent(departmentName)}`, { headers }),
-        fetch(`/api/department-dashboard/interviews?department=${encodeURIComponent(departmentName)}`, { headers }),
-        fetch(`/api/department-dashboard/stages?department=${encodeURIComponent(departmentName)}`, { headers }),
-        fetch(`/api/department-dashboard/upcoming-vacancies?department=${encodeURIComponent(departmentName)}`, { headers })
-      ]);
+      const currentUser = authService.getCurrentUser();
+      if (!currentUser?.id) {
+        console.error("User not authenticated");
+        return;
+      }
 
-      if (statsRes.ok) {
-        const statsData = await statsRes.json();
-        setStats(statsData.data || statsData);
+      const userData = localStorage.getItem("user");
+      if (userData) {
+        setUser(JSON.parse(userData));
       }
-      if (interviewsRes.ok) {
-        const interviewsData = await interviewsRes.json();
-        setInterviews(interviewsData.data || interviewsData || []);
+
+      const response = await api.get(`/dashboard/HR/${currentUser.id}`);
+
+      if (response.data.success) {
+        const dashboardData = response.data.data;
+
+        // Map dashboard stats
+        setStats({
+          vacancies: dashboardData.active_vacancies_count,
+          jobProfiles: dashboardData.job_profiles_count,
+          candidates: dashboardData.total_candidates_count,
+          users: dashboardData.active_users_count,
+          quickStats: dashboardData.quick_stats,
+          trends: dashboardData.trends || {},
+        });
+
+        // Map interview calendar
+        setInterviews(dashboardData.interview_calendar.map((interview: any) => ({
+          id: interview.id.toString(),
+          candidateName: interview.candidate_name,
+          position: interview.position,
+          date: new Date(interview.date).toLocaleDateString(),
+          time: interview.time,
+          interviewer: interview.interviewer,
+          stage: interview.stage,
+        })));
+
+        // Map recruitment stages
+        setStages(dashboardData.recruitment_stages.map((stage: any) => ({
+          name: stage.name,
+          count: stage.count,
+          color: stage.color || "#8884d8",
+        })));
+
+        // For upcoming vacancies, since not provided in API, keep empty or handle accordingly
+        setUpcomingVacancies([]);
       }
-      if (stagesRes.ok) {
-        const stagesData = await stagesRes.json();
-        setStages(stagesData.data || stagesData || []);
-      }
-      if (vacanciesRes.ok) {
-        const vacanciesData = await vacanciesRes.json();
-        setUpcomingVacancies(vacanciesData.data || vacanciesData || []);
-      }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error fetching department dashboard data:", error);
     } finally {
       setLoading(false);
@@ -134,7 +166,7 @@ const UIUXDepartmentDashboard: React.FC = () => {
             <Palette className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">UI/UX Department Dashboard</h1>
+            <h1 className="text-2xl font-bold text-gray-900">{user.department_name} Departmemt</h1>
             <p className="text-gray-600">Overview of recruitment and team management</p>
           </div>
         </div>
@@ -143,10 +175,10 @@ const UIUXDepartmentDashboard: React.FC = () => {
       <div className="px-6 space-y-8">
         {/* Top 4 Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-          <StatCard icon={Briefcase} title="Active Vacancies" value={stats.vacancies} trend={12} color="bg-purple-600" />
+          <StatCard icon={Briefcase} title="Active Vacancies" value={stats.vacancies} trend={stats.trends?.vacancies} color="bg-purple-600" />
           <StatCard icon={FileText} title="Job Profiles" value={stats.jobProfiles} color="bg-pink-600" />
-          <StatCard icon={Users} title="Total Candidates" value={stats.candidates} trend={18} color="bg-indigo-600" />
-          <StatCard icon={UserCheck} title="Department Users" value={stats.users} trend={5} color="bg-violet-600" />
+          <StatCard icon={Users} title="Total Candidates" value={stats.candidates} trend={stats.trends?.candidates} color="bg-indigo-600" />
+          <StatCard icon={UserCheck} title="Department Users" value={stats.users} trend={stats.trends?.users} color="bg-violet-600" />
         </div>
 
         {/* Interview Calendar & Recruitment Stages */}
@@ -279,21 +311,21 @@ const UIUXDepartmentDashboard: React.FC = () => {
               <div className="flex items-center justify-between p-4 bg-purple-50 rounded-lg">
                 <div>
                   <p className="text-sm text-gray-600">Open Positions</p>
-                  <p className="text-2xl font-bold text-gray-900">{stats.vacancies}</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.quickStats.positions_opened}</p>
                 </div>
                 <Briefcase className="w-8 h-8 text-purple-600" />
               </div>
               <div className="flex items-center justify-between p-4 bg-indigo-50 rounded-lg">
                 <div>
                   <p className="text-sm text-gray-600">Total Applicants</p>
-                  <p className="text-2xl font-bold text-gray-900">{stats.candidates}</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.quickStats.total_applicants}</p>
                 </div>
                 <Users className="w-8 h-8 text-indigo-600" />
               </div>
               <div className="flex items-center justify-between p-4 bg-pink-50 rounded-lg">
                 <div>
                   <p className="text-sm text-gray-600">Active Job Profiles</p>
-                  <p className="text-2xl font-bold text-gray-900">{stats.jobProfiles}</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.quickStats.active_job_profiles}</p>
                 </div>
                 <FileText className="w-8 h-8 text-pink-600" />
               </div>
