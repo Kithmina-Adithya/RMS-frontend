@@ -17,6 +17,11 @@ type HRStats = {
   candidates: number;
   users: number;
   quickStats: QuickStats;
+  trends?: {
+    vacancies?: number;
+    candidates?: number;
+    users?: number;
+  };
 };
 
 type Interview = {
@@ -87,6 +92,7 @@ const HRDashboard: React.FC = () => {
           candidates: dashboardData.total_candidates_count,
           users: dashboardData.active_users_count,
           quickStats: dashboardData.quick_stats,
+          trends: dashboardData.trends || {},
         });
 
         // Map interview calendar
@@ -158,10 +164,10 @@ const HRDashboard: React.FC = () => {
       <div className="px-6 space-y-8">
         {/* Top 4 Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-          <StatCard icon={Briefcase} title="Active Vacancies" value={stats.vacancies} trend={stats.vacancies > 0 ? 15 : undefined} color="bg-blue-600" />
+          <StatCard icon={Briefcase} title="Active Vacancies" value={stats.vacancies} trend={stats.trends?.vacancies} color="bg-blue-600" />
           <StatCard icon={FileText} title="Job Profiles" value={stats.jobProfiles} color="bg-purple-600" />
-          <StatCard icon={Users} title="Total Candidates" value={stats.candidates} trend={stats.candidates > 0 ? 23 : undefined} color="bg-green-600" />
-          <StatCard icon={UserCheck} title="Active Users" value={stats.users} trend={stats.users > 0 ? 8 : undefined} color="bg-orange-600" />
+          <StatCard icon={Users} title="Total Candidates" value={stats.candidates} trend={stats.trends?.candidates} color="bg-green-600" />
+          <StatCard icon={UserCheck} title="Active Users" value={stats.users} trend={stats.trends?.users} color="bg-orange-600" />
         </div>
 
         {/* Interview Calendar & Recruitment Stages (2 per row) */}
@@ -218,7 +224,6 @@ const HRDashboard: React.FC = () => {
                       data={stages}
                       cx="50%"
                       cy="50%"
-
                       labelLine={false}
                       label={({ name, percent }: { name?: string; percent?: number }) => `${name ?? "Unknown"}: ${Math.round((percent || 0) * 100)}%`}
                       outerRadius={80}
