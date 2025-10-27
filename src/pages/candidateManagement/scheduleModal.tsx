@@ -532,6 +532,7 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
                   <option
                     key={process.id}
                     value={process.id}
+                    disabled={!process.selectable_status}
                     className={process.selectable_status ? "" : "text-gray-400"}
                   >
                     {process.name}

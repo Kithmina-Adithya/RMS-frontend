@@ -7,8 +7,8 @@ import {
   MoreVertical,
   Video,
 } from "lucide-react";
-import api from "../../services/api";
-import { authService } from "../../services/auth";
+import api from "../../../services/api";
+import { authService } from "../../../services/auth";
 import InterviewMenuButtons from "./interviewMenuButtons";
 
 // -------------------- INTERFACES --------------------
@@ -117,8 +117,6 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const menuRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
   const currentUser = authService.getCurrentUser();
-  const [hrApproval, setHrApproval] = useState<{ status: string; comments: string } | null>(null);
-  const [dptHeadApproval, setDptHeadApproval] = useState<{ status: string; comments: string } | null>(null);
   const [mainStatus, setMainStatus] = useState<string>("");
 
   // -------------------- FETCH DATA --------------------
@@ -134,20 +132,6 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
 
       // Store main status
       setMainStatus(candidateData.main_status);
-
-      // Store approval details
-      if (candidateData.HR_Approval_details) {
-        setHrApproval({
-          status: candidateData.HR_Approval_details.HR_approval_status,
-          comments: candidateData.HR_Approval_details.comments,
-        });
-      }
-      if (candidateData.DPT_head_Approval_details) {
-        setDptHeadApproval({
-          status: candidateData.DPT_head_Approval_details.DPT_head_approval_status,
-          comments: candidateData.DPT_head_Approval_details.comments,
-        });
-      }
 
       const processCards: InterviewSchedule[] = (
         candidateData.interview_process_details ?? []

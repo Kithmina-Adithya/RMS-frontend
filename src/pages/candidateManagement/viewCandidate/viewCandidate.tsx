@@ -1,21 +1,20 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import {
-  Mail,
-  Phone,
-  Briefcase,
   Eye,
   ChevronDown,
   ChevronUp,
   Timer,
-  Calendar,
-  CheckCircle,
 } from "lucide-react";
-import { authService } from "../../services/auth";
-import api from "../../services/api";
-import ScheduleModal from "./scheduleModal";
+import { authService } from "../../../services/auth";
+import api from "../../../services/api";
+import ScheduleModal from "../scheduleModal";
 import InterviewProcessCards from "./interviewProcessCards";
-import ApprovalModal from "./approvalModal";
+import ApprovalModal from "../approvalModal";
+import RecruitModal from "../recruitModal";
+import ApprovalStatusCard from "./approvalStatusCard";
+import FeedbackCard from "./feedbackCard";
+import CandidateHeaderCard from "./candidateHeaderCard";
 
 interface InterviewProcess {
   interview_process_name: string;
@@ -42,6 +41,14 @@ interface ApprovalDetails {
 interface DPTHeadApprovalDetails {
   DPT_head_approval_status?: string;
   comments?: string;
+}
+
+interface FeedbackScores {
+  basic_qualifications_feedback: number;
+  additional_qualifications_feedback: number;
+  additional_experience_feedback: number;
+  achievements_feedback: number;
+  performance_feedback: number;
 }
 
 interface CandidateDetailsResponse {
@@ -89,6 +96,7 @@ interface CandidateDetailsResponse {
       interviewer_email: string;
       interview_user_comments: string | null;
       feedback_status: string;
+      feedback_scores?: FeedbackScores;
     }>;
   }>;
   HR_Approval_details?: ApprovalDetails;
@@ -115,6 +123,8 @@ export default function CandidateView() {
   const [showDetails, setShowDetails] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
+
+  const [isRecruitModalOpen, setIsRecruitModalOpen] = useState(false);
 
   // New states for schedule modal
   const [isReschedule, setIsReschedule] = useState(false);
@@ -279,13 +289,6 @@ export default function CandidateView() {
   // Helper function to get next pending step
   const getNextPendingStep = (steps: PipelineStep[]): PipelineStep | null => {
     return steps.find((step) => step.status === "pending") || null;
-  };
-
-  const getStepColor = (status: string): string => {
-    if (status === "done") return "bg-green-500";
-    if (status === "pending") return "bg-yellow-400";
-    if (status === "rejected") return "bg-red-500";
-    return "bg-gray-300";
   };
 
   const getStatusBadgeColor = (status: string): string => {
@@ -624,7 +627,7 @@ export default function CandidateView() {
         nextPendingStep?.name === "Recruited"
       ) {
         return null;
-      }else if (
+      } else if (
         step.name === "Interview Processing" &&
         step.status === "done" &&
         nextPendingStep?.name === "Rejected"
@@ -832,108 +835,37 @@ export default function CandidateView() {
               />
             )}
 
+            {/* Recruit Modal */}
+            {candidateData && (
+              <RecruitModal
+                isOpen={isRecruitModalOpen}
+                onClose={() => setIsRecruitModalOpen(false)}
+                candidateName={candidateData.candidate_name}
+                candidateEmail={candidateData.candidate_email}
+              />
+            )}
+
             {/* Candidate Header Card */}
-            <div className="bg-gradient-to-r from-blue-50 to-gray-100 rounded-lg p-4 sm:p-6 shadow-sm mb-6">
-              <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">
-                <div className="flex items-center gap-3 sm:gap-6 flex-wrap w-full sm:w-auto">
-                  <h2 className="text-lg sm:text-xl font-bold text-gray-800 w-full sm:w-auto">
-                    {candidateData.candidate_name}
-                  </h2>
-                  <div className="hidden sm:flex items-center gap-2 text-gray-700">
-                    <Mail size={16} />
-                    <span className="text-sm">
-                      {candidateData.candidate_email}
-                    </span>
-                  </div>
-                  <div className="hidden lg:flex items-center gap-2 text-gray-700">
-                    <Phone size={16} />
-                    <span className="text-sm">
-                      {candidateData.candidate_phone_number}
-                    </span>
-                  </div>
-                  <div className="hidden lg:flex items-center gap-2 text-gray-700">
-                    <Briefcase size={16} />
-                    <span className="text-sm">
-                      {candidateData.job_description_details.job_profile_title}
-                    </span>
-                  </div>
-                </div>
-                {nextPendingStep?.name === "Shortlisted" &&
-                  candidateData.main_status === "Pending" &&
-                  candidateData.selector_details &&
-                  candidateData.selector_details.length > 0 &&
-                  currentUser?.id ===
-                    candidateData.selector_details[0].selector_id && (
-                    <div className="flex gap-2 w-full sm:w-auto">
-                      <button
-                        onClick={handleApproveClick}
-                        disabled={actionLoading}
-                        className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
-                      >
-                        {actionLoading ? "Processing..." : "Shortlist"}
-                      </button>
-                      <button
-                        onClick={handleRejectClick}
-                        disabled={actionLoading}
-                        className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-red-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
-                      >
-                        {actionLoading ? "Processing..." : "Reject"}
-                      </button>
-                    </div>
-                  )}
-                {nextPendingStep?.name === "Interview Processing" && (
-                  <button
-                    onClick={() => setIsModalOpen(true)}
-                    className="px-3 sm:px-4 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
-                  >
-                    <Calendar className="w-4 h-4 inline-block mr-2 mb-1" />
-                    Schedule
-                  </button>
-                )}
-                {nextPendingStep?.name === "Interview Done" && (
-                  <button
-                    onClick={() => setIsModalOpen(true)}
-                    className="px-3 sm:px-4 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
-                  >
-                    <Calendar className="w-4 h-4 inline-block mr-2 mb-1" />
-                    Schedule
-                  </button>
-                )}
-                {nextPendingStep?.name === "Recruited" && (
-                  <button
-                    onClick={() => setIsModalOpen(true)}
-                    className="px-3 sm:px-4 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
-                  >
-                    <CheckCircle className="w-4 h-4 inline-block mr-2 mb-1" />
-                    Recruit
-                  </button>
-                )}
-                {nextPendingStep?.name === "Interview Done" && (
-                  <button
-                    onClick={() => setIsModalOpen(true)}
-                    className="px-3 sm:px-4 py-2 border border-red-200 bg-red-100 text-red-600 text-xs sm:text-sm font-medium rounded-lg hover:bg-red-200 transition-colors whitespace-nowrap"
-                  >
-                    Drop Candidate
-                  </button>
-                )}
-                {candidateData.main_status === "Interview_done" && (
-                  <div className="flex gap-2 w-full sm:w-auto">
-                    <button
-                      onClick={() => setIsApprovalModalOpen(true)}
-                      className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-green-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      onClick={() => setIsApprovalModalOpen(true)}
-                      className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-red-700 transition-colors"
-                    >
-                      Reject
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
+            <CandidateHeaderCard
+              candidateName={candidateData.candidate_name}
+              candidateEmail={candidateData.candidate_email}
+              candidatePhoneNumber={candidateData.candidate_phone_number}
+              jobProfileTitle={
+                candidateData.job_description_details.job_profile_title
+              }
+              mainStatus={candidateData.main_status}
+              nextPendingStep={nextPendingStep}
+              selectorDetails={candidateData.selector_details}
+              currentUserId={currentUser?.id}
+              actionLoading={actionLoading}
+              onApproveClick={handleApproveClick}
+              onRejectClick={handleRejectClick}
+              onScheduleClick={() => setIsModalOpen(true)}
+              onRecruitClick={() => setIsRecruitModalOpen(true)}
+              onDropClick={() => setIsModalOpen(true)}
+              onApprovalModalOpen={() => setIsApprovalModalOpen(true)}
+              showStatusInfo={true}
+            />
 
             {/* Centered Chevron Down Button */}
             <div className="flex justify-center mb-6 sm:mb-8">
@@ -972,7 +904,8 @@ export default function CandidateView() {
             <div className="space-y-3 sm:space-y-4">{renderStatusCards()}</div>
 
             {/* Interview Process Cards - Updated with all handlers */}
-            {(nextPendingStep?.name === "Interview Processing") || (nextPendingStep?.name === "Interview Done") && (
+            {(nextPendingStep?.name === "Interview Processing" ||
+              nextPendingStep?.name === "Interview Done") && (
               <InterviewProcessCards
                 applicationId={candidateData.application_id}
                 vacancyId={vacancyId || ""}
@@ -988,66 +921,12 @@ export default function CandidateView() {
               />
             )}
 
-            {/* APPROVAL STATUS - Shows when all feedback is Done */}
             {/* Approval Status Card */}
-            {(candidateData.main_status === "Interview_done") && (
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 mt-6">
-                <h2 className="text-lg sm:text-xl font-bold text-gray-800 p-4 border-b border-gray-200">
-                  Approval Status
-                </h2>
-
-                <div className="p-4 space-y-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Department Head Approval */}
-                  {candidateData.DPT_head_Approval_details && (
-                    <div className="bg-gray-50 rounded-lg border border-gray-200 p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="font-semibold text-gray-800 text-base">
-                          Department Head Approval
-                        </h3>
-                        <span
-                          className={`px-3 py-1 rounded-full text-sm font-medium ${
-                            candidateData.DPT_head_Approval_details
-                              .DPT_head_approval_status === "Approved"
-                              ? "bg-green-100 text-green-800"
-                              : candidateData.DPT_head_Approval_details
-                                  .DPT_head_approval_status === "Not_approved"
-                              ? "bg-red-100 text-red-800"
-                              : "bg-yellow-100 text-yellow-800"
-                          }`}
-                        >
-                          {candidateData.DPT_head_Approval_details
-                            .DPT_head_approval_status || "Pending"}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* HR Approval */}
-                  {candidateData.HR_Approval_details && (
-                    <div className="bg-gray-50 rounded-lg border border-gray-200 p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="font-semibold text-gray-800 text-base">
-                          HR Approval
-                        </h3>
-                        <span
-                          className={`px-3 py-1 rounded-full text-sm font-medium ${
-                            candidateData.HR_Approval_details
-                              .HR_approval_status === "Approved"
-                              ? "bg-green-100 text-green-800"
-                              : candidateData.HR_Approval_details
-                                  .HR_approval_status === "Rejected"
-                              ? "bg-red-100 text-red-800"
-                              : "bg-yellow-100 text-yellow-800"
-                          }`}
-                        >
-                          {candidateData.HR_Approval_details
-                            .HR_approval_status || "Pending"}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
+            {candidateData.main_status === "Interview_done" && (
+              <ApprovalStatusCard
+                hrApprovalDetails={candidateData.HR_Approval_details}
+                dptHeadApprovalDetails={candidateData.DPT_head_Approval_details}
+              />
             )}
           </div>
         </div>
@@ -1085,131 +964,37 @@ export default function CandidateView() {
               />
             )}
 
-            {/* Header Card with Actions */}
-            <div className="bg-gradient-to-r from-blue-50 to-gray-100 border border-gray-100 rounded-lg p-4 sm:p-6 mb-6 shadow-sm">
-              <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
-                <div className="flex-1 min-w-max">
-                  <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-3">
-                    {candidateData.candidate_name}
-                  </h2>
-                  <div className="flex items-center gap-3 sm:gap-6 flex-wrap">
-                    <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-700">
-                      <Mail size={14} className="sm:w-4 sm:h-4" />
-                      <span>{candidateData.candidate_email}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-700">
-                      <Phone size={14} className="sm:w-4 sm:h-4" />
-                      <span>{candidateData.candidate_phone_number}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs sm:text-sm text-gray-700">
-                      <Briefcase size={14} className="sm:w-4 sm:h-4" />
-                      <span>
-                        {
-                          candidateData.job_description_details
-                            .job_profile_title
-                        }
-                      </span>
-                    </div>
-                    {nextPendingStep?.name === "Shortlisted" &&
-                      candidateData.main_status === "Pending" &&
-                      candidateData.selector_details &&
-                      candidateData.selector_details.length > 0 &&
-                      currentUser?.id ===
-                        candidateData.selector_details[0].selector_id && (
-                        <div className="flex gap-2 w-full sm:w-auto mt-3">
-                          <button
-                            onClick={handleApproveClick}
-                            disabled={actionLoading}
-                            className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
-                          >
-                            {actionLoading ? "Processing..." : "Shortlist"}
-                          </button>
-                          <button
-                            onClick={handleRejectClick}
-                            disabled={actionLoading}
-                            className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-red-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
-                          >
-                            {actionLoading ? "Processing..." : "Reject"}
-                          </button>
-                        </div>
-                      )}
-                    {nextPendingStep?.name === "Interview Processing" && (
-                      <button
-                        onClick={() => setIsModalOpen(true)}
-                        className="px-3 sm:px-4 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
-                      >
-                        <Calendar className="w-4 h-4 inline-block mr-2 mb-1" />
-                        Schedule
-                      </button>
-                    )}
-                    {nextPendingStep?.name === "Interview Done" && (
-                      <button
-                        onClick={() => setIsModalOpen(true)}
-                        className="px-3 sm:px-4 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
-                      >
-                        <Calendar className="w-4 h-4 inline-block mr-2 mb-1" />
-                        Schedule
-                      </button>
-                    )}
-                    {nextPendingStep?.name === "Recruited" && (
-                      <button
-                        onClick={() => setIsModalOpen(true)}
-                        className="px-3 sm:px-4 py-2 bg-blue-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap"
-                      >
-                        <CheckCircle className="w-4 h-4 inline-block mr-2 mb-1" />
-                        Recruit
-                      </button>
-                    )}
-                    {nextPendingStep?.name === "Interview Done" && (
-                      <button
-                        onClick={() => setIsModalOpen(true)}
-                        className="px-3 sm:px-4 py-2 border border-red-200 bg-red-100 text-red-600 text-xs sm:text-sm font-medium rounded-lg hover:bg-red-200 transition-colors whitespace-nowrap"
-                      >
-                        Drop Candidate
-                      </button>
-                    )}
-                    {nextPendingStep?.name === "Approved" && (
-                      <div className="flex gap-2 w-full sm:w-auto">
-                        <button
-                          onClick={() => setIsApprovalModalOpen(true)}
-                          className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-green-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
-                        >
-                          Approve
-                        </button>
-                        <button
-                          onClick={() => setIsApprovalModalOpen(true)}
-                          className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-red-700 transition-colors"
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+            {/* Recruit Modal */}
+            {candidateData && (
+              <RecruitModal
+                isOpen={isRecruitModalOpen}
+                onClose={() => setIsRecruitModalOpen(false)}
+                candidateName={candidateData.candidate_name}
+                candidateEmail={candidateData.candidate_email}
+              />
+            )}
 
-              {/* Status and Score Info */}
-              <div className="flex items-center gap-8 flex-wrap pt-4 border-t border-gray-200">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-gray-700">Status:</span>
-                  <span className="px-3 sm:px-4 py-2 rounded-full bg-blue-100 text-blue-800 font-medium text-xs sm:text-sm">
-                    {candidateData.main_status}
-                  </span>
-                </div>
-                {candidateData.selector_details &&
-                  candidateData.selector_details.length > 0 &&
-                  candidateData.main_status === "Pending" && (
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-gray-700">
-                        Selector:
-                      </span>
-                      <span className="text-gray-700 text-xs sm:text-sm">
-                        {candidateData.selector_details[0].selector_name}
-                      </span>
-                    </div>
-                  )}
-              </div>
-            </div>
+            {/* Candidate Header Card */}
+            <CandidateHeaderCard
+              candidateName={candidateData.candidate_name}
+              candidateEmail={candidateData.candidate_email}
+              candidatePhoneNumber={candidateData.candidate_phone_number}
+              jobProfileTitle={
+                candidateData.job_description_details.job_profile_title
+              }
+              mainStatus={candidateData.main_status}
+              nextPendingStep={nextPendingStep}
+              selectorDetails={candidateData.selector_details}
+              currentUserId={currentUser?.id}
+              actionLoading={actionLoading}
+              onApproveClick={handleApproveClick}
+              onRejectClick={handleRejectClick}
+              onScheduleClick={() => setIsModalOpen(true)}
+              onRecruitClick={() => setIsRecruitModalOpen(true)}
+              onDropClick={() => setIsModalOpen(true)}
+              onApprovalModalOpen={() => setIsApprovalModalOpen(true)}
+              showStatusInfo={true}
+            />
 
             {/* Rest of the detailed view continues here... */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 mb-8">
@@ -1319,159 +1104,11 @@ export default function CandidateView() {
               </div>
             </div>
 
-           
-
-{/* Feedback Card */}
-{(candidateData.main_status === "Interview_done" ||
-  candidateData.main_status === "Approved" ||
-  candidateData.main_status === "Recruited" ||
-  candidateData.main_status === "Not_Approved") && (
-  <div className="bg-white rounded-lg shadow-sm border border-gray-200 mt-6">
-    <h2 className="text-lg sm:text-xl font-bold text-gray-800 p-4 border-b border-gray-200">
-      Interview Feedback
-    </h2>
-
-    <div className="p-4 ">
-      {candidateData.interview_details && candidateData.interview_details.length > 0 ? (
-        <div className="space-y-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {candidateData.interview_details
-            .filter((interview) => interview.interview_status === "Done")
-            .map((interview) => (
-              <div key={interview.interview_id}>
-                {/* Interview Process Header */}
-                <div className="bg-gradient-to-r from-blue-50 to-gray-50 rounded-t-lg border border-gray-200 p-4 ">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-gray-800 text-base">
-                      {interview.interview_process_name}
-                    </h3>
-                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                      Done
-                    </span>
-                  </div>
-                  {interview.interview_date && (
-                    <div className="flex items-center gap-2 mt-2 text-sm text-gray-600">
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                        />
-                      </svg>
-                      <span>{interview.interview_date}</span>
-                      {interview.time_slot && (
-                        <>
-                          <span className="mx-2">•</span>
-                          <span>{interview.time_slot}</span>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Feedback from each interviewer */}
-                {interview.interview_user_details &&
-                  interview.interview_user_details.length > 0 && (
-                    <div className="border-l border-r border-b border-gray-200 rounded-b-lg">
-                      {interview.interview_user_details.map((interviewer, idx) => (
-                        <div
-                          key={idx}
-                          className={`p-4 ${
-                            idx !== interview.interview_user_details.length - 1
-                              ? "border-b border-gray-200"
-                              : ""
-                          }`}
-                        >
-                          {/* Interviewer Header */}
-                          <div className="flex items-start justify-between mb-3">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
-                                <svg
-                                  className="w-5 h-5 text-blue-600"
-                                  fill="currentColor"
-                                  viewBox="0 0 20 20"
-                                >
-                                  <path
-                                    fillRule="evenodd"
-                                    d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                                    clipRule="evenodd"
-                                  />
-                                </svg>
-                              </div>
-                              <div>
-                                <p className="font-medium text-gray-800 text-sm">
-                                  {interviewer.interviewer_name}
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                  {interviewer.interviewer_email}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Feedback Content */}
-                          {interviewer.interview_user_comments ? (
-                            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                              <h4 className="font-semibold text-gray-800 mb-2 text-sm flex items-center gap-2">
-                                <svg
-                                  className="w-4 h-4 text-gray-600"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
-                                  />
-                                </svg>
-                                Feedback Comments
-                              </h4>
-                              <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                                {interviewer.interview_user_comments}
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200 text-center">
-                              <p className="text-sm text-gray-500 italic">
-                                No feedback comments provided yet
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-              </div>
-            ))}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-12">
-          <svg
-            className="w-16 h-16 text-gray-300 mb-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+            {/* Feedback Card */}
+            <FeedbackCard
+              interviewDetails={candidateData.interview_details}
+              mainStatus={candidateData.main_status}
             />
-          </svg>
-          <p className="text-gray-500 text-sm">No interview feedback available</p>
-        </div>
-      )}
-    </div>
-  </div>
-)}
 
             {/* Centered Chevron Up Button */}
             <div className="flex justify-center my-6 sm:my-8">
@@ -1507,82 +1144,29 @@ export default function CandidateView() {
             <div className="space-y-3 sm:space-y-4">{renderStatusCards()}</div>
 
             {/* Interview Process Cards - Updated with all handlers */}
-            {(nextPendingStep?.name === "Interview Processing" || nextPendingStep?.name === "Interview Done") && (
-                <InterviewProcessCards
-                  applicationId={candidateData.application_id}
-                  vacancyId={vacancyId || ""}
-                  candidateName={candidateData.candidate_name}
-                  candidateEmail={candidateData.candidate_email}
-                  onSchedule={handleSchedule as any}
-                  onReschedule={handleReschedule as any}
-                  onCancel={handleCancel}
-                  onNotAttend={handleNotAttend}
-                  onProvideFeedback={handleProvideFeedback}
-                  onViewFeedback={handleViewFeedback}
-                  onDone={handleDone}
-                />
-              )}
+            {(nextPendingStep?.name === "Interview Processing" ||
+              nextPendingStep?.name === "Interview Done") && (
+              <InterviewProcessCards
+                applicationId={candidateData.application_id}
+                vacancyId={vacancyId || ""}
+                candidateName={candidateData.candidate_name}
+                candidateEmail={candidateData.candidate_email}
+                onSchedule={handleSchedule as any}
+                onReschedule={handleReschedule as any}
+                onCancel={handleCancel}
+                onNotAttend={handleNotAttend}
+                onProvideFeedback={handleProvideFeedback}
+                onViewFeedback={handleViewFeedback}
+                onDone={handleDone}
+              />
+            )}
 
-            
             {/* Approval Status Card */}
-            {(candidateData.main_status === "Interview_done") && (
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 mt-6">
-                <h2 className="text-lg sm:text-xl font-bold text-gray-800 p-4 border-b border-gray-200">
-                  Approval Status
-                </h2>
-
-                <div className="p-4 space-y-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {/* Department Head Approval */}
-                  {candidateData.DPT_head_Approval_details && (
-                    <div className="bg-gray-50 rounded-lg border border-gray-200 p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="font-semibold text-gray-800 text-base">
-                          Department Head Approval
-                        </h3>
-                        <span
-                          className={`px-3 py-1 rounded-full text-sm font-medium ${
-                            candidateData.DPT_head_Approval_details
-                              .DPT_head_approval_status === "Approved"
-                              ? "bg-green-100 text-green-800"
-                              : candidateData.DPT_head_Approval_details
-                                  .DPT_head_approval_status === "Rejected"
-                              ? "bg-red-100 text-red-800"
-                              : "bg-yellow-100 text-yellow-800"
-                          }`}
-                        >
-                          {candidateData.DPT_head_Approval_details
-                            .DPT_head_approval_status || "Pending"}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* HR Approval */}
-                  {candidateData.HR_Approval_details && (
-                    <div className="bg-gray-50 rounded-lg border border-gray-200 p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="font-semibold text-gray-800 text-base">
-                          HR Approval
-                        </h3>
-                        <span
-                          className={`px-3 py-1 rounded-full text-sm font-medium ${
-                            candidateData.HR_Approval_details
-                              .HR_approval_status === "Approved"
-                              ? "bg-green-100 text-green-800"
-                              : candidateData.HR_Approval_details
-                                  .HR_approval_status === "Rejected"
-                              ? "bg-red-100 text-red-800"
-                              : "bg-yellow-100 text-yellow-800"
-                          }`}
-                        >
-                          {candidateData.HR_Approval_details
-                            .HR_approval_status || "Pending"}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
+            {candidateData.main_status === "Interview_done" && (
+              <ApprovalStatusCard
+                hrApprovalDetails={candidateData.HR_Approval_details}
+                dptHeadApprovalDetails={candidateData.DPT_head_Approval_details}
+              />
             )}
           </div>
         </div>

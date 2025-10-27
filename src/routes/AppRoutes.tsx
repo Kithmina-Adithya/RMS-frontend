@@ -24,7 +24,7 @@ import CandidateManagement from "../pages/candidateManagement/candidateManagemen
 import UploadApplications from "../pages/candidateManagement/uploadApplications.tsx";
 import CandidatesDetails from "../pages/candidateManagement/candidatesDetails.tsx";
 import FeedbackForm from "../pages/candidateManagement/feedbackForm.tsx";
-import CandidateView from "../pages/candidateManagement/viewCandidate.tsx";
+import CandidateView from "../pages/candidateManagement/viewCandidate/viewCandidate.tsx";
 import Settings from "../pages/settings.tsx";
 import Logs from "../pages/logs.tsx";
 import Dashboard from "../pages/Dashboards/dashboard.tsx";
