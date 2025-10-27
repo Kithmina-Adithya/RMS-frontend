@@ -55,8 +55,20 @@ const CandidateManagement = () => {
 
   const userDepartmentId = currentUser?.department_id;
   const userRoleId = currentUser?.role_id;
+  const userId = currentUser?.id;
 
   const isDepartmentSpecificUser = userRoleId === 3 || userRoleId === 4;
+
+  // Helper function to check if user can access a vacancy
+  const canAccessVacancy = (vacancy: Vacancy): boolean => {
+    // Check if user is a selector for this vacancy
+    const isSelector = vacancy.selectors?.some(selector => selector.id === userId);
+    
+    // Check if user is an interviewer for this vacancy
+    const isInterviewer = vacancy.interviewers?.some(interviewer => interviewer.id === userId);
+    
+    return isSelector || isInterviewer;
+  };
 
   const itemsPerPage = 12;
 
@@ -341,19 +353,28 @@ const CandidateManagement = () => {
               <p className="text-gray-500">Loading vacancies...</p>
             </div>
           ) : paginatedVacancies.length > 0 ? (
-            paginatedVacancies.map((vacancy) => (
+            paginatedVacancies.map((vacancy) => {
+              const hasAccess = canAccessVacancy(vacancy);
+              
+              return (
               <div
                 key={vacancy.vacancy_id}
-                onClick={() =>
-                  navigate(`/candidates/candidatesDetails/${vacancy.vacancy_id}`, {
-                    state: { 
-                      vacancyId: vacancy.vacancy_id,
-                      jobProfileTitle: vacancy.job_profile_title
-                    }
-                  })
-                }
+                onClick={() => {
+                  if (hasAccess) {
+                    navigate(`/candidates/candidatesDetails/${vacancy.vacancy_id}`, {
+                      state: { 
+                        vacancyId: vacancy.vacancy_id,
+                        jobProfileTitle: vacancy.job_profile_title
+                      }
+                    });
+                  }
+                }}
                 
-                className="bg-white rounded-lg shadow-sm border border-gray-200 p-5 hover:shadow-md transition-shadow cursor-pointer"
+                className={`bg-white rounded-lg shadow-sm border border-gray-200 p-5 transition-shadow ${
+                  hasAccess 
+                    ? 'hover:shadow-md cursor-pointer' 
+                    : 'opacity-60 cursor-not-allowed'
+                }`}
               >
                 {/* Header with badge */}
                 <div className="flex items-start justify-between mb-4">
@@ -422,7 +443,8 @@ const CandidateManagement = () => {
                   </div>
                 </div>
               </div>
-            ))
+            );
+            })
           ) : (
             <div className="col-span-full flex flex-col items-center justify-center py-12">
               <img
