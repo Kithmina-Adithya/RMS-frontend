@@ -91,11 +91,18 @@ We look forward to welcoming you to the team!`);
         setErrorNotification("Recruitment failed!");
         setTimeout(() => setErrorNotification(null), 3000);
       }
-    } catch (error) {
+    }  catch (error: any) {
       console.error("Error recruiting candidate:", error);
-      setErrorNotification("Something went wrong while recruiting candidate.");
-      setTimeout(() => setErrorNotification(null), 3000);
-    } finally {
+    
+      // Try to extract backend message safely
+      const backendError =
+        error.response?.data?.error 
+        "Something went wrong while recruiting candidate.";
+    
+      setErrorNotification(backendError);
+      setTimeout(() => setErrorNotification(null), 4000);
+    }
+     finally {
       setLoading(false);
     }
   };
