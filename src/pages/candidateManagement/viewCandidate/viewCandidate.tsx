@@ -1,11 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
-import {
-  Eye,
-  ChevronDown,
-  ChevronUp,
-  Timer,
-} from "lucide-react";
+import { Eye, ChevronDown, ChevronUp, Timer } from "lucide-react";
 import { authService } from "../../../services/auth";
 import api from "../../../services/api";
 import ScheduleModal from "../scheduleModal";
@@ -196,7 +191,8 @@ export default function CandidateView() {
           name: "Shortlisted",
           status: "done",
           person: null,
-          assignedTo: currentUser?.name || null,
+          assignedTo:
+            candidateData?.selector_details?.[0]?.selector_name || null,
         },
         {
           name: "Interview Processing",
@@ -244,7 +240,7 @@ export default function CandidateView() {
           "Interview_done",
           "Approved",
         ].includes(status)
-          ? currentUser?.name || null
+          ? candidateData?.selector_details?.[0]?.selector_name || null
           : null,
       },
       {
@@ -586,7 +582,9 @@ export default function CandidateView() {
       if (step.status === "done") {
         return `Shortlisted by ${step.assignedTo || "System"}`;
       }
-      return `Pending - Assigned to ${step.person || "Unassigned"}`;
+      return `Pending - Assigned to ${
+        candidateData?.selector_details?.[0]?.selector_name || "System"
+      }`;
     }
 
     if (step.name === "Interview Processing") {
@@ -595,7 +593,9 @@ export default function CandidateView() {
           candidateData.interview_process_details
         )}`;
       }
-      return `Pending - Assigned to ${step.person || "Unassigned"}`;
+      return `Pending: ${getInterviewProcessNames(
+        candidateData.interview_process_details
+      )}`;
     }
 
     return step.status === "done" ? "Completed" : "Pending";
@@ -842,6 +842,7 @@ export default function CandidateView() {
                 onClose={() => setIsRecruitModalOpen(false)}
                 candidateName={candidateData.candidate_name}
                 candidateEmail={candidateData.candidate_email}
+                applicationId={candidateData.application_id}
               />
             )}
 
@@ -858,7 +859,9 @@ export default function CandidateView() {
               selectorDetails={candidateData.selector_details}
               currentUserId={currentUser?.id}
               HR_Approval_details={candidateData.HR_Approval_details}
-              DPT_head_Approval_details={candidateData.DPT_head_Approval_details}
+              DPT_head_Approval_details={
+                candidateData.DPT_head_Approval_details
+              }
               actionLoading={actionLoading}
               onApproveClick={handleApproveClick}
               onRejectClick={handleRejectClick}
@@ -973,10 +976,11 @@ export default function CandidateView() {
                 onClose={() => setIsRecruitModalOpen(false)}
                 candidateName={candidateData.candidate_name}
                 candidateEmail={candidateData.candidate_email}
+                applicationId={candidateData.application_id}
               />
             )}
 
-{/* Candidate Header Card */}
+            {/* Candidate Header Card */}
             <CandidateHeaderCard
               candidateName={candidateData.candidate_name}
               candidateEmail={candidateData.candidate_email}
@@ -989,7 +993,9 @@ export default function CandidateView() {
               selectorDetails={candidateData.selector_details}
               currentUserId={currentUser?.id}
               HR_Approval_details={candidateData.HR_Approval_details}
-              DPT_head_Approval_details={candidateData.DPT_head_Approval_details}
+              DPT_head_Approval_details={
+                candidateData.DPT_head_Approval_details
+              }
               actionLoading={actionLoading}
               onApproveClick={handleApproveClick}
               onRejectClick={handleRejectClick}

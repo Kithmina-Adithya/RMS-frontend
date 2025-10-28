@@ -70,6 +70,8 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
   const currentUser = authService.getCurrentUser();
   const itemsPerPage = 10;
 
+   const isHR = currentUser?.role_id === 2;
+
   const fetchInterviewCandidates = async () => {
     if (!vacancyId) {
       setError("Vacancy ID is required");
@@ -310,6 +312,8 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                           </a>
                         )}
 
+                      {isHR && (
+                        <>
                       {row.interview.interview_status === "Pending" && (
                         <button
                           onClick={() => handleScheduleClick(row)}
@@ -318,6 +322,8 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                           <Calendar className="w-4 h-4 inline-block mr-2 mb-1" />
                           Schedule
                         </button>
+                      )}
+                      </>
                       )}
 
                       {(row.interview.interview_status === "Canceled" || 

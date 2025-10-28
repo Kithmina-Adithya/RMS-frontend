@@ -16,7 +16,6 @@ export default function ApprovalModal({
   onClose,
   candidateName,
   applicationId,
-  vacancyId,
   onApprovalChange,
 }: ApprovalModalProps) {
   const [action, setAction] = useState<"approve" | "reject" | null>(null);
@@ -61,7 +60,9 @@ export default function ApprovalModal({
 
       if (response.data?.success) {
         alert(
-          `Candidate ${action === "approve" ? "approved" : "rejected"} successfully!`
+          `Candidate ${
+            action === "approve" ? "approved" : "rejected"
+          } successfully!`
         );
         onApprovalChange();
         resetModal();
@@ -94,9 +95,7 @@ export default function ApprovalModal({
       <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h2 className="text-xl font-bold text-gray-800">
-            Approval Decision
-          </h2>
+          <h2 className="text-xl font-bold text-gray-800">Approval Decision</h2>
           <button
             onClick={resetModal}
             className="text-gray-400 hover:text-gray-600 transition-colors"
@@ -149,7 +148,11 @@ export default function ApprovalModal({
                   onClick={() => setError(null)}
                   className="ml-auto flex-shrink-0 text-red-400 hover:text-red-600"
                 >
-                  <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                  <svg
+                    className="h-5 w-5"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
                     <path
                       fillRule="evenodd"
                       d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
@@ -215,7 +218,9 @@ export default function ApprovalModal({
               />
               <span className="ml-3 flex-1">
                 <p className="font-medium text-gray-800">Reject</p>
-                <p className="text-xs text-gray-600">Remove from consideration</p>
+                <p className="text-xs text-gray-600">
+                  Remove from consideration
+                </p>
               </span>
               <span className="text-2xl">✕</span>
             </label>

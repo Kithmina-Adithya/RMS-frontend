@@ -111,13 +111,17 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
   onViewFeedback,
   onDone,
 }) => {
-  const [interviewSchedules, setInterviewSchedules] = useState<InterviewSchedule[]>([]);
+  const [interviewSchedules, setInterviewSchedules] = useState<
+    InterviewSchedule[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const menuRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
   const currentUser = authService.getCurrentUser();
   const [mainStatus, setMainStatus] = useState<string>("");
+
+  const isHR = currentUser?.role_id === 2;
 
   // -------------------- FETCH DATA --------------------
 
@@ -248,7 +252,12 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
       interview_processing: "Processing",
     };
     const key = status?.toLowerCase() || "";
-    return map[key] || (status ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : "Pending");
+    return (
+      map[key] ||
+      (status
+        ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()
+        : "Pending")
+    );
   };
 
   // -------------------- RENDER --------------------
@@ -256,7 +265,9 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
   if (loading) {
     return (
       <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm mb-6">
-        <p className="text-gray-600 text-center">Loading interview processes...</p>
+        <p className="text-gray-600 text-center">
+          Loading interview processes...
+        </p>
       </div>
     );
   }
@@ -272,7 +283,9 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
   if (interviewSchedules.length === 0) {
     return (
       <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm mb-6">
-        <p className="text-gray-600 text-center">No interview schedules found</p>
+        <p className="text-gray-600 text-center">
+          No interview schedules found
+        </p>
       </div>
     );
   }
@@ -282,7 +295,10 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {interviewSchedules.map((schedule) => (
           <div
-            key={schedule.interview_id || schedule.interview_process_details[0].interview_process_id}
+            key={
+              schedule.interview_id ||
+              schedule.interview_process_details[0].interview_process_id
+            }
             className={`border rounded-lg transition-all h-full flex flex-col overflow-hidden ${getStatusColor(
               schedule.interview_status
             )}`}
@@ -292,10 +308,16 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div className="flex items-start gap-3 flex-1 min-w-0">
                   <div className="text-gray-600 mt-0.5 flex-shrink-0">
-                    {getIconForProcess(schedule.interview_process_details[0].interview_process_name)}
+                    {getIconForProcess(
+                      schedule.interview_process_details[0]
+                        .interview_process_name
+                    )}
                   </div>
                   <h4 className="font-semibold text-gray-800 text-sm break-words">
-                    {schedule.interview_process_details[0].interview_process_name}
+                    {
+                      schedule.interview_process_details[0]
+                        .interview_process_name
+                    }
                   </h4>
                 </div>
 
@@ -310,40 +332,47 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
 
                   {/* MENU */}
                   <div className="relative">
-                    {(mainStatus === "Interview_processing" || mainStatus === "Selected") && (
-                    <button
-                      onClick={() =>
-                        setOpenMenuId(
-                          openMenuId === schedule.interview_id
-                            ? null
-                            : schedule.interview_id ?? null
-                        )
-                      }
-                      className="p-1.5 text-gray-600 hover:bg-gray-50 rounded transition-colors"
-                      title="More options"
-                    >
-                      <MoreVertical className="w-4 h-4" />
-                    </button>
+                    {isHR && (
+                      <>
+                        {(mainStatus === "Interview_processing" ||
+                          mainStatus === "Selected") && (
+                          <button
+                            onClick={() =>
+                              setOpenMenuId(
+                                openMenuId === schedule.interview_id
+                                  ? null
+                                  : schedule.interview_id ?? null
+                              )
+                            }
+                            className="p-1.5 text-gray-600 hover:bg-gray-50 rounded transition-colors"
+                            title="More options"
+                          >
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
+                        )}
+                      </>
                     )}
-                    {openMenuId === schedule.interview_id && (mainStatus === "Interview_processing" || mainStatus === "Selected") && (
-                      <InterviewMenuButtons
-                        schedule={schedule as any}
-                        currentUser={currentUser}
-                        vacancyId={vacancyId}
-                        onSchedule={onSchedule as any}
-                        onReschedule={onReschedule as any}
-                        onCancel={onCancel}
-                        onNotAttend={onNotAttend}
-                        onProvideFeedback={onProvideFeedback}
-                        onViewFeedback={onViewFeedback}
-                        onDone={onDone}
-                        onClose={() => setOpenMenuId(null)}
-                        menuRef={(el: HTMLDivElement | null) => {
-                          if (el && schedule.interview_id != null)
-                            menuRefs.current[schedule.interview_id] = el;
-                        }}
-                      />
-                    )}
+                    {openMenuId === schedule.interview_id &&
+                      (mainStatus === "Interview_processing" ||
+                        mainStatus === "Selected") && (
+                        <InterviewMenuButtons
+                          schedule={schedule as any}
+                          currentUser={currentUser}
+                          vacancyId={vacancyId}
+                          onSchedule={onSchedule as any}
+                          onReschedule={onReschedule as any}
+                          onCancel={onCancel}
+                          onNotAttend={onNotAttend}
+                          onProvideFeedback={onProvideFeedback}
+                          onViewFeedback={onViewFeedback}
+                          onDone={onDone}
+                          onClose={() => setOpenMenuId(null)}
+                          menuRef={(el: HTMLDivElement | null) => {
+                            if (el && schedule.interview_id != null)
+                              menuRefs.current[schedule.interview_id] = el;
+                          }}
+                        />
+                      )}
                   </div>
                 </div>
               </div>
@@ -364,7 +393,8 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
                   <div className="flex items-center gap-2 text-sm">
                     <Calendar className="w-4 h-4 text-gray-600 flex-shrink-0" />
                     <span className="text-gray-700 font-medium">
-                      {schedule.interview_date && schedule.interview_date !== "N/A"
+                      {schedule.interview_date &&
+                      schedule.interview_date !== "N/A"
                         ? schedule.interview_date
                         : "Date not scheduled"}
                     </span>
@@ -409,7 +439,8 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
                     <p className="text-xs text-gray-600 mb-2 font-semibold">
                       Interviewers
                     </p>
-                    {schedule.interview_user && schedule.interview_user.length > 0 ? (
+                    {schedule.interview_user &&
+                    schedule.interview_user.length > 0 ? (
                       <div className="flex items-start gap-2">
                         <Users className="w-4 h-4 text-gray-600 mt-0.5" />
                         <div className="text-sm text-gray-700">
@@ -435,7 +466,8 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
                     <p className="text-xs text-gray-600 mb-1 font-semibold">
                       Feedback Status
                     </p>
-                    {schedule.interview_user && schedule.interview_user.length > 0 ? (
+                    {schedule.interview_user &&
+                    schedule.interview_user.length > 0 ? (
                       <div className="space-y-1">
                         {schedule.interview_user.map((user, index) => (
                           <div key={index} className="text-sm">

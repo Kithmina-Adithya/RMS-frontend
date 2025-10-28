@@ -7,7 +7,7 @@ interface RecruitModalProps {
   onClose: () => void;
   candidateName: string;
   candidateEmail: string;
-  applicationId: number; // ✅ new prop
+  applicationId: number;
   onRecruitSuccess?: () => void;
 }
 
@@ -39,12 +39,14 @@ Please confirm your acceptance of this offer and let us know if you have any que
 
 We look forward to welcoming you to the team!`);
   const [previewEmail, setPreviewEmail] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
 
   const [showNotification, setShowNotification] = useState(false);
-  const [errorNotification, setErrorNotification] = useState<string | null>(null);
+  const [errorNotification, setErrorNotification] = useState<string | null>(
+    null
+  );
 
-  // ✅ Fetch departments from API
+  // Fetch departments from API
   useEffect(() => {
     if (isOpen) {
       const fetchDepartments = async () => {
@@ -66,7 +68,7 @@ We look forward to welcoming you to the team!`);
   const handleSubmit = async () => {
     try {
       setLoading(true);
-      const currentUser = JSON.parse(localStorage.getItem("user") || "{}"); // get from auth service if available
+      const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
 
       const payload = {
         application_id: applicationId,
@@ -91,18 +93,16 @@ We look forward to welcoming you to the team!`);
         setErrorNotification("Recruitment failed!");
         setTimeout(() => setErrorNotification(null), 3000);
       }
-    }  catch (error: any) {
+    } catch (error: any) {
       console.error("Error recruiting candidate:", error);
-    
+
       // Try to extract backend message safely
-      const backendError =
-        error.response?.data?.error 
-        "Something went wrong while recruiting candidate.";
-    
+      const backendError = error.response?.data?.error;
+      ("Something went wrong while recruiting candidate.");
+
       setErrorNotification(backendError);
       setTimeout(() => setErrorNotification(null), 4000);
-    }
-     finally {
+    } finally {
       setLoading(false);
     }
   };
@@ -115,8 +115,7 @@ We look forward to welcoming you to the team!`);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-
-      {/* ✅ Success Notification */}
+      {/* Success Notification */}
       {showNotification && (
         <div
           className="fixed top-0 left-0 right-0 z-[1000] transition-transform duration-500 ease-out transform"
@@ -147,7 +146,7 @@ We look forward to welcoming you to the team!`);
         </div>
       )}
 
-      {/* ❌ Error Notification */}
+      {/*  Error Notification */}
       {errorNotification && (
         <div
           className="fixed top-0 left-0 right-0 z-[1000] transition-transform duration-500 ease-out transform"
@@ -187,12 +186,9 @@ We look forward to welcoming you to the team!`);
           100% { transform: translateY(-100%); opacity: 0; }
         }
       `}</style>
-      
+
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-blue-100/50"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-blue-100/50" onClick={onClose} />
 
       {/* Modal */}
       <div className="relative bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
@@ -207,9 +203,7 @@ We look forward to welcoming you to the team!`);
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            
-          </button>
+          ></button>
         </div>
 
         {/* Body */}
@@ -257,29 +251,31 @@ We look forward to welcoming you to the team!`);
 
             {/* Position and Department */}
             <div className="grid grid-cols-2 gap-4 mb-4">
-            <div>
-  <label className="block text-sm font-medium text-gray-700 mb-2">
-    Position
-  </label>
-  <input
-    type="text"
-    placeholder="e.g., Software Engineer"
-    value={position}
-    onChange={(e) => {
-      const newPosition = e.target.value;
-      setPosition(newPosition);
-      setEmailMessage(`
-Congratulations! We are pleased to offer you the position of ${newPosition || "Position"} at our company.
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Position
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g., Software Engineer"
+                  value={position}
+                  onChange={(e) => {
+                    const newPosition = e.target.value;
+                    setPosition(newPosition);
+                    setEmailMessage(`
+Congratulations! We are pleased to offer you the position of ${
+                      newPosition || "Position"
+                    } at our company.
 
 We were impressed with your qualifications and believe you would be a valuable addition to our team.
 
 Please confirm your acceptance of this offer and let us know if you have any questions.
 
 We look forward to welcoming you to the team!`);
-    }}
-    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-  />
-</div>
+                  }}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
