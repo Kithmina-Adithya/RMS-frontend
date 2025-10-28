@@ -1,13 +1,27 @@
 import React, { useState, useEffect } from "react";
 import { Briefcase, FileText, Users, UserCheck, Calendar, TrendingUp, TrendingDown, Clock } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import api from "../../services/api";
+import { authService } from "../../services/auth";
 
 // Types
+type QuickStats = {
+  positions_opened: number;
+  total_applicants: number;
+  active_job_profiles: number;
+};
+
 type HRStats = {
   vacancies: number;
   jobProfiles: number;
   candidates: number;
   users: number;
+  quickStats: QuickStats;
+  trends?: {
+    vacancies?: number;
+    candidates?: number;
+    users?: number;
+  };
 };
 
 type Interview = {
@@ -40,6 +54,11 @@ const HRDashboard: React.FC = () => {
     jobProfiles: 0,
     candidates: 0,
     users: 0,
+    quickStats: {
+      positions_opened: 0,
+      total_applicants: 0,
+      active_job_profiles: 0,
+    },
   });
 
   const [interviews, setInterviews] = useState<Interview[]>([]);
@@ -54,40 +73,50 @@ const HRDashboard: React.FC = () => {
   const fetchHRDashboardData = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("authToken");
 
-      const [statsRes, interviewsRes, stagesRes, vacanciesRes] = await Promise.all([
-        fetch("/api/hr-dashboard/stats", {
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" }
-        }),
-        fetch("/api/hr-dashboard/interviews", {
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" }
-        }),
-        fetch("/api/hr-dashboard/stages", {
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" }
-        }),
-        fetch("/api/hr-dashboard/upcoming-vacancies", {
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" }
-        })
-      ]);
+      const currentUser = authService.getCurrentUser();
+      if (!currentUser?.id) {
+        console.error("User not authenticated");
+        return;
+      }
 
-      if (statsRes.ok) {
-        const statsData = await statsRes.json();
-        setStats(statsData.data || statsData);
+      const response = await api.get(`/dashboard/HR/${currentUser.id}`);
+
+      if (response.data.success) {
+        const dashboardData = response.data.data;
+
+        // Map dashboard stats
+        setStats({
+          vacancies: dashboardData.active_vacancies_count,
+          jobProfiles: dashboardData.job_profiles_count,
+          candidates: dashboardData.total_candidates_count,
+          users: dashboardData.active_users_count,
+          quickStats: dashboardData.quick_stats,
+          trends: dashboardData.trends || {},
+        });
+
+        // Map interview calendar
+        setInterviews(dashboardData.interview_calendar.map((interview: any) => ({
+          id: interview.id.toString(),
+          candidateName: interview.candidate_name,
+          position: interview.position,
+          date: new Date(interview.date).toLocaleDateString(),
+          time: interview.time,
+          interviewer: interview.interviewer,
+          stage: interview.stage,
+        })));
+
+        // Map recruitment stages
+        setStages(dashboardData.recruitment_stages.map((stage: any) => ({
+          name: stage.name,
+          count: stage.count,
+          color: stage.color || "#8884d8",
+        })));
+
+        // For upcoming vacancies, since not provided in API, keep empty or handle accordingly
+        setUpcomingVacancies([]);
       }
-      if (interviewsRes.ok) {
-        const interviewsData = await interviewsRes.json();
-        setInterviews(interviewsData.data || interviewsData || []);
-      }
-      if (stagesRes.ok) {
-        const stagesData = await stagesRes.json();
-        setStages(stagesData.data || stagesData || []);
-      }
-      if (vacanciesRes.ok) {
-        const vacanciesData = await vacanciesRes.json();
-        setUpcomingVacancies(vacanciesData.data || vacanciesData || []);
-      }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error fetching HR dashboard data:", error);
     } finally {
       setLoading(false);
@@ -135,10 +164,10 @@ const HRDashboard: React.FC = () => {
       <div className="px-6 space-y-8">
         {/* Top 4 Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-          <StatCard icon={Briefcase} title="Active Vacancies" value={stats.vacancies} trend={15} color="bg-blue-600" />
+          <StatCard icon={Briefcase} title="Active Vacancies" value={stats.vacancies} trend={stats.trends?.vacancies} color="bg-blue-600" />
           <StatCard icon={FileText} title="Job Profiles" value={stats.jobProfiles} color="bg-purple-600" />
-          <StatCard icon={Users} title="Total Candidates" value={stats.candidates} trend={23} color="bg-green-600" />
-          <StatCard icon={UserCheck} title="Active Users" value={stats.users} trend={8} color="bg-orange-600" />
+          <StatCard icon={Users} title="Total Candidates" value={stats.candidates} trend={stats.trends?.candidates} color="bg-green-600" />
+          <StatCard icon={UserCheck} title="Active Users" value={stats.users} trend={stats.trends?.users} color="bg-orange-600" />
         </div>
 
         {/* Interview Calendar & Recruitment Stages (2 per row) */}
@@ -271,21 +300,21 @@ const HRDashboard: React.FC = () => {
               <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg">
                 <div>
                   <p className="text-sm text-gray-600">Open Positions</p>
-                  <p className="text-2xl font-bold text-gray-900">{stats.vacancies}</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.quickStats.positions_opened}</p>
                 </div>
                 <Briefcase className="w-8 h-8 text-blue-600" />
               </div>
               <div className="flex items-center justify-between p-4 bg-green-50 rounded-lg">
                 <div>
                   <p className="text-sm text-gray-600">Total Applicants</p>
-                  <p className="text-2xl font-bold text-gray-900">{stats.candidates}</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.quickStats.total_applicants}</p>
                 </div>
                 <Users className="w-8 h-8 text-green-600" />
               </div>
               <div className="flex items-center justify-between p-4 bg-purple-50 rounded-lg">
                 <div>
                   <p className="text-sm text-gray-600">Active Job Profiles</p>
-                  <p className="text-2xl font-bold text-gray-900">{stats.jobProfiles}</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.quickStats.active_job_profiles}</p>
                 </div>
                 <FileText className="w-8 h-8 text-purple-600" />
               </div>
