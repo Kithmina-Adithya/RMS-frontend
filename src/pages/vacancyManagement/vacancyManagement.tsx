@@ -264,7 +264,7 @@ const VacancyManagement = () => {
 
         if (vac.status === "Active") {
           active.push(jobData);
-        } else if (vac.status === "Inactive") {
+        } else if (vac.status === "Inactive" || vac.status === "Closed") {
           inactive.push(jobData);
         } else if (vac.status === "Upcoming") {
           pending.push(jobData);

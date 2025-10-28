@@ -857,6 +857,8 @@ export default function CandidateView() {
               nextPendingStep={nextPendingStep}
               selectorDetails={candidateData.selector_details}
               currentUserId={currentUser?.id}
+              HR_Approval_details={candidateData.HR_Approval_details}
+              DPT_head_Approval_details={candidateData.DPT_head_Approval_details}
               actionLoading={actionLoading}
               onApproveClick={handleApproveClick}
               onRejectClick={handleRejectClick}
@@ -974,7 +976,7 @@ export default function CandidateView() {
               />
             )}
 
-            {/* Candidate Header Card */}
+{/* Candidate Header Card */}
             <CandidateHeaderCard
               candidateName={candidateData.candidate_name}
               candidateEmail={candidateData.candidate_email}
@@ -986,6 +988,8 @@ export default function CandidateView() {
               nextPendingStep={nextPendingStep}
               selectorDetails={candidateData.selector_details}
               currentUserId={currentUser?.id}
+              HR_Approval_details={candidateData.HR_Approval_details}
+              DPT_head_Approval_details={candidateData.DPT_head_Approval_details}
               actionLoading={actionLoading}
               onApproveClick={handleApproveClick}
               onRejectClick={handleRejectClick}

@@ -6,6 +6,7 @@ import {
   Calendar,
   CheckCircle,
 } from "lucide-react";
+import { authService } from "../../../services/auth";
 
 interface PipelineStep {
   name: string;
@@ -20,6 +21,12 @@ interface SelectorDetails {
   selector_email: string;
 }
 
+interface ApprovalDetails {
+  HR_approval_status?: string;
+  DPT_head_approval_status?: string;
+  comments?: string | null;
+}
+
 interface CandidateHeaderCardProps {
   candidateName: string;
   candidateEmail: string;
@@ -29,6 +36,9 @@ interface CandidateHeaderCardProps {
   nextPendingStep: PipelineStep | null;
   selectorDetails: SelectorDetails[];
   currentUserId?: number;
+  currentUserRoleId?: number;
+  HR_Approval_details?: ApprovalDetails | null;
+  DPT_head_Approval_details?: ApprovalDetails | null;
   actionLoading: boolean;
   onApproveClick: () => void;
   onRejectClick: () => void;
@@ -48,6 +58,8 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
   nextPendingStep,
   selectorDetails,
   currentUserId,
+  HR_Approval_details,
+  DPT_head_Approval_details,
   actionLoading,
   onApproveClick,
   onRejectClick,
@@ -57,11 +69,36 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
   onApprovalModalOpen,
   showStatusInfo = true,
 }) => {
+  // Debug logging
+  console.log('=== DEBUG INFO ===');
+  console.log('HR_Approval_details:', HR_Approval_details);
+  console.log('DPT_head_Approval_details:', DPT_head_Approval_details);
+  console.log('HR_Approval_details?.HR_approval_status:', HR_Approval_details?.HR_approval_status);
+  console.log('==================');
+
+  const currentUser = authService.getCurrentUser();
+  const currentUserRoleId = currentUser?.role_id;
+  console.log('currentUserRoleId:', currentUserRoleId);
+
   // Check if current user is the assigned selector
   const isAssignedSelector =
     selectorDetails &&
     selectorDetails.length > 0 &&
     currentUserId === selectorDetails[0].selector_id;
+
+  // Check if HR approval details exist for HR user
+  const hasHRAlreadyActed =
+    (HR_Approval_details?.HR_approval_status === "Approved" || 
+     HR_Approval_details?.HR_approval_status === "Not_approved");
+  
+  console.log('hasHRAlreadyActed:', hasHRAlreadyActed);
+
+  // Check if Department Head approval details exist for Department Head user
+  const hasDeptHeadAlreadyActed =
+    (DPT_head_Approval_details?.DPT_head_approval_status === "Approved" ||
+      DPT_head_Approval_details?.DPT_head_approval_status === "Not_approved");
+  
+  console.log('hasDeptHeadAlreadyActed:', DPT_head_Approval_details?.DPT_head_approval_status);
 
   // Determine which buttons to show based on the current step
   const renderActionButtons = () => {
@@ -134,22 +171,55 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
 
     // Interview_done status - Show Approve/Reject buttons
     if (mainStatus === "Interview_done") {
-      return (
-        <div className="flex gap-2 w-full sm:w-auto">
-          <button
-            onClick={onApprovalModalOpen}
-            className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-green-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
-          >
-            Approve
-          </button>
-          <button
-            onClick={onApprovalModalOpen}
-            className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-red-700 transition-colors"
-          >
-            Reject
-          </button>
-        </div>
-      );
+      // For HR users (role_id = 2)
+      if (currentUserRoleId === 2) {
+        // Don't show buttons if HR has already acted
+        if (hasHRAlreadyActed) {
+          return null;
+        }
+
+        return (
+          <div className="flex gap-2 w-full sm:w-auto">
+            <button
+              onClick={onApprovalModalOpen}
+              className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-green-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
+            >
+              Approve
+            </button>
+            <button
+              onClick={onApprovalModalOpen}
+              className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-red-700 transition-colors"
+            >
+              Reject
+            </button>
+          </div>
+        );
+      }
+
+      // For Department Head users (role_id = 3)
+      if (currentUserRoleId === 3) {
+        // Don't show buttons if Department Head has already acted
+        if (hasDeptHeadAlreadyActed) {
+          return null;
+        }
+
+        return (
+          <div className="flex gap-2 w-full sm:w-auto">
+            <button
+              onClick={onApprovalModalOpen}
+              className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-green-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-green-700 transition-colors"
+            >
+              Approve
+            </button>
+            <button
+              onClick={onApprovalModalOpen}
+              className="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-red-600 text-white text-xs sm:text-sm font-medium rounded-lg hover:bg-red-700 transition-colors"
+            >
+              Reject
+            </button>
+          </div>
+        );
+      }
     }
 
     return null;

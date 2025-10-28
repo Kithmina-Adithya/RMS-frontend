@@ -19,12 +19,22 @@ interface InterviewProcess {
   interview_process_name: string;
 }
 
+// Fixed: Changed to match API response structure
+interface InterviewerDetails {
+  interviewer_id: number;
+  interviewer_name: string;
+  interviewer_email: string;
+  interview_user_comments?: string | null;
+  feedback_status?: string;
+}
+
 interface InterviewDetail {
   interview_id: number;
   interview_status: string;
   interview_process_name: string;
   interview_date: string;
   meeting_link: string | null;
+  interviewer_details?: InterviewerDetails[]; // Fixed: Changed from interview_user
 }
 
 interface Candidate {
@@ -300,34 +310,79 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                           </a>
                         )}
 
-                        { row.interview.interview_status === "Pending" && (
-                          <button
-                        onClick={() => handleScheduleClick(row)}
-                        className="px-3 py-2 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition-colors"
-                      >
-                        <Calendar className="w-4 h-4 inline-block mr-2 mb-1" />
-                        Schedule
-                      </button>
-                        )}
-
-                        {(row.interview.interview_status === "Canceled" || row.interview.interview_status === "Not_attended") && (
-                          <button
-                        onClick={() => handleScheduleClick(row)}
-                        className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
-                      >
-                        Reschedule
-                      </button>
-                        )}
-
-                      {row.interview.interview_status === "Done" && (
+                      {row.interview.interview_status === "Pending" && (
                         <button
-                          onClick={() => handleFeedback(row)}
-                          className="flex items-center gap-2 px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
+                          onClick={() => handleScheduleClick(row)}
+                          className="px-3 py-2 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition-colors"
                         >
-                          <MessageSquare className="w-4 h-4" />
-                          <span className="text-sm font-medium">Feedback</span>
+                          <Calendar className="w-4 h-4 inline-block mr-2 mb-1" />
+                          Schedule
                         </button>
                       )}
+
+                      {(row.interview.interview_status === "Canceled" || 
+                        row.interview.interview_status === "Not_attended") && (
+                        <button
+                          onClick={() => handleScheduleClick(row)}
+                          className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                        >
+                          Reschedule
+                        </button>
+                      )}
+
+                      {row.interview.interview_status === "Done" && (() => {
+                        // Fixed: Changed from interview_user to interviewer_details
+                        console.log("Interview status is Done for:", row.candidate_name);
+                        console.log("Current User ID:", currentUser?.id);
+                        console.log("Interviewer Details:", row.interview.interviewer_details);
+                        
+                        // Check if interviewer_details data exists
+                        if (!row.interview.interviewer_details || row.interview.interviewer_details.length === 0) {
+                          console.log("No interviewer_details data found - showing feedback button by default");
+                          return (
+                            <button
+                              onClick={() => handleFeedback(row)}
+                              className="flex items-center gap-2 px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
+                            >
+                              <MessageSquare className="w-4 h-4" />
+                              <span className="text-sm font-medium">Feedback</span>
+                            </button>
+                          );
+                        }
+
+                        // Fixed: Changed interviewer_user_id to interviewer_id
+                        const currentInterviewer = row.interview.interviewer_details.find(
+                          (interviewer) => interviewer.interviewer_id === currentUser?.id
+                        );
+
+                        console.log("Current Interviewer Found:", currentInterviewer);
+
+                        if (!currentInterviewer) {
+                          console.log("User is not an interviewer for this interview");
+                          return null;
+                        }
+
+                        // Check if feedback has already been given by this interviewer
+                        const feedbackGiven = currentInterviewer.feedback_status?.toLowerCase() === "done";
+                        console.log("Feedback Status:", currentInterviewer.feedback_status);
+                        console.log("Feedback Given:", feedbackGiven);
+
+                        // Show feedback button if feedback hasn't been given yet
+                        if (!feedbackGiven) {
+                          return (
+                            <button
+                              onClick={() => handleFeedback(row)}
+                              className="flex items-center gap-2 px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
+                            >
+                              <MessageSquare className="w-4 h-4" />
+                              <span className="text-sm font-medium">Feedback</span>
+                            </button>
+                          );
+                        }
+                        
+                        console.log("Feedback already given - not showing button");
+                        return null;
+                      })()}
                     </div>
                   </td>
                 </tr>
