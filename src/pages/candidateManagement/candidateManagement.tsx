@@ -22,7 +22,7 @@ type Vacancy = {
   job_profile_id: number;
   job_profile_title: string;
   department_name: string;
-  department_id: number; 
+  department_id: number;
   carder_amount: number;
   count: number;
   start_date: string;
@@ -62,12 +62,27 @@ const CandidateManagement = () => {
   // Helper function to check if user can access a vacancy
   const canAccessVacancy = (vacancy: Vacancy): boolean => {
     // Check if user is a selector for this vacancy
-    const isSelector = vacancy.selectors?.some(selector => selector.id === userId);
-    
+    const isSelector = vacancy.selectors?.some(
+      (selector) => selector.id === userId
+    );
+
     // Check if user is an interviewer for this vacancy
-    const isInterviewer = vacancy.interviewers?.some(interviewer => interviewer.id === userId);
-    
-    return isSelector || isInterviewer;
+    const isInterviewer = vacancy.interviewers?.some(
+      (interviewer) => interviewer.id === userId
+    );
+
+    // Department Head (3) or HR (2) => full access
+    if (userRoleId === 2 || userRoleId === 3) {
+      return true;
+    }
+
+    // Admin (1) or Department User (4) => must be selector or interviewer
+    if (userRoleId === 1 || userRoleId === 4) {
+      return isSelector || isInterviewer;
+    }
+
+    // Default deny for other roles
+    return false;
   };
 
   const itemsPerPage = 12;
@@ -81,17 +96,19 @@ const CandidateManagement = () => {
       // Check if user is Department Head (role_id: 3) or Department User (role_id: 4)
       if (isDepartmentSpecificUser && userDepartmentId) {
         // Fetch vacancies for specific department
-        response = await api.get(`/vacancy/candidate/active/department/${userDepartmentId}`);
+        response = await api.get(
+          `/vacancy/candidate/active/department/${userDepartmentId}`
+        );
       } else {
         // Fetch all vacancies for other users
         response = await api.get("/vacancy/candidate/active");
       }
-      
+
       if (response.data && response.data.data) {
         const vacanciesData = Array.isArray(response.data.data)
           ? response.data.data
           : [response.data.data];
-        
+
         // Filter vacancies by department if user is department-specific
         let filteredVacancies = vacanciesData;
         if (isDepartmentSpecificUser && userDepartmentId) {
@@ -99,7 +116,7 @@ const CandidateManagement = () => {
             (vacancy: Vacancy) => vacancy.department_id === userDepartmentId
           );
         }
-        
+
         setVacancies(filteredVacancies);
 
         // Extract unique departments from filtered vacancies
@@ -131,7 +148,10 @@ const CandidateManagement = () => {
         try {
           response = await api.get(`/departments/${userDepartmentId}`);
         } catch (error) {
-          console.log("Single department endpoint failed, fetching all and filtering", error);
+          console.log(
+            "Single department endpoint failed, fetching all and filtering",
+            error
+          );
           response = await api.get("/departments");
         }
       } else {
@@ -169,7 +189,11 @@ const CandidateManagement = () => {
       setDepartments(validDepartments);
 
       // Auto-select department for department-specific users
-      if (isDepartmentSpecificUser && userDepartmentId && validDepartments.length > 0) {
+      if (
+        isDepartmentSpecificUser &&
+        userDepartmentId &&
+        validDepartments.length > 0
+      ) {
         setDepartmentFilter(validDepartments[0].name);
       }
     } catch (error) {
@@ -200,16 +224,16 @@ const CandidateManagement = () => {
     const matchesSearch = vacancy.job_profile_title
       .toLowerCase()
       .includes(searchTerm.toLowerCase());
-    
+
     let matchesDepartment = true;
-    
+
     // For department-specific users, always filter by their department
     if (isDepartmentSpecificUser && userDepartmentId) {
       matchesDepartment = vacancy.department_id === userDepartmentId;
     } else if (departmentFilter) {
       matchesDepartment = vacancy.department_name === departmentFilter;
     }
-    
+
     return matchesSearch && matchesDepartment;
   });
 
@@ -355,95 +379,102 @@ const CandidateManagement = () => {
           ) : paginatedVacancies.length > 0 ? (
             paginatedVacancies.map((vacancy) => {
               const hasAccess = canAccessVacancy(vacancy);
-              
-              return (
-              <div
-                key={vacancy.vacancy_id}
-                onClick={() => {
-                  if (hasAccess) {
-                    navigate(`/candidates/candidatesDetails/${vacancy.vacancy_id}`, {
-                      state: { 
-                        vacancyId: vacancy.vacancy_id,
-                        jobProfileTitle: vacancy.job_profile_title
-                      }
-                    });
-                  }
-                }}
-                
-                className={`bg-white rounded-lg shadow-sm border border-gray-200 p-5 transition-shadow ${
-                  hasAccess 
-                    ? 'hover:shadow-md cursor-pointer' 
-                    : 'opacity-60 cursor-not-allowed'
-                }`}
-              >
-                {/* Header with badge */}
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex-1">
-                    <h2 className="text-base font-bold text-gray-900 mb-1">
-                      {vacancy.job_profile_title}
-                    </h2>
-                    <p className="text-xs text-gray-500">
-                      {vacancy.department_name}
-                    </p>
-                  </div>
-                  <span className="bg-green-500 text-white text-xs px-6 py-1 rounded-md font-medium">
-                    {vacancy.status}
-                  </span>
-                </div>
 
-                {/* Progress Bar */}
-                <div className="mb-4">
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-xs font-semibold text-gray-900">
-                      {vacancy.vacancy_completion}%
+              return (
+                <div
+                  key={vacancy.vacancy_id}
+                  onClick={() => {
+                    if (hasAccess) {
+                      navigate(
+                        `/candidates/candidatesDetails/${vacancy.vacancy_id}`,
+                        {
+                          state: {
+                            vacancyId: vacancy.vacancy_id,
+                            jobProfileTitle: vacancy.job_profile_title,
+                          },
+                        }
+                      );
+                    }
+                  }}
+                  className={`bg-white rounded-lg shadow-sm border border-gray-200 p-5 transition-shadow ${
+                    hasAccess
+                      ? "hover:shadow-md cursor-pointer"
+                      : "opacity-60 cursor-not-allowed"
+                  }`}
+                >
+                  {/* Header with badge */}
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex-1">
+                      <h2 className="text-base font-bold text-gray-900 mb-1">
+                        {vacancy.job_profile_title}
+                      </h2>
+                      <p className="text-xs text-gray-500">
+                        {vacancy.department_name}
+                      </p>
+                    </div>
+                    <span className="bg-green-500 text-white text-xs px-6 py-1 rounded-md font-medium">
+                      {vacancy.status}
                     </span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div
-                      className="bg-blue-500 h-2 rounded-full"
-                      style={{ width: `${vacancy.vacancy_completion}%` }}
-                    ></div>
-                  </div>
-                </div>
 
-                {/* Vacancy Info */}
-                <div className="space-y-3">
-                  <div className="shadow-sm border border-gray-200 pt-3 p-2 rounded-lg">
-                    <h3 className="text-xs font-semibold text-gray-900 mb-2">
-                      Selectors
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {vacancy.selectors && vacancy.selectors.length > 0 ? (
-                        vacancy.selectors.map((selector, idx) => (
-                          <span key={idx} className="text-xs text-gray-600">
-                            • {selector.name}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="text-xs text-gray-400">No selectors assigned</span>
-                      )}
+                  {/* Progress Bar */}
+                  <div className="mb-4">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-xs font-semibold text-gray-900">
+                        {vacancy.vacancy_completion}%
+                      </span>
+                    </div>
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div
+                        className="bg-blue-500 h-2 rounded-full"
+                        style={{ width: `${vacancy.vacancy_completion}%` }}
+                      ></div>
                     </div>
                   </div>
 
-                  <div className="shadow-sm border border-gray-200 pt-3 p-2 rounded-lg">
-                    <h3 className="text-xs font-semibold text-gray-900 mb-2">
-                      Interviewers
-                    </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {vacancy.interviewers && vacancy.interviewers.length > 0 ? (
-                        vacancy.interviewers.map((interviewer, idx) => (
-                          <span key={idx} className="text-xs text-gray-600">
-                            • {interviewer.name}
+                  {/* Vacancy Info */}
+                  <div className="space-y-3">
+                    <div className="shadow-sm border border-gray-200 pt-3 p-2 rounded-lg">
+                      <h3 className="text-xs font-semibold text-gray-900 mb-2">
+                        Selectors
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {vacancy.selectors && vacancy.selectors.length > 0 ? (
+                          vacancy.selectors.map((selector, idx) => (
+                            <span key={idx} className="text-xs text-gray-600">
+                              • {selector.name}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-gray-400">
+                            No selectors assigned
                           </span>
-                        ))
-                      ) : (
-                        <span className="text-xs text-gray-400">No interviewers assigned</span>
-                      )}
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="shadow-sm border border-gray-200 pt-3 p-2 rounded-lg">
+                      <h3 className="text-xs font-semibold text-gray-900 mb-2">
+                        Interviewers
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {vacancy.interviewers &&
+                        vacancy.interviewers.length > 0 ? (
+                          vacancy.interviewers.map((interviewer, idx) => (
+                            <span key={idx} className="text-xs text-gray-600">
+                              • {interviewer.name}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-gray-400">
+                            No interviewers assigned
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            );
+              );
             })
           ) : (
             <div className="col-span-full flex flex-col items-center justify-center py-12">
