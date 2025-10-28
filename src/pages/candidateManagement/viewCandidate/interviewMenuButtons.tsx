@@ -125,7 +125,7 @@ const InterviewMenuButtons: React.FC<InterviewMenuButtonsProps> = ({
       onSchedule(
         processDetails.interview_process_id.toString(),
         processDetails.interview_process_name,
-        schedule 
+        schedule
       );
     } else {
       console.error("Process details are missing for scheduling.");
@@ -207,34 +207,48 @@ const InterviewMenuButtons: React.FC<InterviewMenuButtonsProps> = ({
 
       {status === "done" && (
         <>
-          {isInterviewer && (
-            <button
-              onClick={() => {
-                // Pass all required data to the feedback form
-                navigate(
-                  `/candidates/candidatesDetails/${vacancyId}/feedback`,
-                  {
-                    state: {
-                      interviewData: {
-                        interview_id: schedule.interview_id,
-                        application_id: schedule.application_id,
-                        user_id: currentUser?.id,
-                        candidateName: schedule.candidate_name, // Add this to your schedule interface
-                        candidateEmail: schedule.candidate_email, // Add this to your schedule interface
-                        processName:
-                          schedule.interview_process_details[0]
-                            ?.interview_process_name || "Interview Process",
-                      },
-                    },
-                  }
+          {isInterviewer &&
+            (() => {
+              const currentInterviewer = schedule.interview_user?.find(
+                (user) => user.interview_user_id === currentUser?.id
+              );
+
+              const feedbackGiven =
+                currentInterviewer?.feedback_status?.toLowerCase() === "done";
+
+              if (!feedbackGiven) {
+                return (
+                  <button
+                    onClick={() => {
+                      navigate(
+                        `/candidates/candidatesDetails/${vacancyId}/feedback`,
+                        {
+                          state: {
+                            interviewData: {
+                              interview_id: schedule.interview_id,
+                              application_id: schedule.application_id,
+                              user_id: currentUser?.id,
+                              candidateName: schedule.candidate_name,
+                              candidateEmail: schedule.candidate_email,
+                              processName:
+                                schedule.interview_process_details[0]
+                                  ?.interview_process_name ||
+                                "Interview Process",
+                            },
+                          },
+                        }
+                      );
+                      onClose();
+                    }}
+                    className="block w-full text-left px-4 py-2 text-sm text-blue-700 hover:bg-blue-50 font-medium border border-gray-300 rounded-lg transition-colors"
+                  >
+                    Provide Feedback
+                  </button>
                 );
-                onClose();
-              }}
-              className="block w-full text-left px-4 py-2 text-sm text-blue-700 hover:bg-blue-50 font-medium border border-gray-300 rounded-lg transition-colors"
-            >
-              Provide Feedback
-            </button>
-          )}
+              }
+
+              return null;
+            })()}
 
           <button
             onClick={() => {
