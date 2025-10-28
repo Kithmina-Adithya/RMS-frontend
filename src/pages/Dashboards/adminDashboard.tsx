@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Users, Building2, Layers, UserPlus, Activity, TrendingUp, TrendingDown, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import { Users, Building2, Layers, UserPlus, Activity, TrendingUp, TrendingDown, CheckCircle, XCircle, AlertCircle, Cpu, HardDrive, Zap } from "lucide-react";
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import api from "../../services/api";
 
 // Types
 type DashboardStats = {
@@ -32,6 +33,9 @@ type SystemHealth = {
   uptime: string;
   responseTime: string;
   serverLoad: string;
+  cpuUsage: number;
+  totalMemory: number;
+  freeMemory: number;
 };
 
 type LoginAttempts = {
@@ -59,6 +63,9 @@ const AdminDashboard: React.FC = () => {
     uptime: "0%",
     responseTime: "0ms",
     serverLoad: "0%",
+    cpuUsage: 0,
+    totalMemory: 0,
+    freeMemory: 0,
   });
   const [loginData, setLoginData] = useState<LoginAttempts[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,67 +77,75 @@ const AdminDashboard: React.FC = () => {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem("authToken");
 
-      const [
-        statsRes,
-        activitiesRes,
-        topUsersRes,
-        healthRes,
-        loginRes,
-        allUsersRes
-      ] = await Promise.all([
-        fetch("/api/dashboard/stats", {
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-        }),
-        fetch("/api/dashboard/recent-activities", {
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-        }),
-        fetch("/api/dashboard/top-users", {
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-        }),
-        fetch("/api/dashboard/system-health", {
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-        }),
-        fetch("/api/dashboard/login-attempts", {
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-        }),
-        // ✅ Fetch all users for currentUsers
-        fetch("/api/users", {
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-        }),
-      ]);
+      const response = await api.get("/dashboard");
 
-      if (statsRes.ok) {
-        const statsData = await statsRes.json();
-        setStats((prev) => ({ ...prev, ...statsData.data || statsData }));
-      }
-      if (activitiesRes.ok) {
-        const activitiesData = await activitiesRes.json();
-        setRecentActivities(activitiesData.data || activitiesData || []);
-      }
-      if (topUsersRes.ok) {
-        const topUsersData = await topUsersRes.json();
-        setTopUsers(topUsersData.data || topUsersData || []);
-      }
-      if (healthRes.ok) {
-        const healthData = await healthRes.json();
-        setSystemHealth(healthData.data || healthData);
-      }
-      if (loginRes.ok) {
-        const loginResData = await loginRes.json();
-        setLoginData(loginResData.data || loginResData || []);
-      }
+      if (response.data.success) {
+        const dashboardData = response.data.data;
 
-      // ✅ Update currentUsers using all users count
-      if (allUsersRes.ok) {
-        const usersData = await allUsersRes.json();
-        const users = usersData.data || usersData;
-        setStats((prev) => ({ ...prev, currentUsers: users.length }));
-      }
+        // Map dashboard stats
+        const dashboardStats = dashboardData.dashboard_stats;
+        setStats({
+          currentUsers: dashboardStats.total_users,
+          departments: dashboardStats.total_departments,
+          features: dashboardStats.total_features,
+          recruited: dashboardStats.recruited_candidates_this_month,
+          departmentUsers: dashboardData.user_role_distribution.find((role: any) => role.role_name === "Department_User")?.user_count || 0,
+          departmentHeads: dashboardData.user_role_distribution.find((role: any) => role.role_name === "Department_Head")?.user_count || 0,
+          hrHeads: dashboardData.user_role_distribution.find((role: any) => role.role_name === "HR")?.user_count || 0,
+          admins: dashboardData.user_role_distribution.find((role: any) => role.role_name === "Admin")?.user_count || 0,
+        });
 
-    } catch (error) {
+        // Map recent activities
+        setRecentActivities(dashboardData.recent_activities.map((activity: any) => ({
+          id: activity.logged_id.toString(),
+          userName: activity.user_name,
+          action: activity.action,
+          time: new Date(activity.timestamp).toLocaleString(),
+        })));
+
+        // Map top users
+        setTopUsers(dashboardData.top_active_users.map((user: any) => ({
+          name: user.user_name,
+          userId: user.user_id.toString(),
+          activityCount: user.activity_count,
+        })));
+
+        // Map system health
+        const systemHealthData = dashboardData.system_health;
+        const memoryUsage = systemHealthData.server_load.memory_usage;
+        const status = memoryUsage > 80 ? "critical" : memoryUsage > 60 ? "warning" : "healthy";
+
+        setSystemHealth({
+          status,
+          uptime: `${Math.floor(systemHealthData.uptime / 60)}h ${systemHealthData.uptime % 60}m`,
+          responseTime: "N/A", // Not provided in API
+          serverLoad: `${memoryUsage}%`,
+          cpuUsage: systemHealthData.server_load.cpu_usage,
+          totalMemory: systemHealthData.server_load.total_memory,
+          freeMemory: systemHealthData.server_load.free_memory,
+        });
+
+        // Map login attempts - group by date
+        const loginAttemptsMap = new Map<string, { success: number; failed: number }>();
+        dashboardData.login_attempts.forEach((attempt: any) => {
+          const date = new Date(attempt.timestamp).toLocaleDateString();
+          const existing = loginAttemptsMap.get(date) || { success: 0, failed: 0 };
+          existing.success += 1; // Assuming all are successful logins
+          loginAttemptsMap.set(date, existing);
+        });
+
+        const loginData = Array.from(loginAttemptsMap.entries()).map(([date, counts]) => ({
+          date,
+          success: counts.success,
+          failed: counts.failed,
+        }));
+
+        setLoginData(loginData);
+      }
+    } catch (error: any) {
       console.error("Error fetching dashboard data:", error);
+      // Handle error appropriately
     } finally {
       setLoading(false);
     }
@@ -274,14 +289,14 @@ const AdminDashboard: React.FC = () => {
           <div className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h2>
             {recentActivities.length > 0 ? (
-              <div className="space-y-4">
-                {recentActivities.map((activity) => (
+              <div className="space-y-4 max-h-80 overflow-y-auto">
+                {recentActivities.slice(0, 10).map((activity) => (
                   <div key={activity.id} className="flex items-start space-x-3">
                     <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
                       <Activity className="w-4 h-4 text-blue-600" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900">{activity.userName}</p>
+                      <p className="text-sm font-medium text-gray-900 truncate">{activity.userName}</p>
                       <p className="text-xs text-gray-500 truncate">{activity.action}</p>
                       <p className="text-xs text-gray-400 mt-1">{activity.time}</p>
                     </div>
@@ -297,18 +312,18 @@ const AdminDashboard: React.FC = () => {
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Top 5 Active Users</h2>
             {topUsers.length > 0 ? (
               <div className="space-y-4">
-                {topUsers.map((user, idx) => (
+                {topUsers.slice(0, 5).map((user, idx) => (
                   <div key={user.userId} className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
                       <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
                         {idx + 1}
                       </div>
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">{user.name}</p>
-                        <p className="text-xs text-gray-500">{user.userId}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-gray-900 truncate">{user.name}</p>
+                        <p className="text-xs text-gray-500 truncate">{user.userId}</p>
                       </div>
                     </div>
-                    <span className="text-sm font-semibold text-blue-600">{user.activityCount}</span>
+                    <span className="text-sm font-semibold text-blue-600 ml-2">{user.activityCount}</span>
                   </div>
                 ))}
               </div>
@@ -321,42 +336,80 @@ const AdminDashboard: React.FC = () => {
         {/* System Health */}
         <div className="grid grid-cols-1">
           <div className="bg-white rounded-lg shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">System Health</h2>
-            <div className="space-y-4">
-              <div className={`flex items-center space-x-2 ${getSystemHealthColor()}`}>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-lg font-semibold text-gray-900">System Health</h2>
+              <div className={`flex items-center space-x-2 px-3 py-1 rounded-full text-sm font-medium ${
+                systemHealth.status === 'healthy' ? 'bg-green-100 text-green-800' :
+                systemHealth.status === 'warning' ? 'bg-yellow-100 text-yellow-800' :
+                'bg-red-100 text-red-800'
+              }`}>
                 {getSystemHealthIcon()}
-                <span className="font-semibold capitalize">{systemHealth.status}</span>
+                <span className="capitalize">{systemHealth.status}</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {/* Uptime */}
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Zap className="w-6 h-6 text-green-600" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-sm font-medium text-gray-600">Uptime</h3>
+                  <p className="text-lg font-bold text-gray-900">{systemHealth.uptime}</p>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                    <div className="bg-green-600 h-2 rounded-full" style={{ width: '100%' }}></div>
+                  </div>
+                </div>
               </div>
 
-              <div className="space-y-3 mt-4">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600">Uptime</span>
-                  <span className="text-sm font-semibold text-gray-900">{systemHealth.uptime}</span>
+              {/* CPU Usage */}
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Cpu className="w-6 h-6 text-blue-600" />
                 </div>
-                <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div className="bg-green-600 h-2 rounded-full" style={{ width: systemHealth.uptime }}></div>
+                <div className="flex-1">
+                  <h3 className="text-sm font-medium text-gray-600">CPU Usage</h3>
+                  <p className="text-lg font-bold text-gray-900">{systemHealth.cpuUsage}%</p>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                    <div
+                      className={`h-2 rounded-full ${
+                        systemHealth.cpuUsage > 80
+                          ? "bg-red-600"
+                          : systemHealth.cpuUsage > 60
+                          ? "bg-yellow-600"
+                          : "bg-green-600"
+                      }`}
+                      style={{ width: `${systemHealth.cpuUsage}%` }}
+                    ></div>
+                  </div>
                 </div>
+              </div>
 
-                <div className="flex justify-between items-center mt-4">
-                  <span className="text-sm text-gray-600">Response Time</span>
-                  <span className="text-sm font-semibold text-gray-900">{systemHealth.responseTime}</span>
+              {/* Memory Usage */}
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <HardDrive className="w-6 h-6 text-purple-600" />
                 </div>
-
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600">Server Load</span>
-                  <span className="text-sm font-semibold text-gray-900">{systemHealth.serverLoad}</span>
-                </div>
-                <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div
-                    className={`h-2 rounded-full ${
-                      parseFloat(systemHealth.serverLoad) > 80
-                        ? "bg-red-600"
-                        : parseFloat(systemHealth.serverLoad) > 60
-                        ? "bg-yellow-600"
-                        : "bg-green-600"
-                    }`}
-                    style={{ width: systemHealth.serverLoad }}
-                  ></div>
+                <div className="flex-1">
+                  <h3 className="text-sm font-medium text-gray-600">Memory Usage</h3>
+                  <p className="text-lg font-bold text-gray-900">{systemHealth.serverLoad}</p>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                    <div
+                      className={`h-2 rounded-full ${
+                        parseFloat(systemHealth.serverLoad) > 80
+                          ? "bg-red-600"
+                          : parseFloat(systemHealth.serverLoad) > 60
+                          ? "bg-yellow-600"
+                          : "bg-green-600"
+                      }`}
+                      style={{ width: systemHealth.serverLoad }}
+                    ></div>
+                  </div>
+                  <div className="mt-2 text-xs text-gray-500">
+                    <div>Total: {(systemHealth.totalMemory / 1024).toFixed(1)} GB</div>
+                    <div>Free: {(systemHealth.freeMemory / 1024).toFixed(1)} GB</div>
+                  </div>
                 </div>
               </div>
             </div>

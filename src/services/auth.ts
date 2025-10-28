@@ -8,6 +8,14 @@ export const authService = {
       password,
       rememberMe,
     });
+
+    // Store user data and token after successful login
+    if (response.data.success && response.data.data) {
+      const { token, user } = response.data.data;
+      localStorage.setItem('authToken', token);
+      localStorage.setItem('user', JSON.stringify(user));
+    }
+
     return response.data;
   },
 
@@ -17,6 +25,7 @@ export const authService = {
     localStorage.removeItem('user');
     window.location.href = '/';
   },
+
   getToken: () => localStorage.getItem("authToken"),
 
   // Get current user
