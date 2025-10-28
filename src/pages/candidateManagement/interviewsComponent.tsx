@@ -74,14 +74,6 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
 
   const isHR = currentUser?.role_id === 2;
 
-  const isInterviewer = candidates.some((candidate) =>
-    candidate.interview_details?.some((interview) =>
-      interview.interviewer_details?.some(
-        (interviewer) => interviewer.interviewer_id === currentUser?.id
-      )
-    )
-  );
-
   const fetchInterviewCandidates = async () => {
     if (!vacancyId) {
       setError("Vacancy ID is required");
@@ -195,8 +187,6 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
       },
     });
   };
-
-  
 
   const handleScheduleClick = (
     row: Candidate & { interview: InterviewDetail }
@@ -317,23 +307,35 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                         <Eye className="w-4 h-4" />
                         <span className="text-sm font-medium">View</span>
                       </button>
-                      {(isInterviewer || isHR) && (
-                        <>
-                      {(row.interview.interview_status === "Scheduled" ||
-                        row.interview.interview_status === "Rescheduled") &&
-                        row.interview.meeting_link && (
-                          <a
-                            href={row.interview.meeting_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-2 px-3 py-2 bg-green-100 text-green-600 rounded-lg hover:bg-green-200 transition-colors"
-                          >
-                            <LogIn className="w-4 h-4" />
-                            <span className="text-sm font-medium">Join</span>
-                          </a>
-                        )}
-                        </>
-                      )}
+
+                      {(() => {
+                        // Check if current user is HR or an interviewer for this specific interview
+                        const isInterviewerForThisRow = row.interview.interviewer_details?.some(
+                          (interviewer) => interviewer.interviewer_id === currentUser?.id
+                        );
+                        
+                        const canJoin = isHR || isInterviewerForThisRow;
+
+                        if (
+                          canJoin &&
+                          (row.interview.interview_status === "Scheduled" ||
+                            row.interview.interview_status === "Rescheduled") &&
+                          row.interview.meeting_link
+                        ) {
+                          return (
+                            <a
+                              href={row.interview.meeting_link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2 px-3 py-2 bg-green-100 text-green-600 rounded-lg hover:bg-green-200 transition-colors"
+                            >
+                              <LogIn className="w-4 h-4" />
+                              <span className="text-sm font-medium">Join</span>
+                            </a>
+                          );
+                        }
+                        return null;
+                      })()}
 
                       {isHR && (
                         <>
@@ -361,12 +363,11 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
 
                       {row.interview.interview_status === "Done" &&
                         (() => {
-                          // Fixed: Changed from interview_user to interviewer_details
                           console.log(
                             "Interview status is Done for:",
                             row.candidate_name
                           );
-                          console.log("Current User ID:", currentUser?.id);
+                          console.log("Current User ID:", currentUser?.id, "Type:", typeof currentUser?.id);
                           console.log(
                             "Interviewer Details:",
                             row.interview.interviewer_details
@@ -378,26 +379,21 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                             row.interview.interviewer_details.length === 0
                           ) {
                             console.log(
-                              "No interviewer_details data found - showing feedback button by default"
+                              "No interviewer_details data found"
                             );
-                            return (
-                              <button
-                                onClick={() => handleFeedback(row)}
-                                className="flex items-center gap-2 px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
-                              >
-                                <MessageSquare className="w-4 h-4" />
-                                <span className="text-sm font-medium">
-                                  Feedback
-                                </span>
-                              </button>
-                            );
+                            return null;
                           }
 
-                          // Fixed: Changed interviewer_user_id to interviewer_id
+                          // Convert currentUser.id to number for comparison (handle both string and number)
+                          const currentUserId = Number(currentUser?.id);
+                          
+                          // Find the current interviewer with type-safe comparison
                           const currentInterviewer =
                             row.interview.interviewer_details.find(
-                              (interviewer) =>
-                                interviewer.interviewer_id === currentUser?.id
+                              (interviewer) => {
+                                console.log(`Comparing interviewer_id: ${interviewer.interviewer_id} (${typeof interviewer.interviewer_id}) with user_id: ${currentUserId} (${typeof currentUserId})`);
+                                return Number(interviewer.interviewer_id) === currentUserId;
+                              }
                             );
 
                           console.log(
@@ -405,6 +401,7 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                             currentInterviewer
                           );
 
+                          // Only show feedback button if user is an interviewer for this interview
                           if (!currentInterviewer) {
                             console.log(
                               "User is not an interviewer for this interview"
@@ -413,17 +410,22 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                           }
 
                           // Check if feedback has already been given by this interviewer
-                          const feedbackGiven =
-                            currentInterviewer.feedback_status?.toLowerCase() ===
-                            "done";
+                          // Handle different possible status values (Done, done, DONE, Completed, etc.)
+                          const feedbackStatus = currentInterviewer.feedback_status?.toString().toLowerCase().trim();
+                          const feedbackGiven = feedbackStatus === "done" || feedbackStatus === "completed";
+                          
                           console.log(
-                            "Feedback Status:",
-                            currentInterviewer.feedback_status
+                            "Feedback Status (raw):",
+                            currentInterviewer.feedback_status,
+                            "Type:",
+                            typeof currentInterviewer.feedback_status
                           );
+                          console.log("Feedback Status (normalized):", feedbackStatus);
                           console.log("Feedback Given:", feedbackGiven);
 
-                          // Show feedback button if feedback hasn't been given yet
+                          // Show feedback button only if feedback hasn't been given yet
                           if (!feedbackGiven) {
+                            console.log("Showing feedback button");
                             return (
                               <button
                                 onClick={() => handleFeedback(row)}
