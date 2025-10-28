@@ -64,13 +64,23 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedCandidate, setSelectedCandidate] = useState<(Candidate & { interview: InterviewDetail }) | null>(null);
+  const [selectedCandidate, setSelectedCandidate] = useState<
+    (Candidate & { interview: InterviewDetail }) | null
+  >(null);
 
   const navigate = useNavigate();
   const currentUser = authService.getCurrentUser();
   const itemsPerPage = 10;
 
-   const isHR = currentUser?.role_id === 2;
+  const isHR = currentUser?.role_id === 2;
+
+  const isInterviewer = candidates.some((candidate) =>
+    candidate.interview_details?.some((interview) =>
+      interview.interviewer_details?.some(
+        (interviewer) => interviewer.interviewer_id === currentUser?.id
+      )
+    )
+  );
 
   const fetchInterviewCandidates = async () => {
     if (!vacancyId) {
@@ -125,7 +135,10 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
   const getExpandedRows = () => {
     const expanded: Array<Candidate & { interview: InterviewDetail }> = [];
     candidates.forEach((candidate) => {
-      if (candidate.interview_details && candidate.interview_details.length > 0) {
+      if (
+        candidate.interview_details &&
+        candidate.interview_details.length > 0
+      ) {
         candidate.interview_details.forEach((interview) => {
           expanded.push({
             ...candidate,
@@ -183,7 +196,11 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
     });
   };
 
-  const handleScheduleClick = (row: Candidate & { interview: InterviewDetail }) => {
+  
+
+  const handleScheduleClick = (
+    row: Candidate & { interview: InterviewDetail }
+  ) => {
     setSelectedCandidate(row);
     setIsModalOpen(true);
   };
@@ -252,7 +269,10 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {paginatedRows.map((row, idx) => (
-                <tr key={`${row.application_id}-${idx}`} className="hover:bg-gray-50">
+                <tr
+                  key={`${row.application_id}-${idx}`}
+                  className="hover:bg-gray-50"
+                >
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {row.candidate_name}
                   </td>
@@ -297,7 +317,8 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                         <Eye className="w-4 h-4" />
                         <span className="text-sm font-medium">View</span>
                       </button>
-
+                      {(isInterviewer || isHR) && (
+                        <>
                       {(row.interview.interview_status === "Scheduled" ||
                         row.interview.interview_status === "Rescheduled") &&
                         row.interview.meeting_link && (
@@ -311,22 +332,24 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                             <span className="text-sm font-medium">Join</span>
                           </a>
                         )}
+                        </>
+                      )}
 
                       {isHR && (
                         <>
-                      {row.interview.interview_status === "Pending" && (
-                        <button
-                          onClick={() => handleScheduleClick(row)}
-                          className="px-3 py-2 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition-colors"
-                        >
-                          <Calendar className="w-4 h-4 inline-block mr-2 mb-1" />
-                          Schedule
-                        </button>
-                      )}
-                      </>
+                          {row.interview.interview_status === "Pending" && (
+                            <button
+                              onClick={() => handleScheduleClick(row)}
+                              className="px-3 py-2 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition-colors"
+                            >
+                              <Calendar className="w-4 h-4 inline-block mr-2 mb-1" />
+                              Schedule
+                            </button>
+                          )}
+                        </>
                       )}
 
-                      {(row.interview.interview_status === "Canceled" || 
+                      {(row.interview.interview_status === "Canceled" ||
                         row.interview.interview_status === "Not_attended") && (
                         <button
                           onClick={() => handleScheduleClick(row)}
@@ -336,59 +359,89 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                         </button>
                       )}
 
-                      {row.interview.interview_status === "Done" && (() => {
-                        // Fixed: Changed from interview_user to interviewer_details
-                        console.log("Interview status is Done for:", row.candidate_name);
-                        console.log("Current User ID:", currentUser?.id);
-                        console.log("Interviewer Details:", row.interview.interviewer_details);
-                        
-                        // Check if interviewer_details data exists
-                        if (!row.interview.interviewer_details || row.interview.interviewer_details.length === 0) {
-                          console.log("No interviewer_details data found - showing feedback button by default");
-                          return (
-                            <button
-                              onClick={() => handleFeedback(row)}
-                              className="flex items-center gap-2 px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
-                            >
-                              <MessageSquare className="w-4 h-4" />
-                              <span className="text-sm font-medium">Feedback</span>
-                            </button>
+                      {row.interview.interview_status === "Done" &&
+                        (() => {
+                          // Fixed: Changed from interview_user to interviewer_details
+                          console.log(
+                            "Interview status is Done for:",
+                            row.candidate_name
                           );
-                        }
+                          console.log("Current User ID:", currentUser?.id);
+                          console.log(
+                            "Interviewer Details:",
+                            row.interview.interviewer_details
+                          );
 
-                        // Fixed: Changed interviewer_user_id to interviewer_id
-                        const currentInterviewer = row.interview.interviewer_details.find(
-                          (interviewer) => interviewer.interviewer_id === currentUser?.id
-                        );
+                          // Check if interviewer_details data exists
+                          if (
+                            !row.interview.interviewer_details ||
+                            row.interview.interviewer_details.length === 0
+                          ) {
+                            console.log(
+                              "No interviewer_details data found - showing feedback button by default"
+                            );
+                            return (
+                              <button
+                                onClick={() => handleFeedback(row)}
+                                className="flex items-center gap-2 px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
+                              >
+                                <MessageSquare className="w-4 h-4" />
+                                <span className="text-sm font-medium">
+                                  Feedback
+                                </span>
+                              </button>
+                            );
+                          }
 
-                        console.log("Current Interviewer Found:", currentInterviewer);
+                          // Fixed: Changed interviewer_user_id to interviewer_id
+                          const currentInterviewer =
+                            row.interview.interviewer_details.find(
+                              (interviewer) =>
+                                interviewer.interviewer_id === currentUser?.id
+                            );
 
-                        if (!currentInterviewer) {
-                          console.log("User is not an interviewer for this interview");
+                          console.log(
+                            "Current Interviewer Found:",
+                            currentInterviewer
+                          );
+
+                          if (!currentInterviewer) {
+                            console.log(
+                              "User is not an interviewer for this interview"
+                            );
+                            return null;
+                          }
+
+                          // Check if feedback has already been given by this interviewer
+                          const feedbackGiven =
+                            currentInterviewer.feedback_status?.toLowerCase() ===
+                            "done";
+                          console.log(
+                            "Feedback Status:",
+                            currentInterviewer.feedback_status
+                          );
+                          console.log("Feedback Given:", feedbackGiven);
+
+                          // Show feedback button if feedback hasn't been given yet
+                          if (!feedbackGiven) {
+                            return (
+                              <button
+                                onClick={() => handleFeedback(row)}
+                                className="flex items-center gap-2 px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
+                              >
+                                <MessageSquare className="w-4 h-4" />
+                                <span className="text-sm font-medium">
+                                  Feedback
+                                </span>
+                              </button>
+                            );
+                          }
+
+                          console.log(
+                            "Feedback already given - not showing button"
+                          );
                           return null;
-                        }
-
-                        // Check if feedback has already been given by this interviewer
-                        const feedbackGiven = currentInterviewer.feedback_status?.toLowerCase() === "done";
-                        console.log("Feedback Status:", currentInterviewer.feedback_status);
-                        console.log("Feedback Given:", feedbackGiven);
-
-                        // Show feedback button if feedback hasn't been given yet
-                        if (!feedbackGiven) {
-                          return (
-                            <button
-                              onClick={() => handleFeedback(row)}
-                              className="flex items-center gap-2 px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors"
-                            >
-                              <MessageSquare className="w-4 h-4" />
-                              <span className="text-sm font-medium">Feedback</span>
-                            </button>
-                          );
-                        }
-                        
-                        console.log("Feedback already given - not showing button");
-                        return null;
-                      })()}
+                        })()}
                     </div>
                   </td>
                 </tr>

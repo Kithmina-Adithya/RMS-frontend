@@ -123,6 +123,12 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
 
   const isHR = currentUser?.role_id === 2;
 
+  const isInterviewer = interviewSchedules.some((schedule) =>
+    schedule.interview_user?.some(
+      (interviewer) => interviewer.interview_user_id === currentUser?.id
+    )
+  );
+
   // -------------------- FETCH DATA --------------------
 
   const fetchInterviewSchedules = async () => {
@@ -414,6 +420,8 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
                 )}
 
                 {/* MEETING LINK */}
+                {(isInterviewer || isHR) && (
+                  <>
                 {schedule.meeting_URL &&
                   ["scheduled", "rescheduled"].includes(
                     schedule.interview_status?.toLowerCase() || ""
@@ -430,6 +438,8 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
                       </a>
                     </div>
                   )}
+                  </>
+                )}
 
                 {/* INTERVIEWERS */}
                 {["scheduled", "rescheduled", "done"].includes(
