@@ -40,6 +40,10 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const handleRefreshAfterRecruit = () => {
+    fetchApprovedCandidates();
+  };
+
   const navigate = useNavigate();
   const currentUser = authService.getCurrentUser();
   const itemsPerPage = 10;
@@ -292,12 +296,14 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
         </div>
       )}
 
-      {selectedCandidate && (
+      {selectedCandidate !== null&& (
         <RecruitModal
           isOpen={isRecruitModalOpen}
           onClose={() => setIsRecruitModalOpen(false)}
           candidateName={selectedCandidate.candidate_name}
           candidateEmail={selectedCandidate.candidate_email}
+          applicationId={selectedCandidate.application_id}
+          onRecruitSuccess={handleRefreshAfterRecruit} // ✅ include this here
         />
       )}
     </div>
