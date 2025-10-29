@@ -72,7 +72,11 @@ const InterviewMenuButtons: React.FC<InterviewMenuButtonsProps> = ({
   const status = schedule.interview_status?.toLowerCase();
   const [isMovingToApproval, setIsMovingToApproval] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
-  const [errorNotification, setErrorNotification] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const [errorNotification, setErrorNotification] = useState<string | null>(
+    null
+  );
 
   const isInterviewer = schedule.interview_user?.some(
     (user) => user.interview_user_id === currentUser?.id
@@ -141,35 +145,41 @@ const InterviewMenuButtons: React.FC<InterviewMenuButtonsProps> = ({
 
     try {
       setIsMovingToApproval(true);
-      
+
       const response = await api.post("/candidates/move-candidate", {
         application_id: schedule.application_id,
         performedByUserId: currentUser.id,
       });
 
       if (response.data?.success) {
-        console.log("Successfully moved candidate to approval:", response.data);
-        
-        // Show success notification
+        setSuccessMessage(
+          response.data.message || "Successfully moved candidate to approval"
+        );
         setShowNotification(true);
+
         setTimeout(() => {
           setShowNotification(false);
+          setSuccessMessage(null);
           onClose();
-          // Reload page to reflect updated status
           window.location.reload();
         }, 3000);
       } else {
-        throw new Error(response.data?.error || response.data?.message || "Failed to move candidate to approval");
+        throw new Error(
+          response.data?.error ||
+            response.data?.message ||
+            "Failed to move candidate to approval"
+        );
       }
     } catch (error: any) {
       console.error("Error moving candidate to approval:", error);
       console.error("Error response:", error.response?.data);
       console.error("Error status:", error.response?.status);
-      
+
       let message = "Failed to move candidate to approval. Please try again.";
-      
-      if (error.code === 'ECONNABORTED') {
-        message = "Request timeout - the server is taking too long to respond. Please try again.";
+
+      if (error.code === "ECONNABORTED") {
+        message =
+          "Request timeout - the server is taking too long to respond. Please try again.";
       } else if (error.response?.data?.error) {
         message = error.response.data.error;
       } else if (error.response?.data?.message) {
@@ -177,7 +187,7 @@ const InterviewMenuButtons: React.FC<InterviewMenuButtonsProps> = ({
       } else if (error.message) {
         message = error.message;
       }
-      
+
       setErrorNotification(message);
       setTimeout(() => setErrorNotification(null), 6000);
     } finally {
@@ -196,7 +206,11 @@ const InterviewMenuButtons: React.FC<InterviewMenuButtonsProps> = ({
           <div className="bg-green-100 border-l-4 border-green-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
             <div className="flex-shrink-0">
               <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                <svg
+                  className="w-4 h-4 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
                   <path
                     fillRule="evenodd"
                     d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -207,7 +221,7 @@ const InterviewMenuButtons: React.FC<InterviewMenuButtonsProps> = ({
             </div>
             <div className="flex-1">
               <p className="text-green-800 font-medium text-sm">
-                {showNotification}
+                {successMessage}
               </p>
             </div>
           </div>
@@ -223,7 +237,11 @@ const InterviewMenuButtons: React.FC<InterviewMenuButtonsProps> = ({
           <div className="bg-red-100 border-l-4 border-red-500 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded-none">
             <div className="flex-shrink-0">
               <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
-                <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                <svg
+                  className="w-4 h-4 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
                   <path
                     fillRule="evenodd"
                     d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11h2v4h-2V7zm0 6h2v2h-2v-2z"
@@ -233,7 +251,9 @@ const InterviewMenuButtons: React.FC<InterviewMenuButtonsProps> = ({
               </div>
             </div>
             <div className="flex-1">
-              <p className="text-red-800 font-medium text-sm">{errorNotification}</p>
+              <p className="text-red-800 font-medium text-sm">
+                {errorNotification}
+              </p>
             </div>
           </div>
         </div>
