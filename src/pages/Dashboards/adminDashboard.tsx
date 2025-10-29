@@ -126,20 +126,29 @@ const AdminDashboard: React.FC = () => {
           freeMemory: systemHealthData.server_load.free_memory,
         });
 
-        // Map login attempts - group by date
-        const loginAttemptsMap = new Map<string, { success: number; failed: number }>();
-        dashboardData.login_attempts.forEach((attempt: any) => {
-          const date = new Date(attempt.timestamp).toLocaleDateString();
-          const existing = loginAttemptsMap.get(date) || { success: 0, failed: 0 };
-          existing.success += 1; // Assuming all are successful logins
-          loginAttemptsMap.set(date, existing);
-        });
+        // Map login attempts - filter to only today's data
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const tomorrow = new Date(today);
+        tomorrow.setDate(today.getDate() + 1);
 
-        const loginData = Array.from(loginAttemptsMap.entries()).map(([date, counts]) => ({
-          date,
-          success: counts.success,
-          failed: counts.failed,
-        }));
+        const loginAttempts = dashboardData.login_attempts
+          .map((attempt: any) => ({
+            timestamp: new Date(attempt.timestamp),
+            success: 1, // Assuming all are successful logins
+            failed: 0
+          }))
+          .filter((attempt: { timestamp: Date }) => attempt.timestamp >= today && attempt.timestamp < tomorrow);
+
+        // Count total success and failed for today
+        const totalSuccess = loginAttempts.reduce((sum: number, attempt: { success: number; failed: number }) => sum + attempt.success, 0);
+        const totalFailed = loginAttempts.reduce((sum: number, attempt: { success: number; failed: number }) => sum + attempt.failed, 0);
+
+        const loginData = [{
+          date: "Today",
+          success: totalSuccess,
+          failed: totalFailed,
+        }];
 
         setLoginData(loginData);
       }
@@ -188,15 +197,6 @@ const AdminDashboard: React.FC = () => {
     );
   }
 
-  const getSystemHealthColor = () => {
-    switch (systemHealth.status) {
-      case "healthy": return "text-green-600";
-      case "warning": return "text-yellow-600";
-      case "critical": return "text-red-600";
-      default: return "text-gray-600";
-    }
-  };
-
   const getSystemHealthIcon = () => {
     switch (systemHealth.status) {
       case "healthy": return <CheckCircle className="w-5 h-5" />;
@@ -226,7 +226,7 @@ const AdminDashboard: React.FC = () => {
         {/* Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white rounded-lg shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Login Attempts (Last 7 Days)</h2>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Login Attempts (Today)</h2>
             {loginData.length > 0 ? (
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={loginData}>

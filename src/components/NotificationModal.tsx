@@ -1,6 +1,8 @@
-import React from "react";
-import { Bell, X } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Bell, X, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { notificationService } from "../services/api";
+import { authService } from "../services/auth";
 
 interface Notification {
   id: string;
@@ -17,45 +19,62 @@ interface NotificationModalProps {
 
 const NotificationModal: React.FC<NotificationModalProps> = ({ isVisible, onClose }) => {
   const navigate = useNavigate();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
 
-  // Mock notifications data - replace with actual API data
-  const notifications: Notification[] = [
-    {
-      id: "1",
-      title: "New User Registration",
-      message: "A new user has registered in the system",
-      time: "2 minutes ago",
-      read: false,
-    },
-    {
-      id: "2",
-      title: "System Update",
-      message: "System maintenance completed successfully",
-      time: "1 hour ago",
-      read: false,
-    },
-    {
-      id: "3",
-      title: "Vacancy Posted",
-      message: "New vacancy posted for Software Engineer",
-      time: "3 hours ago",
-      read: true,
-    },
-    {
-      id: "4",
-      title: "Application Received",
-      message: "New application received for Marketing Manager",
-      time: "5 hours ago",
-      read: true,
-    },
-    {
-      id: "5",
-      title: "Interview Scheduled",
-      message: "Interview scheduled for tomorrow at 10 AM",
-      time: "1 day ago",
-      read: true,
-    },
-  ];
+  useEffect(() => {
+    if (isVisible) {
+      fetchNotifications();
+    }
+  }, [isVisible]);
+
+  const fetchNotifications = async () => {
+    try {
+      const user = authService.getCurrentUser();
+      if (!user) return;
+
+      const response = await notificationService.getNotifications(user.id);
+      if (response.success && response.data) {
+        // Sort by createdAt descending (newest first)
+        const sortedData = response.data.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        const mappedNotifications: Notification[] = sortedData.slice(0, 5).map((apiNotif: any) => ({
+          id: apiNotif.id.toString(),
+          title: `Notification from ${apiNotif.username}`,
+          message: apiNotif.message,
+          time: formatTimeAgo(apiNotif.createdAt),
+          read: apiNotif.isRead,
+        }));
+        setNotifications(mappedNotifications);
+      }
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+    }
+  };
+
+  const markAsRead = async (id: string) => {
+    try {
+      await notificationService.markAsRead(parseInt(id));
+      setNotifications(prev =>
+        prev.map(n => n.id === id ? { ...n, read: true } : n)
+      );
+    } catch (error) {
+      console.error("Error marking notification as read:", error);
+    }
+  };
+
+  const formatTimeAgo = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInMs = now.getTime() - date.getTime();
+    const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    const diffInDays = Math.floor(diffInHours / 24);
+
+    if (diffInMinutes < 1) return "Just now";
+    if (diffInMinutes < 60) return `${diffInMinutes} minute${diffInMinutes !== 1 ? 's' : ''} ago`;
+    if (diffInHours < 24) return `${diffInHours} hour${diffInHours !== 1 ? 's' : ''} ago`;
+    if (diffInDays < 7) return `${diffInDays} day${diffInDays !== 1 ? 's' : ''} ago`;
+    return date.toLocaleDateString();
+  };
 
   if (!isVisible) return null;
 
@@ -87,7 +106,7 @@ const NotificationModal: React.FC<NotificationModalProps> = ({ isVisible, onClos
               }`}
             >
               <div className="flex items-start justify-between">
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0" onClick={() => markAsRead(notification.id)}>
                   <p className="text-sm font-medium text-gray-900 truncate">
                     {notification.title}
                   </p>
@@ -99,7 +118,13 @@ const NotificationModal: React.FC<NotificationModalProps> = ({ isVisible, onClos
                   </p>
                 </div>
                 {!notification.read && (
-                  <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0 ml-2 mt-1"></div>
+                  <button
+                    onClick={() => markAsRead(notification.id)}
+                    className="flex-shrink-0 ml-2 mt-1 p-1 rounded-full hover:bg-gray-200 transition-colors"
+                    title="Mark as read"
+                  >
+                    <Check className="h-4 w-4 text-blue-600" />
+                  </button>
                 )}
               </div>
             </div>

@@ -2,11 +2,33 @@ import { Bell, ChevronRight } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import NotificationModal from "../NotificationModal";
+import { notificationService } from "../../services/api";
+import { authService } from "../../services/auth";
 
 const HeaderNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    fetchUnreadCount();
+  }, []);
+
+  const fetchUnreadCount = async () => {
+    try {
+      const user = authService.getCurrentUser();
+      if (!user) return;
+
+      const response = await notificationService.getNotifications(user.id);
+      if (response.success && response.data) {
+        const unread = response.data.filter((notif: any) => !notif.isRead).length;
+        setUnreadCount(unread);
+      }
+    } catch (error) {
+      console.error("Error fetching unread count:", error);
+    }
+  };
 
   // Route title mapping
   const routeTitles: { [key: string]: string } = {
@@ -212,6 +234,12 @@ const HeaderNav = () => {
             <span className="absolute -top-0.5 -right-0.5 h-4 w-4 bg-red-500 text-white text-xs font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
               2
             </span>
+            {/* Notification badge */}
+            {unreadCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 h-4 w-4 bg-red-500 text-white text-xs font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
           </button>
           <NotificationModal
             isVisible={isNotificationModalOpen}
