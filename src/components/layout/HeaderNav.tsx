@@ -22,7 +22,7 @@ const HeaderNav = () => {
     "/vacancy/add": "Add Vacancy",
     "/candidates": "Candidate Management",
     "/system": "System Management",
-
+    "/notifications": "Notifications",
     "/settings": "Profile Management",
   };
 
