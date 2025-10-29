@@ -33,6 +33,22 @@ const Notifications: React.FC = () => {
 
   useEffect(() => {
     fetchNotifications();
+
+    const handleNotificationUpdate = () => {
+      fetchNotifications();
+    };
+
+    window.addEventListener('notificationUpdated', handleNotificationUpdate);
+
+    // Poll for new notifications every 30 seconds
+    const interval = setInterval(() => {
+      fetchNotifications();
+    }, 30000);
+
+    return () => {
+      window.removeEventListener('notificationUpdated', handleNotificationUpdate);
+      clearInterval(interval);
+    };
   }, []);
 
   useEffect(() => {
@@ -54,7 +70,7 @@ const Notifications: React.FC = () => {
         const sortedData = response.data.sort((a: ApiNotification, b: ApiNotification) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         const mappedNotifications: Notification[] = sortedData.map((apiNotif: ApiNotification) => ({
           id: apiNotif.id.toString(),
-          title: `Notification from ${apiNotif.username}`,
+          title: `Notification to ${apiNotif.username}`,
           message: apiNotif.message,
           time: formatTimeAgo(apiNotif.createdAt),
           read: apiNotif.isRead,
@@ -108,16 +124,13 @@ const Notifications: React.FC = () => {
       setNotifications(prev =>
         prev.map(n => n.id === id ? { ...n, read: true } : n)
       );
+      window.dispatchEvent(new CustomEvent('notificationUpdated'));
     } catch (error) {
       console.error("Error marking notification as read:", error);
     }
   };
 
-  const markAsUnread = (id: string) => {
-    setNotifications(prev =>
-      prev.map(n => n.id === id ? { ...n, read: false } : n)
-    );
-  };
+
 
   const deleteNotification = async (id: string) => {
     try {
@@ -131,6 +144,7 @@ const Notifications: React.FC = () => {
         newSet.delete(id);
         return newSet;
       });
+      window.dispatchEvent(new CustomEvent('notificationUpdated'));
     } catch (error) {
       console.error("Error deleting notification:", error);
     }
@@ -143,6 +157,7 @@ const Notifications: React.FC = () => {
 
       await notificationService.markAllAsRead(user.id);
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+      window.dispatchEvent(new CustomEvent('notificationUpdated'));
     } catch (error) {
       console.error("Error marking all notifications as read:", error);
     }
@@ -165,6 +180,7 @@ const Notifications: React.FC = () => {
       await Promise.all(idsToDelete.map(id => notificationService.deleteNotification(id, user.id)));
       setNotifications(prev => prev.filter(n => !selectedNotifications.has(n.id)));
       setSelectedNotifications(new Set());
+      window.dispatchEvent(new CustomEvent('notificationUpdated'));
     } catch (error) {
       console.error("Error deleting selected notifications:", error);
     }
@@ -178,6 +194,7 @@ const Notifications: React.FC = () => {
       await notificationService.deleteAllNotifications(user.id);
       setNotifications([]);
       setSelectedNotifications(new Set());
+      window.dispatchEvent(new CustomEvent('notificationUpdated'));
     } catch (error) {
       console.error("Error deleting all notifications:", error);
     }
@@ -365,17 +382,7 @@ const Notifications: React.FC = () => {
 
                         {/* Actions */}
                         <div className="flex items-center space-x-1 flex-shrink-0">
-                          {notification.read ? (
-                            <button
-                              onClick={() => markAsUnread(notification.id)}
-                              className="relative p-2.5 text-gray-500 rounded-full transition-all group"
-                              title="Mark as unread"
-                              aria-label="Mark as unread"
-                            >
-                              <div className="absolute inset-0 bg-gray-500 rounded-full opacity-0 group-hover:opacity-20 transition-opacity"></div>
-                              <Bell className="h-5 w-5 relative z-10 group-hover:text-blue-600 transition-colors" />
-                            </button>
-                          ) : (
+                          {!notification.read && (
                             <button
                               onClick={() => markAsRead(notification.id)}
                               className="relative p-2.5 text-gray-500 rounded-full transition-all group"

@@ -56,6 +56,7 @@ const NotificationModal: React.FC<NotificationModalProps> = ({ isVisible, onClos
       setNotifications(prev =>
         prev.map(n => n.id === id ? { ...n, read: true } : n)
       );
+      window.dispatchEvent(new CustomEvent('notificationUpdated'));
     } catch (error) {
       console.error("Error marking notification as read:", error);
     }
