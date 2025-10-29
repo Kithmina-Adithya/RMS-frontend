@@ -23,7 +23,7 @@ import smallLogo from "../../assets/images/sidebar/rmsMiniLogo.jpeg";
 import { authService } from "../../services/auth";
 import avatar from "../../assets/images/avatar.png";
 import api from "../../services/api";
-import { useUnsavedChangesContext } from '../UnsavedChangesContext';
+import { useUnsavedChangesContext } from "../UnsavedChangesContext";
 
 // Feature groups mapping (by prefix)
 const featureGroups: Record<
@@ -75,7 +75,7 @@ const systemMenuItems = [
   {
     icon: BarChart3,
     label: "Reports & Analytics",
-    path: "/system/reports",
+    path: "/system/reports-analytics",
     featureId: "SM003",
   },
 ];
