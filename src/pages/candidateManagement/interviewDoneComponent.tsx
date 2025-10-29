@@ -24,11 +24,13 @@ interface InterviewDoneCandidate {
 interface InterviewDoneComponentProps {
   vacancyId: string | undefined;
   jobProfileTitle: string;
+  onDataStatusChange?: (hasData: boolean) => void;
 }
 
 const InterviewDoneComponent: React.FC<InterviewDoneComponentProps> = ({
   vacancyId,
   jobProfileTitle,
+  onDataStatusChange
 }) => {
   const [candidates, setCandidates] = useState<InterviewDoneCandidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -78,10 +80,13 @@ const InterviewDoneComponent: React.FC<InterviewDoneComponentProps> = ({
         setCandidates(interviewDoneCandidates);
 
         if (response.data?.success && response.data?.data?.Interview_Done) {
+          const hasData = response.data.data.Interview_Done.length > 0;
           setCandidates(response.data.data.Interview_Done);
+          onDataStatusChange?.(hasData);
         } else {
           setCandidates([]);
           setError("No candidates found or invalid response");
+          onDataStatusChange?.(false);
         }
       }
     } catch (err: any) {

@@ -22,11 +22,13 @@ interface Candidate {
 type RejectedComponentProps = {
   vacancyId: string | undefined;
   jobProfileTitle: string;
+  onDataStatusChange?: (hasData: boolean) => void;
 };
 
 const RejectedComponent: React.FC<RejectedComponentProps> = ({
   vacancyId,
   jobProfileTitle,
+  onDataStatusChange,
 }) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -70,22 +72,21 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({
 
       console.log("API Response:", response.data);
 
-      if (
-        response.data?.success &&
-        (response.data?.data?.Rejected || response.data?.data?.Dropped)
-      ) {
-        setCandidates(
-          response.data.data.Rejected || response.data.data.Dropped
-        );
-        console.log(
-          "Candidates loaded:",
-          response.data.data.Rejected || response.data.data.Dropped
-        );
+      if (response.data?.success) {
+        const rejectedList = response.data?.data?.Rejected || [];
+        const droppedList = response.data?.data?.Dropped || [];
+      
+        const combinedList = rejectedList.length > 0 ? rejectedList : droppedList;
+        const hasData = combinedList.length > 0;
+      
+        setCandidates(combinedList);
+        onDataStatusChange?.(hasData);
       } else {
-        console.warn("Unexpected response structure:", response.data);
         setCandidates([]);
         setError("No candidates found or invalid response");
+        onDataStatusChange?.(false);
       }
+      
     } catch (error: any) {
       console.error("Error fetching candidates:", error);
       const errorMsg =

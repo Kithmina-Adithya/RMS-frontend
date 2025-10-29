@@ -30,11 +30,13 @@ type Candidate = {
 type PendingComponentProps = {
   vacancyId: string | undefined;
   jobProfileTitle: string;
+  onDataStatusChange?: (hasData: boolean) => void;
 };
 
 const PendingComponent: React.FC<PendingComponentProps> = ({
   vacancyId,
   jobProfileTitle,
+  onDataStatusChange,
 }) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -81,12 +83,15 @@ const PendingComponent: React.FC<PendingComponentProps> = ({
       console.log("API Response:", response.data);
 
       if (response.data?.success && response.data?.data?.Pending) {
+        const hasData = response.data.data.Pending.length > 0;
         setCandidates(response.data.data.Pending);
         console.log("Candidates loaded:", response.data.data.Pending);
+        onDataStatusChange?.(hasData);
       } else {
         console.warn("Unexpected response structure:", response.data);
         setCandidates([]);
         setError("No candidates found or invalid response");
+        onDataStatusChange?.(false);
       }
     } catch (error: any) {
       console.error("Error fetching candidates:", error);
