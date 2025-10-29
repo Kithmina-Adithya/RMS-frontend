@@ -37,4 +37,37 @@ api.interceptors.response.use(
   }
 );
 
+// Notification API functions
+export const notificationService = {
+  // Get notifications for a user
+  getNotifications: async (userId: number) => {
+    const response = await api.get(`/notifications/${userId}`);
+    return response.data;
+  },
+
+  // Mark a single notification as read
+  markAsRead: async (notificationId: number) => {
+    const response = await api.put(`/notifications/mark-as-read/${notificationId}`);
+    return response.data;
+  },
+
+  // Mark all notifications as read for a user
+  markAllAsRead: async (userId: number) => {
+    const response = await api.put(`/notifications/mark-all-as-read/${userId}`);
+    return response.data;
+  },
+
+  // Delete a single notification
+  deleteNotification: async (notificationId: number, userId: number) => {
+    const response = await api.delete(`/notifications/${notificationId}/user/${userId}`);
+    return response.data;
+  },
+
+  // Delete all notifications for a user
+  deleteAllNotifications: async (userId: number) => {
+    const response = await api.delete(`/notifications/user/${userId}`);
+    return response.data;
+  },
+};
+
 export default api;
