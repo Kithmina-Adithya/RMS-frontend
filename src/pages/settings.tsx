@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import {Lock, Eye, EyeOff, User } from "lucide-react";
-import api from "../services/api"; 
+import { Lock, Eye, EyeOff, User } from "lucide-react";
+import api from "../services/api";
 
 // Profile data type
 type UserProfile = {
@@ -8,7 +8,7 @@ type UserProfile = {
   name: string;
   email: string;
   department: string;
-  jobRole: string;
+  jobProfile: string;
   profilePicture: string;
 };
 
@@ -18,7 +18,7 @@ const ProfileManagement: React.FC = () => {
     name: "John Doe",
     email: "john.doe@company.com",
     department: "Engineering",
-    jobRole: "Senior Developer",
+    jobProfile: "Senior Developer",
     profilePicture: "",
   });
 
@@ -26,7 +26,7 @@ const ProfileManagement: React.FC = () => {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  
+
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
@@ -41,39 +41,64 @@ const ProfileManagement: React.FC = () => {
 
   const [showNotification, setShowNotification] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState("");
-  const [notificationType, setNotificationType] = useState<"success" | "error">("success");
+  const [notificationType, setNotificationType] = useState<"success" | "error">(
+    "success"
+  );
   const [previewImage, setPreviewImage] = useState<string>("");
 
   // Load user profile from localStorage or API
   useEffect(() => {
-    const loadProfile = async () => {
+    const fetchUserProfile = async () => {
       try {
-        // Try to get user data from localStorage
-        const userId = localStorage.getItem("userId") || localStorage.getItem("user_id");
-        const userStr = localStorage.getItem("user") || localStorage.getItem("currentUser");
-        
-        if (userStr) {
-          const user = JSON.parse(userStr);
-          setProfile({
-            userId: userId || user.id || user.user_id || "N/A",
-            name: user.name || user.username || "N/A",
-            email: user.email || "N/A",
-            department: user.department || "N/A",
-            jobRole: user.jobRole || user.role || "N/A",
-            profilePicture: user.profilePicture || user.avatar || "",
-          });
-          setPreviewImage(user.profilePicture || user.avatar || "");
+        // ✅ Get user info and token from localStorage
+        const userData = JSON.parse(localStorage.getItem("user") || "{}");
+        const userId = userData.id || userData.userId;
+        const token = localStorage.getItem("authToken");
+
+        if (!userId) {
+          console.error("User ID not found in local storage.");
+          return;
         }
-      } catch (error) {
-        console.error("Error loading profile:", error);
+
+        if (!token) {
+          console.error("Access token missing.");
+          return;
+        }
+
+        // ✅ Fetch the specific user with authorization
+        const response = await api.get(`/users/${userId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        // ✅ Handle response data properly
+        if (response.data?.success && response.data.data) {
+          const user = response.data.data;
+
+          setProfile({
+            userId: user.id || user.userId || "",
+            name: user.name || "",
+            email: user.email || "",
+            department: user.department_name || "",
+            jobProfile: user.job_profile_name || "",
+            profilePicture: user.profile_picture_url || "",
+          });
+
+          setPreviewImage(user.profile_picture_url || "");
+        } else {
+          console.error("Invalid API response:", response.data);
+        }
+      } catch (error: any) {
+        console.error("Error fetching user profile:", error);
       }
     };
 
-    loadProfile();
+    fetchUserProfile();
   }, []);
 
   // Handle profile picture upload
-  const handleProfilePictureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleProfilePictureChange = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     if (file) {
       // Validate file size (max 5MB)
@@ -102,17 +127,19 @@ const ProfileManagement: React.FC = () => {
   // Upload profile picture to API
   const uploadProfilePicture = async (imageData: string) => {
     try {
-      
       // Simulated API call
-      // const response = await api.post("/user/profile-picture", 
+      // const response = await api.post("/user/profile-picture",
       //   { profilePicture: imageData },
       //   { headers: { Authorization: `Bearer ${token}` } }
       // );
 
       // Update local profile
-      setProfile(prev => ({ ...prev, profilePicture: imageData }));
-      showNotificationMessage("Profile picture updated successfully!", "success");
-      
+      setProfile((prev) => ({ ...prev, profilePicture: imageData }));
+      showNotificationMessage(
+        "Profile picture updated successfully!",
+        "success"
+      );
+
       // Update localStorage
       const userStr = localStorage.getItem("user");
       if (userStr) {
@@ -154,9 +181,9 @@ const ProfileManagement: React.FC = () => {
       newPassword: "",
       confirmPassword: "",
     });
-  
+
     let hasError = false;
-  
+
     // Validate current password
     if (!passwordData.currentPassword) {
       setPasswordErrors((prev) => ({
@@ -165,7 +192,7 @@ const ProfileManagement: React.FC = () => {
       }));
       hasError = true;
     }
-  
+
     // Validate new password
     const passwordError = validatePassword(passwordData.newPassword);
     if (passwordError) {
@@ -175,7 +202,7 @@ const ProfileManagement: React.FC = () => {
       }));
       hasError = true;
     }
-  
+
     // Validate confirm password
     if (passwordData.newPassword !== passwordData.confirmPassword) {
       setPasswordErrors((prev) => ({
@@ -184,25 +211,28 @@ const ProfileManagement: React.FC = () => {
       }));
       hasError = true;
     }
-  
+
     if (hasError) return;
-  
+
     try {
       // ✅ Get userId and token from localStorage
       const userData = JSON.parse(localStorage.getItem("user") || "{}");
       const userId = userData.id || userData.userId;
       const token = localStorage.getItem("authToken");
-  
+
       if (!userId) {
         showNotificationMessage("User not found in local storage!", "error");
         return;
       }
-  
+
       if (!token) {
-        showNotificationMessage("Access token not found. Please log in again.", "error");
+        showNotificationMessage(
+          "Access token not found. Please log in again.",
+          "error"
+        );
         return;
       }
-  
+
       // ✅ Call backend using your api service (base URL already handled)
       const response = await api.post(
         "/users/ChangePassword",
@@ -218,18 +248,18 @@ const ProfileManagement: React.FC = () => {
           },
         }
       );
-  
+
       // ✅ Handle success
       if (response.data && response.data.success) {
         showNotificationMessage("Password changed successfully!", "success");
-  
+
         setShowChangePassword(false);
         setPasswordData({
           currentPassword: "",
           newPassword: "",
           confirmPassword: "",
         });
-  
+
         // Optional logout for security
         // localStorage.clear();
         // window.location.href = "/login";
@@ -247,10 +277,12 @@ const ProfileManagement: React.FC = () => {
       showNotificationMessage(errorMessage, "error");
     }
   };
-  
 
   // Show notification helper
-  const showNotificationMessage = (message: string, type: "success" | "error") => {
+  const showNotificationMessage = (
+    message: string,
+    type: "success" | "error"
+  ) => {
     setNotificationMessage(message);
     setNotificationType(type);
     setShowNotification(true);
@@ -270,16 +302,32 @@ const ProfileManagement: React.FC = () => {
               animation: "slideInOut 3s forwards",
             }}
           >
-            <div className={`${
-              notificationType === "success" ? "bg-green-100 border-green-500" : "bg-red-100 border-red-500"
-            } border-l-4 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded`}>
+            <div
+              className={`${
+                notificationType === "success"
+                  ? "bg-green-100 border-green-500"
+                  : "bg-red-100 border-red-500"
+              } border-l-4 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded`}
+            >
               <div className="flex-shrink-0">
-                <div className={`w-6 h-6 ${
-                  notificationType === "success" ? "bg-green-500" : "bg-red-500"
-                } rounded-full flex items-center justify-center`}>
+                <div
+                  className={`w-6 h-6 ${
+                    notificationType === "success"
+                      ? "bg-green-500"
+                      : "bg-red-500"
+                  } rounded-full flex items-center justify-center`}
+                >
                   {notificationType === "success" ? (
-                    <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    <svg
+                      className="w-4 h-4 text-white"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                        clipRule="evenodd"
+                      />
                     </svg>
                   ) : (
                     <span className="text-white text-sm font-bold">✕</span>
@@ -287,9 +335,13 @@ const ProfileManagement: React.FC = () => {
                 </div>
               </div>
               <div className="flex-1">
-                <p className={`${
-                  notificationType === "success" ? "text-green-800" : "text-red-800"
-                } font-medium text-sm`}>
+                <p
+                  className={`${
+                    notificationType === "success"
+                      ? "text-green-800"
+                      : "text-red-800"
+                  } font-medium text-sm`}
+                >
                   {notificationMessage}
                 </p>
               </div>
@@ -309,26 +361,50 @@ const ProfileManagement: React.FC = () => {
 
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Profile Management</h1>
-        <p className="text-gray-600">Manage your personal information and account settings</p>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          {profile.name || "Profile Management"}
+        </h1>
+
+        <p className="text-gray-600">
+          Manage your personal information and account settings
+        </p>
       </div>
 
       <div className="px-6">
         {/* Profile Picture Section */}
         <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Profile Picture</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
+            Profile Picture
+          </h2>
           <div className="flex items-center space-x-6">
             <div className="relative group">
               <div className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
                 {previewImage ? (
-                  <img src={previewImage} alt="Profile" className="w-full h-full object-cover" />
+                  <img
+                    src={previewImage}
+                    alt="Profile"
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <User className="w-12 h-12 text-gray-400" />
                 )}
               </div>
-              <label htmlFor="profile-upload" className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200">
-                <svg className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              <label
+                htmlFor="profile-upload"
+                className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200"
+              >
+                <svg
+                  className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                  />
                 </svg>
                 <input
                   id="profile-upload"
@@ -344,10 +420,14 @@ const ProfileManagement: React.FC = () => {
 
         {/* Personal Information */}
         <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Personal Information</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
+            Personal Information
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">User ID</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                User ID
+              </label>
               <input
                 type="text"
                 value={profile.userId}
@@ -356,7 +436,9 @@ const ProfileManagement: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Full Name
+              </label>
               <input
                 type="text"
                 value={profile.name}
@@ -365,7 +447,9 @@ const ProfileManagement: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Email Address
+              </label>
               <input
                 type="email"
                 value={profile.email}
@@ -374,7 +458,9 @@ const ProfileManagement: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Department</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Department
+              </label>
               <input
                 type="text"
                 value={profile.department}
@@ -383,10 +469,12 @@ const ProfileManagement: React.FC = () => {
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Job Role</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Job Profile
+              </label>
               <input
                 type="text"
-                value={profile.jobRole}
+                value={profile.jobProfile}
                 disabled
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed"
               />
@@ -399,7 +487,9 @@ const ProfileManagement: React.FC = () => {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-lg font-semibold text-gray-900">Security</h2>
-              <p className="text-sm text-gray-600 mt-1">Manage your password and security settings</p>
+              <p className="text-sm text-gray-600 mt-1">
+                Manage your password and security settings
+              </p>
             </div>
             {!showChangePassword && (
               <button
@@ -424,22 +514,37 @@ const ProfileManagement: React.FC = () => {
                     <input
                       type={showCurrentPassword ? "text" : "password"}
                       value={passwordData.currentPassword}
-                      onChange={(e) => setPasswordData(prev => ({ ...prev, currentPassword: e.target.value }))}
+                      onChange={(e) =>
+                        setPasswordData((prev) => ({
+                          ...prev,
+                          currentPassword: e.target.value,
+                        }))
+                      }
                       className={`w-full px-4 py-2 border ${
-                        passwordErrors.currentPassword ? "border-red-500" : "border-gray-300"
+                        passwordErrors.currentPassword
+                          ? "border-red-500"
+                          : "border-gray-300"
                       } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
                       placeholder="Enter current password"
                     />
                     <button
                       type="button"
-                      onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                      onClick={() =>
+                        setShowCurrentPassword(!showCurrentPassword)
+                      }
                       className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                     >
-                      {showCurrentPassword ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+                      {showCurrentPassword ? (
+                        <Eye className="w-5 h-5" />
+                      ) : (
+                        <EyeOff className="w-5 h-5" />
+                      )}
                     </button>
                   </div>
                   {passwordErrors.currentPassword && (
-                    <p className="mt-1 text-sm text-red-500">{passwordErrors.currentPassword}</p>
+                    <p className="mt-1 text-sm text-red-500">
+                      {passwordErrors.currentPassword}
+                    </p>
                   )}
                 </div>
 
@@ -452,9 +557,16 @@ const ProfileManagement: React.FC = () => {
                     <input
                       type={showNewPassword ? "text" : "password"}
                       value={passwordData.newPassword}
-                      onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
+                      onChange={(e) =>
+                        setPasswordData((prev) => ({
+                          ...prev,
+                          newPassword: e.target.value,
+                        }))
+                      }
                       className={`w-full px-4 py-2 border ${
-                        passwordErrors.newPassword ? "border-red-500" : "border-gray-300"
+                        passwordErrors.newPassword
+                          ? "border-red-500"
+                          : "border-gray-300"
                       } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
                       placeholder="Enter new password"
                     />
@@ -463,11 +575,17 @@ const ProfileManagement: React.FC = () => {
                       onClick={() => setShowNewPassword(!showNewPassword)}
                       className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                     >
-                      {showNewPassword ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+                      {showNewPassword ? (
+                        <Eye className="w-5 h-5" />
+                      ) : (
+                        <EyeOff className="w-5 h-5" />
+                      )}
                     </button>
                   </div>
                   {passwordErrors.newPassword && (
-                    <p className="mt-1 text-sm text-red-500">{passwordErrors.newPassword}</p>
+                    <p className="mt-1 text-sm text-red-500">
+                      {passwordErrors.newPassword}
+                    </p>
                   )}
                 </div>
 
@@ -480,22 +598,37 @@ const ProfileManagement: React.FC = () => {
                     <input
                       type={showConfirmPassword ? "text" : "password"}
                       value={passwordData.confirmPassword}
-                      onChange={(e) => setPasswordData(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                      onChange={(e) =>
+                        setPasswordData((prev) => ({
+                          ...prev,
+                          confirmPassword: e.target.value,
+                        }))
+                      }
                       className={`w-full px-4 py-2 border ${
-                        passwordErrors.confirmPassword ? "border-red-500" : "border-gray-300"
+                        passwordErrors.confirmPassword
+                          ? "border-red-500"
+                          : "border-gray-300"
                       } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
                       placeholder="Confirm new password"
                     />
                     <button
                       type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      onClick={() =>
+                        setShowConfirmPassword(!showConfirmPassword)
+                      }
                       className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
                     >
-                      {showConfirmPassword ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+                      {showConfirmPassword ? (
+                        <Eye className="w-5 h-5" />
+                      ) : (
+                        <EyeOff className="w-5 h-5" />
+                      )}
                     </button>
                   </div>
                   {passwordErrors.confirmPassword && (
-                    <p className="mt-1 text-sm text-red-500">{passwordErrors.confirmPassword}</p>
+                    <p className="mt-1 text-sm text-red-500">
+                      {passwordErrors.confirmPassword}
+                    </p>
                   )}
                 </div>
 
