@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Bell, Check, Trash2, Filter, CheckSquare, Square, ChevronDown, RefreshCw } from "lucide-react";
+import { notificationService } from "../services/api";
+import { authService } from "../services/auth";
 
 interface Notification {
   id: string;
@@ -10,6 +12,16 @@ interface Notification {
   type: "info" | "success" | "warning" | "error";
 }
 
+interface ApiNotification {
+  id: number;
+  userId: number;
+  username: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 const Notifications: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [filteredNotifications, setFilteredNotifications] = useState<Notification[]>([]);
@@ -17,7 +29,7 @@ const Notifications: React.FC = () => {
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+
 
   useEffect(() => {
     fetchNotifications();
@@ -30,82 +42,46 @@ const Notifications: React.FC = () => {
   const fetchNotifications = async () => {
     try {
       setLoading(true);
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 800));
+      const user = authService.getCurrentUser();
+      if (!user) {
+        console.error("No user found");
+        return;
+      }
 
-      const mockNotifications: Notification[] = [
-        {
-          id: "1",
-          title: "New User Registration",
-          message: "A new user has registered in the system. Review their profile and assign appropriate permissions.",
-          time: "2 minutes ago",
-          read: false,
-          type: "info",
-        },
-        {
-          id: "2",
-          title: "System Update",
-          message: "System maintenance completed successfully. All services are now running on the latest version with improved security features.",
-          time: "1 hour ago",
-          read: false,
-          type: "success",
-        },
-        {
-          id: "3",
-          title: "Vacancy Posted",
-          message: "New vacancy posted for Software Engineer. The job listing is now live and accepting applications.",
-          time: "3 hours ago",
-          read: true,
-          type: "info",
-        },
-        {
-          id: "4",
-          title: "Application Received",
-          message: "New application received for Marketing Manager position. Candidate has 8 years of experience.",
-          time: "5 hours ago",
-          read: true,
-          type: "success",
-        },
-        {
-          id: "5",
-          title: "Interview Scheduled",
-          message: "Interview scheduled for tomorrow at 10 AM with Sarah Johnson for the Senior Developer position.",
-          time: "1 day ago",
-          read: true,
-          type: "warning",
-        },
-        {
-          id: "6",
-          title: "System Alert",
-          message: "High CPU usage detected on server. Please check system resources and optimize running processes.",
-          time: "2 days ago",
-          read: false,
-          type: "error",
-        },
-        {
-          id: "7",
-          title: "Profile Updated",
-          message: "Your profile information has been updated successfully. All changes are now reflected across the system.",
-          time: "3 days ago",
-          read: true,
-          type: "info",
-        },
-        {
-          id: "8",
-          title: "Password Changed",
-          message: "Your password has been changed successfully. If you didn't make this change, please contact support immediately.",
-          time: "1 week ago",
-          read: true,
-          type: "success",
-        },
-      ];
-
-      setNotifications(mockNotifications);
+      const response = await notificationService.getNotifications(user.id);
+      if (response.success && response.data) {
+        // Sort by createdAt descending (newest first)
+        const sortedData = response.data.sort((a: ApiNotification, b: ApiNotification) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        const mappedNotifications: Notification[] = sortedData.map((apiNotif: ApiNotification) => ({
+          id: apiNotif.id.toString(),
+          title: `Notification from ${apiNotif.username}`,
+          message: apiNotif.message,
+          time: formatTimeAgo(apiNotif.createdAt),
+          read: apiNotif.isRead,
+          type: "info" as const, // Default type, could be enhanced based on message content
+        }));
+        setNotifications(mappedNotifications);
+      }
     } catch (error) {
       console.error("Error fetching notifications:", error);
     } finally {
       setLoading(false);
     }
+  };
+
+  const formatTimeAgo = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInMs = now.getTime() - date.getTime();
+    const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    const diffInDays = Math.floor(diffInHours / 24);
+
+    if (diffInMinutes < 1) return "Just now";
+    if (diffInMinutes < 60) return `${diffInMinutes} minute${diffInMinutes !== 1 ? 's' : ''} ago`;
+    if (diffInHours < 24) return `${diffInHours} hour${diffInHours !== 1 ? 's' : ''} ago`;
+    if (diffInDays < 7) return `${diffInDays} day${diffInDays !== 1 ? 's' : ''} ago`;
+    return date.toLocaleDateString();
   };
 
   const handleRefresh = async () => {
@@ -124,40 +100,17 @@ const Notifications: React.FC = () => {
     setFilteredNotifications(filtered);
   };
 
-  const getTypeColor = (type: Notification["type"]) => {
-    switch (type) {
-      case "info":
-        return "text-blue-600";
-      case "success":
-        return "text-green-600";
-      case "warning":
-        return "text-yellow-600";
-      case "error":
-        return "text-red-600";
-      default:
-        return "text-gray-600";
-    }
-  };
 
-  const getTypeIcon = (type: Notification["type"]) => {
-    switch (type) {
-      case "info":
-        return <Bell className="h-4 w-4" />;
-      case "success":
-        return <Check className="h-4 w-4" />;
-      case "warning":
-        return <Bell className="h-4 w-4" />;
-      case "error":
-        return <Bell className="h-4 w-4" />;
-      default:
-        return <Bell className="h-4 w-4" />;
-    }
-  };
 
-  const markAsRead = (id: string) => {
-    setNotifications(prev =>
-      prev.map(n => n.id === id ? { ...n, read: true } : n)
-    );
+  const markAsRead = async (id: string) => {
+    try {
+      await notificationService.markAsRead(parseInt(id));
+      setNotifications(prev =>
+        prev.map(n => n.id === id ? { ...n, read: true } : n)
+      );
+    } catch (error) {
+      console.error("Error marking notification as read:", error);
+    }
   };
 
   const markAsUnread = (id: string) => {
@@ -166,17 +119,33 @@ const Notifications: React.FC = () => {
     );
   };
 
-  const deleteNotification = (id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
-    setSelectedNotifications(prev => {
-      const newSet = new Set(prev);
-      newSet.delete(id);
-      return newSet;
-    });
+  const deleteNotification = async (id: string) => {
+    try {
+      const user = authService.getCurrentUser();
+      if (!user) return;
+
+      await notificationService.deleteNotification(parseInt(id), user.id);
+      setNotifications(prev => prev.filter(n => n.id !== id));
+      setSelectedNotifications(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(id);
+        return newSet;
+      });
+    } catch (error) {
+      console.error("Error deleting notification:", error);
+    }
   };
 
-  const markAllAsRead = () => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+  const markAllAsRead = async () => {
+    try {
+      const user = authService.getCurrentUser();
+      if (!user) return;
+
+      await notificationService.markAllAsRead(user.id);
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    } catch (error) {
+      console.error("Error marking all notifications as read:", error);
+    }
   };
 
   const selectAll = () => {
@@ -187,9 +156,31 @@ const Notifications: React.FC = () => {
     setSelectedNotifications(new Set());
   };
 
-  const deleteSelected = () => {
-    setNotifications(prev => prev.filter(n => !selectedNotifications.has(n.id)));
-    setSelectedNotifications(new Set());
+  const deleteSelected = async () => {
+    try {
+      const user = authService.getCurrentUser();
+      if (!user) return;
+
+      const idsToDelete = Array.from(selectedNotifications).map(id => parseInt(id));
+      await Promise.all(idsToDelete.map(id => notificationService.deleteNotification(id, user.id)));
+      setNotifications(prev => prev.filter(n => !selectedNotifications.has(n.id)));
+      setSelectedNotifications(new Set());
+    } catch (error) {
+      console.error("Error deleting selected notifications:", error);
+    }
+  };
+
+  const deleteAllNotifications = async () => {
+    try {
+      const user = authService.getCurrentUser();
+      if (!user) return;
+
+      await notificationService.deleteAllNotifications(user.id);
+      setNotifications([]);
+      setSelectedNotifications(new Set());
+    } catch (error) {
+      console.error("Error deleting all notifications:", error);
+    }
   };
 
   const toggleSelection = (id: string) => {
@@ -290,13 +281,23 @@ const Notifications: React.FC = () => {
                   >
                     Deselect All
                   </button>
-                  <button
-                    onClick={deleteSelected}
-                    className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 active:scale-95 transition-all shadow-sm hover:shadow-md"
-                  >
-                    <Trash2 className="h-4 w-4 inline mr-1.5" />
-                    Delete ({selectedNotifications.size})
-                  </button>
+                  {selectedNotifications.size === filteredNotifications.length ? (
+                    <button
+                      onClick={deleteAllNotifications}
+                      className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 active:scale-95 transition-all shadow-sm hover:shadow-md"
+                    >
+                      <Trash2 className="h-4 w-4 inline mr-1.5" />
+                      Delete All
+                    </button>
+                  ) : (
+                    <button
+                      onClick={deleteSelected}
+                      className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 active:scale-95 transition-all shadow-sm hover:shadow-md"
+                    >
+                      <Trash2 className="h-4 w-4 inline mr-1.5" />
+                      Delete ({selectedNotifications.size})
+                    </button>
+                  )}
                 </>
               ) : (
                 filteredNotifications.length > 0 && (
