@@ -153,8 +153,8 @@ const AdminDashboard: React.FC = () => {
 
   const roleDistribution = [
     { name: "Department Users", value: stats.departmentUsers, color: "#3B82F6" },
-    { name: "Department Heads", value: stats.departmentHeads, color: "#8B5CF6" },
-    { name: "HR Heads", value: stats.hrHeads, color: "#10B981" },
+    { name: "Dept Heads", value: stats.departmentHeads, color: "#8B5CF6" },
+    { name: "HR", value: stats.hrHeads, color: "#10B981" },
     { name: "Admins", value: stats.admins, color: "#F59E0B" },
   ];
 
@@ -217,10 +217,10 @@ const AdminDashboard: React.FC = () => {
       <div className="px-6 space-y-8">
         {/* Top 4 Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-          <StatCard icon={Users} title="Current Users" value={stats.currentUsers} trend={12} color="bg-blue-600" />
+          <StatCard icon={Users} title="Current Users" value={stats.currentUsers} color="bg-blue-600" />
           <StatCard icon={Building2} title="Departments" value={stats.departments} color="bg-purple-600" />
           <StatCard icon={Layers} title="Features" value={stats.features} color="bg-green-600" />
-          <StatCard icon={UserPlus} title="Recruited This Month" value={stats.recruited} trend={8} color="bg-orange-600" />
+          <StatCard icon={UserPlus} title="Recruited This Month" value={stats.recruited} color="bg-orange-600" />
         </div>
 
         {/* Charts */}
@@ -323,7 +323,10 @@ const AdminDashboard: React.FC = () => {
                         <p className="text-xs text-gray-500 truncate">{user.userId}</p>
                       </div>
                     </div>
-                    <span className="text-sm font-semibold text-blue-600 ml-2">{user.activityCount}</span>
+                    <div className="text-right">
+                      <p className="text-xs text-gray-500">Activities</p>
+                      <span className="text-sm font-semibold text-blue-600">{user.activityCount}</span>
+                    </div>
                   </div>
                 ))}
               </div>
