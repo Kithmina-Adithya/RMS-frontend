@@ -42,7 +42,7 @@ const feedbackScoreConfig = [
 const ViewFeedback: React.FC = () => {
   const { applicationId } = useParams<{ applicationId: string }>();
   const [interviewDetails, setInterviewDetails] = useState<InterviewDetail[]>([]);
-  const [mainStatus, setMainStatus] = useState<string>("");
+  const [, setMainStatus] = useState<string>("");
   const [candidateName, setCandidateName] = useState<string>("");
   const [jobProfileTitle, setJobProfileTitle] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
