@@ -56,19 +56,28 @@ const featureGroups: Record<
     path: "/candidates",
     prefix: "CM",
   },
-  
-  
 };
 
-// System management menu (handled separately)
+// System management menu (with specific feature IDs)
 const systemMenuItems = [
   {
     icon: ListChecks,
     label: "Assign Features",
     path: "/system/assignfeatures",
+    featureId: "SM001",
   },
-  { icon: Activity, label: "Activity Logs", path: "/system/logs" },
-  { icon: BarChart3, label: "Reports & Analytics", path: "/system/reports" },
+  {
+    icon: Activity,
+    label: "Activity Logs",
+    path: "/system/logs",
+    featureId: "SM002",
+  },
+  {
+    icon: BarChart3,
+    label: "Reports & Analytics",
+    path: "/system/reports",
+    featureId: "SM003",
+  },
 ];
 
 const Sidebar = () => {
@@ -103,10 +112,10 @@ const Sidebar = () => {
       allowedFeatureIds.some((id) => id.startsWith(group.prefix!))
   );
 
-  // System management check
-  const systemItems = allowedFeatureIds.some((id) => id.startsWith("SM"))
-    ? systemMenuItems
-    : [];
+  // Filter system management items based on specific feature IDs
+  const systemItems = systemMenuItems.filter((item) =>
+    allowedFeatureIds.includes(item.featureId)
+  );
 
   // Apply search filter
   const filteredMenu = [...menuItems, ...systemItems].filter((item: any) =>
@@ -233,8 +242,9 @@ const Sidebar = () => {
               .filter((item: any) => menuItems.includes(item))
               .map((item: any) => (
                 <a
-                href={item.path}
-                onClick={(e) => handleNavigation(item.path, e)}
+                  key={item.path}
+                  href={item.path}
+                  onClick={(e) => handleNavigation(item.path, e)}
                   className={`flex items-center ${
                     isCollapsed ? "px-3 justify-center" : "px-4"
                   } py-2.5 text-gray-700 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${
@@ -283,9 +293,10 @@ const Sidebar = () => {
                   {filteredMenu
                     .filter((item: any) => systemItems.includes(item))
                     .map((item: any) => (
-                      <Link
+                      <a
                         key={item.path}
-                        to={item.path}
+                        href={item.path}
+                        onClick={(e) => handleNavigation(item.path, e)}
                         className={`flex items-center px-4 py-2 text-sm text-gray-500 hover:bg-blue-50 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${
                           location.pathname === item.path
                             ? "text-blue-700 bg-blue-50 border-l-4 border-red-500 rounded-lg"
@@ -294,7 +305,7 @@ const Sidebar = () => {
                       >
                         <item.icon className="h-4 w-4 mr-3" />
                         {item.label}
-                      </Link>
+                      </a>
                     ))}
                 </div>
               )}

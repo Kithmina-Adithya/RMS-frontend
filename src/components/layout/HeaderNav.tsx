@@ -21,11 +21,9 @@ const HeaderNav = () => {
     "/vacancy": "Vacancies",
     "/vacancy/add": "Add Vacancy",
     "/candidates": "Candidate Management",
-    "/maintenance": "System Maintenance",
-    "/system/assignfeatures": "Assign Features",
-    "/system/logs": "Activity Logs",
-    "/system/reports": "Reports & Analytics",
-    "/settings": "Settings",
+    "/system": "System Management",
+
+    "/settings": "Profile Management",
   };
 
   const state = location.state as {
