@@ -29,6 +29,8 @@ import Settings from "../pages/settings.tsx";
 import Logs from "../pages/logs.tsx";
 import Dashboard from "../pages/Dashboards/dashboard.tsx";
 import Notifications from "../pages/Notifications.tsx";
+import ReportsAnalytics from "../pages/reports_analytics.tsx";
+
 
 // Role-based route guard component
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
@@ -283,6 +285,16 @@ function AppRoutes() {
           <ProtectedRoute>
             <Layout>
               <Notifications />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/system/reports-analytics"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <ReportsAnalytics />
             </Layout>
           </ProtectedRoute>
         }
