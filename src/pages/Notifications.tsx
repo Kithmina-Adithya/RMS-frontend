@@ -1,0 +1,426 @@
+import React, { useState, useEffect } from "react";
+import { Bell, Check, Trash2, Filter, CheckSquare, Square, ChevronDown, RefreshCw } from "lucide-react";
+
+interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  time: string;
+  read: boolean;
+  type: "info" | "success" | "warning" | "error";
+}
+
+const Notifications: React.FC = () => {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [filteredNotifications, setFilteredNotifications] = useState<Notification[]>([]);
+  const [selectedNotifications, setSelectedNotifications] = useState<Set<string>>(new Set());
+  const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
+  const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+
+  useEffect(() => {
+    applyFilter();
+  }, [notifications, filter]);
+
+  const fetchNotifications = async () => {
+    try {
+      setLoading(true);
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 800));
+
+      const mockNotifications: Notification[] = [
+        {
+          id: "1",
+          title: "New User Registration",
+          message: "A new user has registered in the system. Review their profile and assign appropriate permissions.",
+          time: "2 minutes ago",
+          read: false,
+          type: "info",
+        },
+        {
+          id: "2",
+          title: "System Update",
+          message: "System maintenance completed successfully. All services are now running on the latest version with improved security features.",
+          time: "1 hour ago",
+          read: false,
+          type: "success",
+        },
+        {
+          id: "3",
+          title: "Vacancy Posted",
+          message: "New vacancy posted for Software Engineer. The job listing is now live and accepting applications.",
+          time: "3 hours ago",
+          read: true,
+          type: "info",
+        },
+        {
+          id: "4",
+          title: "Application Received",
+          message: "New application received for Marketing Manager position. Candidate has 8 years of experience.",
+          time: "5 hours ago",
+          read: true,
+          type: "success",
+        },
+        {
+          id: "5",
+          title: "Interview Scheduled",
+          message: "Interview scheduled for tomorrow at 10 AM with Sarah Johnson for the Senior Developer position.",
+          time: "1 day ago",
+          read: true,
+          type: "warning",
+        },
+        {
+          id: "6",
+          title: "System Alert",
+          message: "High CPU usage detected on server. Please check system resources and optimize running processes.",
+          time: "2 days ago",
+          read: false,
+          type: "error",
+        },
+        {
+          id: "7",
+          title: "Profile Updated",
+          message: "Your profile information has been updated successfully. All changes are now reflected across the system.",
+          time: "3 days ago",
+          read: true,
+          type: "info",
+        },
+        {
+          id: "8",
+          title: "Password Changed",
+          message: "Your password has been changed successfully. If you didn't make this change, please contact support immediately.",
+          time: "1 week ago",
+          read: true,
+          type: "success",
+        },
+      ];
+
+      setNotifications(mockNotifications);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await fetchNotifications();
+    setTimeout(() => setIsRefreshing(false), 500);
+  };
+
+  const applyFilter = () => {
+    let filtered = notifications;
+    if (filter === "unread") {
+      filtered = notifications.filter(n => !n.read);
+    } else if (filter === "read") {
+      filtered = notifications.filter(n => n.read);
+    }
+    setFilteredNotifications(filtered);
+  };
+
+  const getTypeColor = (type: Notification["type"]) => {
+    switch (type) {
+      case "info":
+        return "text-blue-600";
+      case "success":
+        return "text-green-600";
+      case "warning":
+        return "text-yellow-600";
+      case "error":
+        return "text-red-600";
+      default:
+        return "text-gray-600";
+    }
+  };
+
+  const getTypeIcon = (type: Notification["type"]) => {
+    switch (type) {
+      case "info":
+        return <Bell className="h-4 w-4" />;
+      case "success":
+        return <Check className="h-4 w-4" />;
+      case "warning":
+        return <Bell className="h-4 w-4" />;
+      case "error":
+        return <Bell className="h-4 w-4" />;
+      default:
+        return <Bell className="h-4 w-4" />;
+    }
+  };
+
+  const markAsRead = (id: string) => {
+    setNotifications(prev =>
+      prev.map(n => n.id === id ? { ...n, read: true } : n)
+    );
+  };
+
+  const markAsUnread = (id: string) => {
+    setNotifications(prev =>
+      prev.map(n => n.id === id ? { ...n, read: false } : n)
+    );
+  };
+
+  const deleteNotification = (id: string) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+    setSelectedNotifications(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(id);
+      return newSet;
+    });
+  };
+
+  const markAllAsRead = () => {
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+  };
+
+  const selectAll = () => {
+    setSelectedNotifications(new Set(filteredNotifications.map(n => n.id)));
+  };
+
+  const deselectAll = () => {
+    setSelectedNotifications(new Set());
+  };
+
+  const deleteSelected = () => {
+    setNotifications(prev => prev.filter(n => !selectedNotifications.has(n.id)));
+    setSelectedNotifications(new Set());
+  };
+
+  const toggleSelection = (id: string) => {
+    setSelectedNotifications(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(id)) {
+        newSet.delete(id);
+      } else {
+        newSet.add(id);
+      }
+      return newSet;
+    });
+  };
+
+  const unreadCount = notifications.filter(n => !n.read).length;
+
+  if (loading) {
+    return (
+      <div className="flex flex-col justify-center items-center h-screen bg-gray-50">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
+        <p className="mt-4 text-gray-600 font-medium">Loading notifications...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+      <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+        {/* Header */}
+        <div className="mb-6">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-3 rounded-xl shadow-lg">
+                <Bell className="h-6 w-6 text-black" />
+              </div>
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">Notifications</h1>
+                <p className="text-sm text-gray-600 mt-1">
+                  {unreadCount > 0 ? (
+                    <span className="font-medium text-blue-600">{unreadCount} unread notification{unreadCount !== 1 ? 's' : ''}</span>
+                  ) : (
+                    "You're all caught up!"
+                  )}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              className="p-3 bg-white rounded-lg shadow-sm border border-gray-200 hover:bg-gray-50 transition-all disabled:opacity-50"
+              title="Refresh notifications"
+            >
+              <RefreshCw className={`h-5 w-5 text-gray-600 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {/* Controls */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 sm:p-6 mb-6">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            {/* Filter */}
+            <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-2 text-gray-700">
+                <Filter className="h-5 w-5" />
+                <span className="text-sm font-semibold">Filter:</span>
+              </div>
+              <div className="relative">
+                <select
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value as "all" | "unread" | "read")}
+                  className="appearance-none px-4 py-2 pr-10 bg-gray-50 border border-gray-300 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all cursor-pointer hover:bg-gray-100"
+                >
+                  <option value="all">All ({notifications.length})</option>
+                  <option value="unread">Unread ({unreadCount})</option>
+                  <option value="read">Read ({notifications.length - unreadCount})</option>
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-wrap items-center gap-2">
+              {unreadCount > 0 && (
+                <button
+                  onClick={markAllAsRead}
+                  className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 active:scale-95 transition-all shadow-sm hover:shadow-md"
+                >
+                  <Check className="h-4 w-4 inline mr-1.5" />
+                  Mark All Read
+                </button>
+              )}
+
+              {selectedNotifications.size > 0 ? (
+                <>
+                  <button
+                    onClick={deselectAll}
+                    className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 active:scale-95 transition-all"
+                  >
+                    Deselect All
+                  </button>
+                  <button
+                    onClick={deleteSelected}
+                    className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 active:scale-95 transition-all shadow-sm hover:shadow-md"
+                  >
+                    <Trash2 className="h-4 w-4 inline mr-1.5" />
+                    Delete ({selectedNotifications.size})
+                  </button>
+                </>
+              ) : (
+                filteredNotifications.length > 0 && (
+                  <button
+                    onClick={selectAll}
+                    className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 active:scale-95 transition-all"
+                  >
+                    <CheckSquare className="h-4 w-4 inline mr-1.5" />
+                    Select All
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Notifications List */}
+        <div className="space-y-3">
+          {filteredNotifications.length > 0 ? (
+            filteredNotifications.map((notification) => (
+              <div
+                key={notification.id}
+                className={`bg-white rounded-xl shadow-sm border transition-all hover:shadow-md ${
+                  !notification.read
+                    ? "border-blue-200 bg-blue-50/30"
+                    : "border-gray-200"
+                } ${selectedNotifications.has(notification.id) ? 'ring-2 ring-blue-400' : ''}`}
+              >
+                <div className="p-4 sm:p-5">
+                  <div className="flex items-start space-x-3 sm:space-x-4">
+                    {/* Selection Checkbox */}
+                    <div className="flex-shrink-0 pt-0.5">
+                      <button
+                        onClick={() => toggleSelection(notification.id)}
+                        className="p-1 rounded hover:bg-gray-100 transition-colors"
+                        aria-label="Select notification"
+                      >
+                        {selectedNotifications.has(notification.id) ? (
+                          <CheckSquare className="h-5 w-5 text-blue-600" />
+                        ) : (
+                          <Square className="h-5 w-5 text-gray-400" />
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Notification Content */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1">
+                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                            <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+                              {notification.title}
+                            </h3>
+                            {!notification.read && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-600 text-white">
+                                New
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-600 leading-relaxed mb-2">
+                            {notification.message}
+                          </p>
+                          <p className="text-xs text-gray-500 font-medium">{notification.time}</p>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center space-x-1 flex-shrink-0">
+                          {notification.read ? (
+                            <button
+                              onClick={() => markAsUnread(notification.id)}
+                              className="relative p-2.5 text-gray-500 rounded-full transition-all group"
+                              title="Mark as unread"
+                              aria-label="Mark as unread"
+                            >
+                              <div className="absolute inset-0 bg-gray-500 rounded-full opacity-0 group-hover:opacity-20 transition-opacity"></div>
+                              <Bell className="h-5 w-5 relative z-10 group-hover:text-blue-600 transition-colors" />
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => markAsRead(notification.id)}
+                              className="relative p-2.5 text-gray-500 rounded-full transition-all group"
+                              title="Mark as read"
+                              aria-label="Mark as read"
+                            >
+                              <div className="absolute inset-0 bg-gray-500 rounded-full opacity-0 group-hover:opacity-20 transition-opacity"></div>
+                              <Check className="h-5 w-5 relative z-10 group-hover:text-green-600 transition-colors" />
+                            </button>
+                          )}
+                          <button
+                            onClick={() => deleteNotification(notification.id)}
+                            className="relative p-2.5 text-gray-500 rounded-full transition-all group"
+                            title="Delete notification"
+                            aria-label="Delete notification"
+                          >
+                            <div className="absolute inset-0 bg-gray-500 rounded-full opacity-0 group-hover:opacity-20 transition-opacity"></div>
+                            <Trash2 className="h-5 w-5 relative z-10 group-hover:text-red-600 transition-colors" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 text-center py-16 px-6">
+              <div className="max-w-sm mx-auto">
+                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Bell className="h-10 w-10 text-gray-400" />
+                </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-2">No notifications</h3>
+                <p className="text-gray-500">
+                  {filter === "all"
+                    ? "You're all caught up! Check back later for updates."
+                    : `No ${filter} notifications at the moment.`
+                  }
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Notifications;

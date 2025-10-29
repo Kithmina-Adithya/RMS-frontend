@@ -20,7 +20,15 @@ import VacancyManagement from "../pages/vacancyManagement/vacancyManagement.tsx"
 import VacancyDetailsPage from "../pages/vacancyManagement/vacancyDetails";
 import AssignCVs from "../pages/vacancyManagement/assignCvs.tsx";
 import AddVacancyPage from "../pages/vacancyManagement/AddVacancy.tsx";
-
+import CandidateManagement from "../pages/candidateManagement/candidateManagement.tsx";
+import UploadApplications from "../pages/candidateManagement/uploadApplications.tsx";
+import CandidatesDetails from "../pages/candidateManagement/candidatesDetails.tsx";
+import FeedbackForm from "../pages/candidateManagement/feedbackForm.tsx";
+import CandidateView from "../pages/candidateManagement/viewCandidate/viewCandidate.tsx";
+import Settings from "../pages/settings.tsx";
+import Logs from "../pages/logs.tsx";
+import Dashboard from "../pages/Dashboards/dashboard.tsx";
+import Notifications from "../pages/Notifications.tsx";
 
 // Role-based route guard component
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
@@ -46,7 +54,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Layout>
-              <div>Dashboard Content</div>
+              <Dashboard />
             </Layout>
           </ProtectedRoute>
         }
@@ -109,7 +117,7 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Layout>
-              <AddJobProfilePage/>
+              <AddJobProfilePage />
             </Layout>
           </ProtectedRoute>
         }
@@ -125,12 +133,12 @@ function AppRoutes() {
         }
       />
 
-<Route
+      <Route
         path="/vacancy/add"
         element={
           <ProtectedRoute>
             <Layout>
-              <AddVacancyPage  />
+              <AddVacancyPage />
             </Layout>
           </ProtectedRoute>
         }
@@ -161,11 +169,64 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Layout>
-              <div>Candidates Content</div>
+              <CandidateManagement />
             </Layout>
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/candidates/upload-applications"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <UploadApplications />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/candidates/candidatesDetails/:id"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <CandidatesDetails />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/candidates/candidatesDetails/:vacancyId/:applicationId"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <CandidateView />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/candidates/candidatesDetails/:vacancyId/feedback"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <FeedbackForm />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/candidates/vacancy/:id"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <VacancyDetailsPage />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+
       <Route
         path="/system/assignfeatures"
         element={
@@ -192,6 +253,36 @@ function AppRoutes() {
           <ProtectedRoute>
             <Layout>
               <CustomizeFeatures />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <Settings />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/system/logs"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <Logs />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <Notifications />
             </Layout>
           </ProtectedRoute>
         }

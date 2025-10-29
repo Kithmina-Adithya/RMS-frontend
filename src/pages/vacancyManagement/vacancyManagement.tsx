@@ -13,6 +13,7 @@ import {
 
 import { authService } from "../../services/auth";
 import api from "../../services/api";
+import notFound from "../../assets/images/NotFound.png";
 
 // Correct Vacancy type for API response
 type Vacancy = {
@@ -263,7 +264,7 @@ const VacancyManagement = () => {
 
         if (vac.status === "Active") {
           active.push(jobData);
-        } else if (vac.status === "Inactive") {
+        } else if (vac.status === "Inactive" || vac.status === "Closed") {
           inactive.push(jobData);
         } else if (vac.status === "Upcoming") {
           pending.push(jobData);
@@ -386,7 +387,7 @@ const VacancyManagement = () => {
           <Clock className="w-6 h-6 text-yellow-600" />
         </div>
 
-        <span className="border border-gray-300 text-gray-700 px-6 py-2 rounded-full text-sm">
+        <span className="border border-yellow-400 bg-yellow-50text-gray-700 px-6 py-2 rounded-full text-sm">
           {vac.vacancies || 0} vacancies
         </span>
       </div>
@@ -426,7 +427,7 @@ const VacancyManagement = () => {
             </svg>
           </div>
         </div>
-        <span className="border border-gray-300 text-gray-700 px-6 py-2 rounded-full text-sm">
+        <span className="border border-green-400 bg-green-50 text-gray-700 px-6 py-2 rounded-full text-sm">
           {vac.vacancies || 0} vacancies
         </span>
       </div>
@@ -466,7 +467,7 @@ const VacancyManagement = () => {
             </svg>
           </div>
         </div>
-        <span className="border border-gray-300 text-gray-700 px-6 py-2 rounded-full text-sm">
+        <span className="border border-red-400 bg-red-50 text-gray-700 px-6 py-2 rounded-full text-sm">
           {vac.vacancies || 0} vacancies
         </span>
       </div>
@@ -675,9 +676,20 @@ const VacancyManagement = () => {
 
             {/* No results message */}
             {paginatedJobs.length === 0 && (
-              <div className="text-center py-8 text-gray-500">
-                No {activeTab.toLowerCase()} found.
-              </div>
+              
+              <div className="flex flex-col items-center justify-center">
+                  <img
+                    src={notFound}
+                    alt="No Results"
+                    className="w-32 h-32 object-cover mb-4"
+                  />
+                  <h1 className="text-black font-bold text-xl">
+                    No {activeTab.toLowerCase()} found.
+                  </h1>
+                  <p className="text-black">
+                    We couldn't find what you searched for. Try searching again.
+                  </p>
+                </div>
             )}
           </div>
 

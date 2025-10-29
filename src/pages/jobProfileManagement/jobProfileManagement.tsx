@@ -12,6 +12,7 @@ import {
 
 import { authService } from "../../services/auth";
 import api from "../../services/api";
+import notFound from "../../assets/images/NotFound.png";
 
 // Define a type for job profiles
 type JobProfile = {
@@ -614,78 +615,81 @@ const JobProfileManagement = () => {
               <RotateCcw className="w-4 h-4" /> Reset
             </button>
           </div>
+          <div>
+            {/* Pending Job Profiles */}
+            {activeTab === "Pending Job Profiles" && (
+              <div className="mb-8 bg-white shadow-sm px-4 py-4 rounded-xl ring-2 ring-gray-100">
+                <div className="bg-yellow-100 shadow-sm rounded-lg p-4 mb-4">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-1">
+                    Pending Job Profiles
+                  </h2>
+                  <p className="text-gray-600 text-sm">
+                    Review pending job profiles
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {paginatedJobs.map((job) => (
+                    <PendingJobCard key={job.id} job={job} />
+                  ))}
+                </div>
+              </div>
+            )}
 
-          {/* Pending Job Profiles */}
-          {activeTab === "Pending Job Profiles" && (
-            <div className="mb-8 bg-white shadow-sm px-4 py-4 rounded-xl ring-2 ring-gray-100">
-              <div className="bg-yellow-100 shadow-sm rounded-lg p-4 mb-4">
-                <h2 className="text-lg font-semibold text-gray-900 mb-1">
-                  Pending Job Profiles
-                </h2>
-                <p className="text-gray-600 text-sm">
-                  Review pending job profiles
+            {/* Active Job Profiles */}
+            {activeTab === "Active Job Profiles" && (
+              <div className="mb-8 bg-white shadow-sm px-4 py-4 rounded-xl ring-2 ring-gray-100">
+                <div className="bg-green-200 shadow-sm rounded-lg p-4 mb-4">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-1">
+                    Active Job Profiles
+                  </h2>
+                  <p className="text-gray-600 text-sm">
+                    Review active job profiles
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {paginatedJobs.map((job) => (
+                    <ActiveJobCard key={job.id} job={job} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Inactive Job Profiles */}
+            {activeTab === "Inactive Job Profiles" && (
+              <div className="mb-8 bg-white shadow-sm px-4 py-4 rounded-xl ring-2 ring-gray-100">
+                <div className="bg-red-200 shadow-sm rounded-lg p-4 mb-4">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-1">
+                    Inactive Job Profiles
+                  </h2>
+                  <p className="text-gray-600 text-sm">
+                    Review inactive job profiles
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {paginatedJobs.map((job) => (
+                    <InactiveJobCard key={job.id} job={job} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* No results message */}
+            {paginatedJobs.length === 0 && (
+              <div className="flex flex-col items-center justify-center">
+                <img
+                  src={notFound}
+                  alt="No Results"
+                  className="w-32 h-32 object-cover mb-4"
+                />
+                <h1 className="text-black font-bold text-xl">
+                  No {activeTab.toLowerCase()} found.
+                </h1>
+                <p className="text-black">
+                  We couldn't find what you searched for. Try searching again.
                 </p>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {paginatedJobs.map((job) => (
-                  <PendingJobCard key={job.id} job={job} />
-                ))}
-              </div>
-              {paginatedJobs.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
-                  No pending job profiles found.
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Active Job Profiles */}
-          {activeTab === "Active Job Profiles" && (
-            <div className="mb-8 bg-white shadow-sm px-4 py-4 rounded-xl ring-2 ring-gray-100">
-              <div className="bg-green-200 shadow-sm rounded-lg p-4 mb-4">
-                <h2 className="text-lg font-semibold text-gray-900 mb-1">
-                  Active Job Profiles
-                </h2>
-                <p className="text-gray-600 text-sm">
-                  Review active job profiles
-                </p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {paginatedJobs.map((job) => (
-                  <ActiveJobCard key={job.id} job={job} />
-                ))}
-              </div>
-              {paginatedJobs.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
-                  No active job profiles found.
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Inactive Job Profiles */}
-          {activeTab === "Inactive Job Profiles" && (
-            <div className="mb-8 bg-white shadow-sm px-4 py-4 rounded-xl ring-2 ring-gray-100">
-              <div className="bg-red-200 shadow-sm rounded-lg p-4 mb-4">
-                <h2 className="text-lg font-semibold text-gray-900 mb-1">
-                  Inactive Job Profiles
-                </h2>
-                <p className="text-gray-600 text-sm">
-                  Review inactive job profiles
-                </p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {paginatedJobs.map((job) => (
-                  <InactiveJobCard key={job.id} job={job} />
-                ))}
-              </div>
-              {paginatedJobs.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
-                  No inactive job profiles found.
-                </div>
-              )}
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Pagination */}
           {totalPages > 0 && (

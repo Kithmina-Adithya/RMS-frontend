@@ -386,7 +386,7 @@ const JobProfileDetails: React.FC = () => {
         setTimeout(() => {
           localStorage.removeItem("authToken");
           localStorage.removeItem("user");
-          window.location.href = "/login";
+          window.location.href = "/";
         }, 2000);
       } else if (error.response?.status === 403) {
         setErrorMessage(

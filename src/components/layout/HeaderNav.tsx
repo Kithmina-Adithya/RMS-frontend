@@ -1,9 +1,12 @@
 import { Bell, ChevronRight } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import NotificationModal from "../NotificationModal";
 
 const HeaderNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
 
   //Map of routes to display titles
   const routeTitles: { [key: string]: string } = {
@@ -18,14 +21,14 @@ const HeaderNav = () => {
     "/vacancy": "Vacancies",
     "/vacancy/add": "Add Vacancy",
     "/candidates": "Candidate Management",
-    "/maintenance": "System Maintenance",
-    "/system/assignfeatures": "Assign Features",
-    "/system/logs": "Activity Logs",
-    "/system/reports": "Reports & Analytics",
-    "/settings": "Settings",
+    "/system": "System Management",
+
+    "/settings": "Profile Management",
   };
 
   const state = location.state as {
+    candidate_name?: string;
+    jobProfileTitle: string;
     title?: string;
     job_profile_title?: string;
   };
@@ -37,134 +40,111 @@ const HeaderNav = () => {
 
   // Function to get dynamic route title
   const getDynamicRouteTitle = (pathSegments: string[]) => {
-    // Handle vacancy details route (/vacancy/:id)
-    if (
-      pathSegments[0] === "vacancy" &&
-      pathSegments[1] &&
-      pathSegments.length === 2
-    ) {
-      return state?.job_profile_title || "Vacancy Details";
-    }
+  // Vacancy details
+  if (pathSegments[0] === "vacancy" && pathSegments.length === 2) {
+    return state?.job_profile_title || "Vacancy Details";
+  }
 
-    // Handle vacancy assign selectors route (/vacancy/:id/assign-selectors)
-    if (
-      pathSegments[0] === "vacancy" &&
-      pathSegments[2] === "assign-selectors" &&
-      pathSegments.length === 3
-    ) {
-      return "Assign CV Selectors";
-    }
+  // Assign selectors
+  if (pathSegments[0] === "vacancy" && pathSegments[2] === "assign-selectors") {
+    return "Assign CV Selectors";
+  }
 
-    // Handle job profile details route (/job-profile/:id)
-    if (
-      pathSegments[0] === "job-profile" &&
-      pathSegments[1] &&
-      pathSegments.length === 2
-    ) {
-      return state.title;
-    }
+  // Job profile details
+  if (pathSegments[0] === "job-profile" && pathSegments.length === 2) {
+    return state?.title || "Job Profile Details";
+  }
 
-    // Handle user edit route (/users/editusers/:id)
-    if (
-      pathSegments[0] === "users" &&
-      pathSegments[1] === "editusers" &&
-      pathSegments[2]
-    ) {
-      return "Edit User";
-    }
+  // Candidates details (/candidates/candidatesDetails/:id)
+  if (pathSegments[0] === "candidates" && pathSegments[1] === "candidatesDetails") {
+    return state?.jobProfileTitle || state?.job_profile_title || "Candidates Details";
+  }
 
-    // Handle customize features route (/users/customizefeatures/:id)
-    if (
-      pathSegments[0] === "users" &&
-      pathSegments[1] === "customizefeatures" &&
-      pathSegments[2]
-    ) {
-      return "Customize Features";
-    }
+  // View Candidate (/candidates/viewCandidate/:vacancyId/:applicationId)
+  if (
+    pathSegments[0] === "candidates" &&
+    pathSegments[1] === "viewCandidate" &&
+    pathSegments.length === 4
+  ) {
+    return state?.candidate_name || "Candidate Details";
+  }
+  
+  // View Candidate (/candidates/viewCandidate/:vacancyId/:applicationId)
+  if (
+    pathSegments[0] === "candidates" &&
+    pathSegments[1] === "candidatesDetails" &&
+    pathSegments.length === 4
+  ) {
+    return state?.candidate_name || "Candidate Details";
+  }
 
-    return null;
-  };
+  // Edit users
+  if (pathSegments[0] === "users" && pathSegments[1] === "editusers") {
+    return "Edit User";
+  }
+
+  // Upload Applications
+  if (pathSegments[0] === "candidates" && pathSegments[1] === "upload-applications") {
+    return "Upload Applications";
+  }
+
+  // Customize features
+  if (pathSegments[0] === "users" && pathSegments[1] === "customizefeatures") {
+    return "Customize Features";
+  }
+
+  return null;
+};
+
 
   // Function to get breadcrumb items
   const getBreadcrumbs = () => {
-    const pathSegments = location.pathname.split("/").filter(Boolean);
-    const breadcrumbs: Array<{
-      title: string;
-      path: string;
-      isActive: boolean;
-    }> = [];
+  const pathSegments = location.pathname.split("/").filter(Boolean);
+  const breadcrumbs: Array<{ title: string; path: string; isActive: boolean }> = [];
 
-    // Add root level
-    if (pathSegments.length > 0) {
-      const rootPath = `/${pathSegments[0]}`;
-      if (routeTitles[rootPath]) {
-        breadcrumbs.push({
-          title: routeTitles[rootPath],
-          path: rootPath,
-          isActive: pathSegments.length === 1,
-        });
-      }
+  // Root level (e.g., /candidates)
+  if (pathSegments.length > 0) {
+    const rootPath = `/${pathSegments[0]}`;
+    if (routeTitles[rootPath]) {
+      breadcrumbs.push({
+        title: routeTitles[rootPath],
+        path: rootPath,
+        isActive: pathSegments.length === 1,
+      });
     }
+  }
 
-    // Handle different path lengths
-    if (pathSegments.length > 1) {
-      const fullPath = `/${pathSegments[0]}/${pathSegments[1]}`;
+  // Second level (e.g., job profile title under candidates)
+  if (
+    pathSegments[0] === "candidates" &&
+    (pathSegments.includes("viewCandidate") || pathSegments.includes("candidatesDetails")) &&
+    state?.job_profile_title
+  ) {
+    breadcrumbs.push({
+      title: state.job_profile_title,
+      path: "#",
+      isActive: false,
+    });
+  }
 
-      // Check if it's a mapped static route first
-      if (routeTitles[fullPath]) {
-        breadcrumbs.push({
-          title: routeTitles[fullPath],
-          path: fullPath,
-          isActive: pathSegments.length === 2,
-        });
-      }
-      // Check if it's a dynamic route
-      else {
-        const dynamicTitle = getDynamicRouteTitle(pathSegments);
-        if (dynamicTitle) {
-          breadcrumbs.push({
-            title: dynamicTitle,
-            path: location.pathname,
-            isActive: true,
-          });
-        }
-        // Fallback to state title if available
-        else if (state?.title) {
-          breadcrumbs.push({
-            title: state.title,
-            path: location.pathname,
-            isActive: true,
-          });
-        }
-      }
-    }
+  // Third level (e.g., candidate name)
+  const dynamicTitle = getDynamicRouteTitle(pathSegments);
+  if (dynamicTitle) {
+    breadcrumbs.push({
+      title: dynamicTitle,
+      path: location.pathname,
+      isActive: true,
+    });
+  }
 
-    // Add third level if exists (for routes like /users/editusers/:id)
-    if (pathSegments.length > 2) {
-      const dynamicTitle = getDynamicRouteTitle(pathSegments);
-      if (dynamicTitle && breadcrumbs.length === 1) {
-        // If we haven't added the second level yet, add it
-        breadcrumbs.push({
-          title: dynamicTitle,
-          path: location.pathname,
-          isActive: true,
-        });
-      } else if (state?.title && breadcrumbs.length === 1) {
-        breadcrumbs.push({
-          title: state.title,
-          path: location.pathname,
-          isActive: true,
-        });
-      }
-    }
+  return breadcrumbs;
+};
 
-    return breadcrumbs;
-  };
 
   const breadcrumbs = getBreadcrumbs();
 
   return (
-    <header className="h-16 bg-white border-b border-gray-200 shadow-sm sticky">
+    <header className="h-16 bg-white border-b border-gray-200 shadow-sm sticky z-40">
       <div className="h-full px-6 flex items-center justify-between max-w-full ml-3">
         {/* Left side - Navigation breadcrumbs */}
         <div className="flex items-center">
@@ -196,8 +176,9 @@ const HeaderNav = () => {
         </div>
 
         {/* Right side - Notification bell */}
-        <div className="flex items-center">
+        <div className="flex items-center relative">
           <button
+            onClick={() => setIsNotificationModalOpen(!isNotificationModalOpen)}
             className="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-50 rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
             aria-label="View notifications"
           >
@@ -207,6 +188,10 @@ const HeaderNav = () => {
               2
             </span>
           </button>
+          <NotificationModal
+            isVisible={isNotificationModalOpen}
+            onClose={() => setIsNotificationModalOpen(false)}
+          />
         </div>
       </div>
     </header>
