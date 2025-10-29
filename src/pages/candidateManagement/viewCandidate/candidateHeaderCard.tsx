@@ -157,18 +157,6 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
       );
     }
 
-    // Interview Done with Drop Candidate button
-    if (nextPendingStep?.name === "Interview Done") {
-      return (
-        <button
-          onClick={onDropClick}
-          className="px-3 sm:px-4 py-2 border border-red-200 bg-red-100 text-red-600 text-xs sm:text-sm font-medium rounded-lg hover:bg-red-200 transition-colors whitespace-nowrap"
-        >
-          Drop Candidate
-        </button>
-      );
-    }
-
     // Interview_done status - Show Approve/Reject buttons
     if (mainStatus === "Interview_done") {
       // For HR users (role_id = 2)
@@ -225,6 +213,22 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
     return null;
   };
 
+  const dropCandidate = () => {
+    // Interview Done with Drop Candidate button
+    if (mainStatus === "Interview_processing" ||
+      mainStatus === "Selected" || mainStatus === "Approved"
+    ) {
+      return (
+        <button
+          onClick={onDropClick}
+          className="px-3 sm:px-4 py-2 border border-red-200 bg-red-100 text-red-600 text-xs sm:text-sm font-medium rounded-lg hover:bg-red-200 transition-colors whitespace-nowrap"
+        >
+          Drop Candidate
+        </button>
+      );
+    }
+  }
+
   return (
     <div className="bg-gradient-to-r from-blue-50 to-gray-100 rounded-lg p-4 sm:p-6 shadow-sm mb-6">
       <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">
@@ -248,6 +252,7 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
 
         {/* Action Buttons */}
         {renderActionButtons()}
+        {dropCandidate()}
       </div>
 
       {/* Status Info */}

@@ -261,6 +261,11 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
       const formattedEnd = formatTime(endTime);
       const timeSlot = `${formattedStart} - ${formattedEnd}`;
 
+      // Find the selected interview process to get interview_id
+      const selectedProcess = interviewProcesses.find(
+        (p) => p.id === Number(interviewProcess)
+      );
+
       const payload: any = {
         candidate_id: currentUser?.candidate_id || 1,
         application_id: Number(applicationId),
@@ -276,22 +281,26 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
         interview_process_details: [
           {
             interview_process_id: Number(interviewProcess),
-            interview_process_name:
-              interviewProcesses.find((p) => p.id === Number(interviewProcess))?.name || "",
+            interview_process_name: selectedProcess?.name || "",
             is_process_active: true,
           },
         ],
         performedByUserId: Number(currentUser?.id),
       };
 
-      // Add interview_id if it exists in scheduleData (works for both scheduling pending interviews and rescheduling)
+      // Priority 1: Use interview_id from scheduleData if available (for rescheduling)
       if (scheduleData?.interview_id) {
         payload.interview_id = Number(scheduleData.interview_id);
+      } 
+      // Priority 2: Use interview_id from the selected process (for scheduling pending interviews)
+      else if (selectedProcess?.interview_id) {
+        payload.interview_id = Number(selectedProcess.interview_id);
       }
 
       console.log("=== PAYLOAD DEBUG ===");
       console.log("isReschedule:", isReschedule);
       console.log("scheduleData?.interview_id:", scheduleData?.interview_id);
+      console.log("selectedProcess?.interview_id:", selectedProcess?.interview_id);
       console.log("Final payload:", JSON.stringify(payload, null, 2));
       console.log("===================");
 
@@ -364,7 +373,7 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
   }, [isOpen, vacancyId, applicationId]);
 
   const [interviewProcesses, setInterviewProcesses] = useState<
-    { id: number; name: string; selectable_status: boolean }[]
+    { id: number; name: string; selectable_status: boolean; interview_id?: number }[]
   >([]);
 
   const [loadingProcesses, setLoadingProcesses] = useState(false);
@@ -384,8 +393,12 @@ const ScheduleModal: React.FC<ScheduleModalProps> = ({
           id: item.interview_process_id,
           name: item.name,
           selectable_status: item.selectable_status,
+          // Extract interview_id from interview_details array (first item)
+          interview_id: item.interview_details?.[0]?.interview_id || null,
         }));
         setInterviewProcesses(processes);
+        
+        console.log("Processed interview processes with IDs:", processes);
       } else {
         throw new Error(response.data?.error || "No interview processes found.");
       }
