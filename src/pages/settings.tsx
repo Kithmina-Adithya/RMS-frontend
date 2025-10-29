@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {Lock, Eye, EyeOff, User } from "lucide-react";
+import api from "../services/api";
+import { authService } from "../services/auth";
 
 // Profile data type
 type UserProfile = {
@@ -43,25 +45,28 @@ const ProfileManagement: React.FC = () => {
   const [notificationType, setNotificationType] = useState<"success" | "error">("success");
   const [previewImage, setPreviewImage] = useState<string>("");
 
-  // Load user profile from localStorage or API
+  // Load user profile from API
   useEffect(() => {
     const loadProfile = async () => {
       try {
-        // Try to get user data from localStorage
-        const userId = localStorage.getItem("userId") || localStorage.getItem("user_id");
-        const userStr = localStorage.getItem("user") || localStorage.getItem("currentUser");
-        
-        if (userStr) {
-          const user = JSON.parse(userStr);
+        const currentUser = authService.getCurrentUser();
+        if (!currentUser?.id) {
+          console.error("User not authenticated");
+          return;
+        }
+
+        const response = await api.get(`/users/${currentUser.id}`);
+        if (response.data.success) {
+          const userData = response.data.data;
           setProfile({
-            userId: userId || user.id || user.user_id || "N/A",
-            name: user.name || user.username || "N/A",
-            email: user.email || "N/A",
-            department: user.department || "N/A",
-            jobRole: user.jobRole || user.role || "N/A",
-            profilePicture: user.profilePicture || user.avatar || "",
+            userId: userData.id || "N/A",
+            name: userData.name || "N/A",
+            email: userData.email || "N/A",
+            department: userData.department_name || "N/A",
+            jobRole: userData.job_profile_name || "N/A",
+            profilePicture: userData.profile_picture_url || "",
           });
-          setPreviewImage(user.profilePicture || user.avatar || "");
+          setPreviewImage(userData.profile_picture_url || "");
         }
       } catch (error) {
         console.error("Error loading profile:", error);
