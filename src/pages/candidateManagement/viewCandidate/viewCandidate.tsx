@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { Eye, ChevronDown, ChevronUp, Timer } from "lucide-react";
 import { authService } from "../../../services/auth";
 import api from "../../../services/api";
@@ -135,6 +135,7 @@ const [isDropping, setIsDropping] = useState(false);
   const detailsRef = useRef<HTMLDivElement>(null);
 
   const currentUser = authService.getCurrentUser();
+  const navigate = useNavigate();
 
   // State for notifications
   const [showNotification, setShowNotification] = useState(false);
@@ -392,7 +393,7 @@ const [isDropping, setIsDropping] = useState(false);
   // Handle View Feedback button click
   const handleViewFeedback = (interviewId: number) => {
     console.log("View Feedback clicked:", interviewId);
-    // Add your view feedback logic here (modal, navigation, etc.)
+    navigate(`/candidates/candidatesDetails/${vacancyId}/${applicationId}/view_feedback`);
   };
 
   // Close modal handler
