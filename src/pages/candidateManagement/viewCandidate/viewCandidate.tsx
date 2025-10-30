@@ -118,7 +118,7 @@ export default function CandidateView() {
   const [showDetails, setShowDetails] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showDropModal, setShowDropModal] = useState(false);
-const [isDropping, setIsDropping] = useState(false);
+  const [isDropping, setIsDropping] = useState(false);
   const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
 
   const [isRecruitModalOpen, setIsRecruitModalOpen] = useState(false);
@@ -393,7 +393,9 @@ const [isDropping, setIsDropping] = useState(false);
   // Handle View Feedback button click
   const handleViewFeedback = (interviewId: number) => {
     console.log("View Feedback clicked:", interviewId);
-    navigate(`/candidates/candidatesDetails/${vacancyId}/${applicationId}/view_feedback`);
+    navigate(
+      `/candidates/candidatesDetails/${vacancyId}/${applicationId}/view_feedback`
+    );
   };
 
   // Close modal handler
@@ -485,49 +487,49 @@ const [isDropping, setIsDropping] = useState(false);
   };
 
   const handleDropClick = async () => {
-  setShowDropModal(true);
-};
+    setShowDropModal(true);
+  };
 
-const handleConfirmDrop = async () => {
-  if (!candidateData) return;
-  
-  try {
-    setIsDropping(true);
-    
-    const response = await api.post("/candidates/drop", {
-      application_id: candidateData.application_id,
-      performedByUserId: currentUser?.id,
-    });
+  const handleConfirmDrop = async () => {
+    if (!candidateData) return;
 
-    if (response.data?.success) {
+    try {
+      setIsDropping(true);
+
+      const response = await api.post("/candidates/drop", {
+        application_id: candidateData.application_id,
+        performedByUserId: currentUser?.id,
+      });
+
+      if (response.data?.success) {
+        setNotificationMessage(
+          `Candidate ${candidateData.candidate_name} dropped successfully`
+        );
+        setNotificationType("success");
+        setShowNotification(true);
+
+        setTimeout(() => {
+          setShowNotification(false);
+          window.location.reload();
+        }, 3000);
+      } else {
+        throw new Error(response.data?.error || "Failed to drop candidate");
+      }
+    } catch (error: any) {
+      console.error("Drop candidate error:", error);
       setNotificationMessage(
-        `Candidate ${candidateData.candidate_name} dropped successfully`
+        error.response?.data?.error ||
+          error.message ||
+          "Failed to drop candidate. Please try again."
       );
-      setNotificationType("success");
+      setNotificationType("error");
       setShowNotification(true);
-
-      setTimeout(() => {
-        setShowNotification(false);
-        window.location.reload();
-      }, 3000);
-    } else {
-      throw new Error(response.data?.error || "Failed to drop candidate");
+      setTimeout(() => setShowNotification(false), 3000);
+    } finally {
+      setIsDropping(false);
+      setShowDropModal(false);
     }
-  } catch (error: any) {
-    console.error("Drop candidate error:", error);
-    setNotificationMessage(
-      error.response?.data?.error || 
-      error.message || 
-      "Failed to drop candidate. Please try again."
-    );
-    setNotificationType("error");
-    setShowNotification(true);
-    setTimeout(() => setShowNotification(false), 3000);
-  } finally {
-    setIsDropping(false);
-    setShowDropModal(false);
-  }
-};
+  };
 
   // Fetch candidate details using the API
   useEffect(() => {
@@ -850,44 +852,45 @@ const handleConfirmDrop = async () => {
       )}
 
       {/* Drop Candidate Confirmation Modal */}
-{showDropModal && (
-  <div className="fixed inset-0 flex items-center justify-center bg-blue-100/50 z-50">
-    <div className="bg-white p-6 rounded-xl shadow-lg w-96">
-      <div className="flex flex-col items-center text-center">
-        <div className="border border-gray-100 rounded-lg p-6 mb-6 w-full bg-white shadow-md">
-          <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mb-4 mx-auto">
-            <span className="text-red-500 text-2xl font-semibold">!</span>
-          </div>
-          <h3 className="text-lg font-semibold mb-2 text-gray-900">
-            Drop Candidate
-          </h3>
-          <p className="text-gray-600 text-sm mb-4">
-            Are you sure you want to drop {candidateData?.candidate_name}? This action cannot be undone.
-          </p>
-        </div>
+      {showDropModal && (
+        <div className="fixed inset-0 flex items-center justify-center bg-blue-100/50 z-50">
+          <div className="bg-white p-6 rounded-xl shadow-lg w-96">
+            <div className="flex flex-col items-center text-center">
+              <div className="border border-gray-100 rounded-lg p-6 mb-6 w-full bg-white shadow-md">
+                <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mb-4 mx-auto">
+                  <span className="text-red-500 text-2xl font-semibold">!</span>
+                </div>
+                <h3 className="text-lg font-semibold mb-2 text-gray-900">
+                  Drop Candidate
+                </h3>
+                <p className="text-gray-600 text-sm mb-4">
+                  Are you sure you want to drop {candidateData?.candidate_name}?
+                  This action cannot be undone.
+                </p>
+              </div>
 
-        <div className="flex gap-3 w-full">
-          <button
-            className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition"
-            onClick={() => setShowDropModal(false)}
-            disabled={isDropping}
-          >
-            Cancel
-          </button>
-          <button
-            className={`flex-1 px-4 py-2 rounded-lg text-white font-medium transition bg-red-500 hover:bg-red-600 ${
-              isDropping ? "opacity-50 cursor-not-allowed" : ""
-            }`}
-            onClick={handleConfirmDrop}
-            disabled={isDropping}
-          >
-            {isDropping ? "Dropping..." : "Yes, Drop"}
-          </button>
+              <div className="flex gap-3 w-full">
+                <button
+                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition"
+                  onClick={() => setShowDropModal(false)}
+                  disabled={isDropping}
+                >
+                  Cancel
+                </button>
+                <button
+                  className={`flex-1 px-4 py-2 rounded-lg text-white font-medium transition bg-red-500 hover:bg-red-600 ${
+                    isDropping ? "opacity-50 cursor-not-allowed" : ""
+                  }`}
+                  onClick={handleConfirmDrop}
+                  disabled={isDropping}
+                >
+                  {isDropping ? "Dropping..." : "Yes, Drop"}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
-  </div>
-)}
+      )}
 
       {!showDetails ? (
         /* First View - Pipeline Status */
@@ -936,25 +939,29 @@ const handleConfirmDrop = async () => {
 
             {/* Candidate Header Card */}
             <CandidateHeaderCard
-  candidateName={candidateData.candidate_name}
-  candidateEmail={candidateData.candidate_email}
-  candidatePhoneNumber={candidateData.candidate_phone_number}
-  jobProfileTitle={candidateData.job_description_details.job_profile_title}
-  mainStatus={candidateData.main_status}
-  nextPendingStep={nextPendingStep}
-  selectorDetails={candidateData.selector_details}
-  currentUserId={currentUser?.id}
-  HR_Approval_details={candidateData.HR_Approval_details}
-  DPT_head_Approval_details={candidateData.DPT_head_Approval_details}
-  actionLoading={actionLoading}
-  onApproveClick={handleApproveClick}
-  onRejectClick={handleRejectClick}
-  onScheduleClick={() => setIsModalOpen(true)}
-  onRecruitClick={() => setIsRecruitModalOpen(true)}
-  onDropClick={handleDropClick}  // <-- Updated to use the new handler
-  onApprovalModalOpen={() => setIsApprovalModalOpen(true)}
-  showStatusInfo={true}
-/>
+              candidateName={candidateData.candidate_name}
+              candidateEmail={candidateData.candidate_email}
+              candidatePhoneNumber={candidateData.candidate_phone_number}
+              jobProfileTitle={
+                candidateData.job_description_details.job_profile_title
+              }
+              mainStatus={candidateData.main_status}
+              nextPendingStep={nextPendingStep}
+              selectorDetails={candidateData.selector_details}
+              currentUserId={currentUser?.id}
+              HR_Approval_details={candidateData.HR_Approval_details}
+              DPT_head_Approval_details={
+                candidateData.DPT_head_Approval_details
+              }
+              actionLoading={actionLoading}
+              onApproveClick={handleApproveClick}
+              onRejectClick={handleRejectClick}
+              onScheduleClick={() => setIsModalOpen(true)}
+              onRecruitClick={() => setIsRecruitModalOpen(true)}
+              onDropClick={handleDropClick} // <-- Updated to use the new handler
+              onApprovalModalOpen={() => setIsApprovalModalOpen(true)}
+              showStatusInfo={true}
+            />
 
             {/* Centered Chevron Down Button */}
             <div className="flex justify-center mb-6 sm:mb-8">
@@ -1066,25 +1073,29 @@ const handleConfirmDrop = async () => {
 
             {/* Candidate Header Card */}
             <CandidateHeaderCard
-  candidateName={candidateData.candidate_name}
-  candidateEmail={candidateData.candidate_email}
-  candidatePhoneNumber={candidateData.candidate_phone_number}
-  jobProfileTitle={candidateData.job_description_details.job_profile_title}
-  mainStatus={candidateData.main_status}
-  nextPendingStep={nextPendingStep}
-  selectorDetails={candidateData.selector_details}
-  currentUserId={currentUser?.id}
-  HR_Approval_details={candidateData.HR_Approval_details}
-  DPT_head_Approval_details={candidateData.DPT_head_Approval_details}
-  actionLoading={actionLoading}
-  onApproveClick={handleApproveClick}
-  onRejectClick={handleRejectClick}
-  onScheduleClick={() => setIsModalOpen(true)}
-  onRecruitClick={() => setIsRecruitModalOpen(true)}
-  onDropClick={handleDropClick}  // <-- Updated to use the new handler
-  onApprovalModalOpen={() => setIsApprovalModalOpen(true)}
-  showStatusInfo={true}
-/>
+              candidateName={candidateData.candidate_name}
+              candidateEmail={candidateData.candidate_email}
+              candidatePhoneNumber={candidateData.candidate_phone_number}
+              jobProfileTitle={
+                candidateData.job_description_details.job_profile_title
+              }
+              mainStatus={candidateData.main_status}
+              nextPendingStep={nextPendingStep}
+              selectorDetails={candidateData.selector_details}
+              currentUserId={currentUser?.id}
+              HR_Approval_details={candidateData.HR_Approval_details}
+              DPT_head_Approval_details={
+                candidateData.DPT_head_Approval_details
+              }
+              actionLoading={actionLoading}
+              onApproveClick={handleApproveClick}
+              onRejectClick={handleRejectClick}
+              onScheduleClick={() => setIsModalOpen(true)}
+              onRecruitClick={() => setIsRecruitModalOpen(true)}
+              onDropClick={handleDropClick} // <-- Updated to use the new handler
+              onApprovalModalOpen={() => setIsApprovalModalOpen(true)}
+              showStatusInfo={true}
+            />
 
             {/* Rest of the detailed view continues here... */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 mb-8">
