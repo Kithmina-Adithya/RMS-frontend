@@ -108,23 +108,24 @@ const CandidatesDetails = () => {
         {/* Tabs Navigation */}
         <div className="bg-white rounded-lg shadow-sm mb-4">
           <div className="flex border-none shadow-sm w-full">
-            {filteredTabs.map((tab) => (
-              <button
-                key={tab.name}
-                onClick={() => setActiveTab(tab.name)}
-                className={`relative flex-1 px-6 py-3 text-sm font-medium text-center transition-colors ${
-                  activeTab === tab.name
-                    ? "text-blue-600 border-b-2 border-blue-600 bg-blue-50"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-                }`}
-              >
-                {/* Blue dot indicator */}
-                {tabsWithData[tab.name] && (
-                  <span className="absolute top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-blue-500 rounded-full"></span>
-                )}
-                {tab.name}
-              </button>
-            ))}
+          {filteredTabs.map((tab) => (
+  <button
+    key={tab.name}
+    onClick={() => setActiveTab(tab.name)}
+    className={`relative flex items-center justify-center gap-2 flex-1 px-6 py-3 text-sm font-medium text-center transition-colors ${
+      activeTab === tab.name
+        ? "text-blue-600 border-b-2 border-blue-600 bg-blue-50"
+        : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+    }`}
+  >
+    {/* 🔵 Blue dot now appears before the text */}
+    {tabsWithData[tab.name] && (
+      <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+    )}
+    <span>{tab.name}</span>
+  </button>
+))}
+
           </div>
         </div>
 
