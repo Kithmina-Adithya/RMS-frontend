@@ -35,14 +35,14 @@ const Notifications: React.FC = () => {
     fetchNotifications();
 
     const handleNotificationUpdate = () => {
-      fetchNotifications();
+      fetchNotifications(false);
     };
 
     window.addEventListener('notificationUpdated', handleNotificationUpdate);
 
-    // Poll for new notifications every 30 seconds
+    // Poll for new notifications every 30 seconds (silent fetch)
     const interval = setInterval(() => {
-      fetchNotifications();
+      fetchNotifications(false);
     }, 30000);
 
     return () => {
@@ -55,35 +55,39 @@ const Notifications: React.FC = () => {
     applyFilter();
   }, [notifications, filter]);
 
-  const fetchNotifications = async () => {
-    try {
+  const fetchNotifications = async (showLoading: boolean = true) => {
+  try {
+    if (showLoading) {
       setLoading(true);
-      const user = authService.getCurrentUser();
-      if (!user) {
-        console.error("No user found");
-        return;
-      }
+    }
+    const user = authService.getCurrentUser();
+    if (!user) {
+      console.error("No user found");
+      return;
+    }
 
-      const response = await notificationService.getNotifications(user.id);
-      if (response.success && response.data) {
-        // Sort by createdAt descending (newest first)
-        const sortedData = response.data.sort((a: ApiNotification, b: ApiNotification) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-        const mappedNotifications: Notification[] = sortedData.map((apiNotif: ApiNotification) => ({
-          id: apiNotif.id.toString(),
-          title: `Notification to ${apiNotif.username}`,
-          message: apiNotif.message,
-          time: formatTimeAgo(apiNotif.createdAt),
-          read: apiNotif.isRead,
-          type: "info" as const, // Default type, could be enhanced based on message content
-        }));
-        setNotifications(mappedNotifications);
-      }
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-    } finally {
+    const response = await notificationService.getNotifications(user.id);
+    if (response.success && response.data) {
+      // Sort by createdAt descending (newest first)
+      const sortedData = response.data.sort((a: ApiNotification, b: ApiNotification) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      const mappedNotifications: Notification[] = sortedData.map((apiNotif: ApiNotification) => ({
+        id: apiNotif.id.toString(),
+        title: `Notification to ${apiNotif.username}`,
+        message: apiNotif.message,
+        time: formatTimeAgo(apiNotif.createdAt),
+        read: apiNotif.isRead,
+        type: "info" as const,
+      }));
+      setNotifications(mappedNotifications);
+    }
+  } catch (error) {
+    console.error("Error fetching notifications:", error);
+  } finally {
+    if (showLoading) {
       setLoading(false);
     }
-  };
+  }
+};
 
   const formatTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
@@ -247,10 +251,12 @@ const Notifications: React.FC = () => {
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="p-3 bg-white rounded-lg shadow-sm border border-gray-200 hover:bg-gray-50 transition-all disabled:opacity-50"
+              className="p-3 bg-white text-gray-500 rounded-lg shadow-sm border border-gray-200 hover:bg-gray-50 transition-all disabled:opacity-50 "
               title="Refresh notifications"
             >
-              <RefreshCw className={`h-5 w-5 text-gray-600 ${isRefreshing ? 'animate-spin' : ''}`} />
+              
+              <RefreshCw className={`h-5 w-5 inline mr-1.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              Refresh
             </button>
           </div>
         </div>
