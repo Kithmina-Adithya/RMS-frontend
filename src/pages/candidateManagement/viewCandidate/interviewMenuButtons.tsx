@@ -273,69 +273,73 @@ const InterviewMenuButtons: React.FC<InterviewMenuButtonsProps> = ({
         ref={menuRef}
         className="absolute right-0 top-full mt-1 z-50 bg-white border border-gray-300 rounded-lg shadow-lg p-1 min-w-[160px] flex flex-col gap-1"
       >
-        {/* PENDING - Schedule */}
-        {status === "pending" && (
-          <button
-            onClick={handleScheduleClick}
-            className="block w-full text-left px-12 py-2 text-sm font-medium border rounded-lg transition-colors text-green-700 hover:bg-green-50 border-gray-300"
-          >
-            Schedule
-          </button>
-        )}
-
-        {/* SCHEDULED / RESCHEDULED */}
-        {["scheduled", "rescheduled"].includes(status || "") && (
+        {isHR && (
           <>
-            <button
-              onClick={handleRescheduleClick}
-              className="block w-full text-left px-10 py-2 text-sm font-medium border rounded-lg transition-colors text-blue-700 hover:bg-blue-50 border-gray-300"
-            >
-              Reschedule
-            </button>
+            {/* PENDING - Schedule */}
+            {status === "pending" && (
+              <button
+                onClick={handleScheduleClick}
+                className="block w-full text-left px-12 py-2 text-sm font-medium border rounded-lg transition-colors text-green-700 hover:bg-green-50 border-gray-300"
+              >
+                Schedule
+              </button>
+            )}
 
-            <button
-              onClick={() => {
-                onCancel?.(schedule.interview_id);
-                onClose();
-              }}
-              className="block w-full text-left px-10 py-2 text-sm text-red-700 hover:bg-red-50 font-medium border border-gray-300 rounded-lg transition-colors"
-            >
-              Cancel
-            </button>
+            {/* SCHEDULED / RESCHEDULED */}
+            {["scheduled", "rescheduled"].includes(status || "") && (
+              <>
+                <button
+                  onClick={handleRescheduleClick}
+                  className="block w-full text-left px-10 py-2 text-sm font-medium border rounded-lg transition-colors text-blue-700 hover:bg-blue-50 border-gray-300"
+                >
+                  Reschedule
+                </button>
 
-            <button
-              onClick={() => {
-                onNotAttend?.(schedule.interview_id);
-                onClose();
-              }}
-              className="block w-full text-left px-10 py-2 text-sm text-orange-700 hover:bg-orange-50 font-medium border border-gray-300 rounded-lg transition-colors"
-            >
-              Not Attend
-            </button>
+                <button
+                  onClick={() => {
+                    onCancel?.(schedule.interview_id);
+                    onClose();
+                  }}
+                  className="block w-full text-left px-10 py-2 text-sm text-red-700 hover:bg-red-50 font-medium border border-gray-300 rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
 
-            <button
-              onClick={() => {
-                onDone?.(schedule.interview_id);
-                onClose();
-              }}
-              className="block w-full text-left px-10 py-2 text-sm text-green-700 hover:bg-green-50 font-medium border border-gray-300 rounded-lg transition-colors"
-            >
-              Done
-            </button>
+                <button
+                  onClick={() => {
+                    onNotAttend?.(schedule.interview_id);
+                    onClose();
+                  }}
+                  className="block w-full text-left px-10 py-2 text-sm text-orange-700 hover:bg-orange-50 font-medium border border-gray-300 rounded-lg transition-colors"
+                >
+                  Not Attend
+                </button>
+
+                <button
+                  onClick={() => {
+                    onDone?.(schedule.interview_id);
+                    onClose();
+                  }}
+                  className="block w-full text-left px-10 py-2 text-sm text-green-700 hover:bg-green-50 font-medium border border-gray-300 rounded-lg transition-colors"
+                >
+                  Done
+                </button>
+              </>
+            )}
+
+            {/* CANCELED / NOT ATTEND */}
+            {(status === "canceled" ||
+              status === "not_attended" ||
+              status === "cancelled" ||
+              status === "not_attend") && (
+              <button
+                onClick={handleRescheduleClick}
+                className="block w-full text-left px-8 py-2 text-sm font-medium border rounded-lg transition-colors text-blue-700 hover:bg-blue-50 border-gray-300"
+              >
+                Reschedule
+              </button>
+            )}
           </>
-        )}
-
-        {/* CANCELED / NOT ATTEND */}
-        {(status === "canceled" ||
-          status === "not_attended" ||
-          status === "cancelled" ||
-          status === "not_attend") && (
-          <button
-            onClick={handleRescheduleClick}
-            className="block w-full text-left px-8 py-2 text-sm font-medium border rounded-lg transition-colors text-blue-700 hover:bg-blue-50 border-gray-300"
-          >
-            Reschedule
-          </button>
         )}
 
         {/* DONE */}

@@ -177,18 +177,21 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
   };
 
   const handleFeedback = (row: Candidate & { interview: InterviewDetail }) => {
-    navigate(`/candidates/candidatesDetails/${vacancyId}/feedback`, {
-      state: {
-        interviewData: {
-          interview_id: row.interview.interview_id,
-          application_id: row.application_id,
-          user_id: currentUser?.id,
-          candidateName: row.candidate_name,
-          candidateEmail: row.candidate_email,
-          processName: row.interview.interview_process_name,
+    navigate(
+      `/candidates/candidatesDetails/${vacancyId}/${row.application_id}/feedback`,
+      {
+        state: {
+          interviewData: {
+            interview_id: row.interview.interview_id,
+            application_id: row.application_id,
+            user_id: currentUser?.id,
+            candidateName: row.candidate_name,
+            candidateEmail: row.candidate_email,
+            processName: row.interview.interview_process_name,
+          },
         },
-      },
-    });
+      }
+    );
   };
 
   const handleScheduleClick = (
@@ -312,10 +315,12 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                       </button>
 
                       {(() => {
-                        const isInterviewerForThisRow = row.interview.interviewer_details?.some(
-                          (interviewer) => interviewer.interviewer_id === currentUser?.id
-                        );
-                        
+                        const isInterviewerForThisRow =
+                          row.interview.interviewer_details?.some(
+                            (interviewer) =>
+                              interviewer.interviewer_id === currentUser?.id
+                          );
+
                         const canJoin = isHR || isInterviewerForThisRow;
 
                         if (
@@ -366,10 +371,21 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                       {row.interview.interview_status === "Done" &&
                         (() => {
                           console.log("=== FEEDBACK BUTTON DEBUG ===");
-                          console.log("Interview Status:", row.interview.interview_status);
+                          console.log(
+                            "Interview Status:",
+                            row.interview.interview_status
+                          );
                           console.log("Candidate:", row.candidate_name);
-                          console.log("Current User ID:", currentUser?.id, "Type:", typeof currentUser?.id);
-                          console.log("Interviewer Details:", row.interview.interviewer_details);
+                          console.log(
+                            "Current User ID:",
+                            currentUser?.id,
+                            "Type:",
+                            typeof currentUser?.id
+                          );
+                          console.log(
+                            "Interviewer Details:",
+                            row.interview.interviewer_details
+                          );
 
                           // Check if interviewer_details exists
                           if (
@@ -382,42 +398,59 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
 
                           // Convert currentUser.id to number for comparison
                           const currentUserId = Number(currentUser?.id);
-                          
-                          // Find ALL interviews for the current user (there might be multiple)
-                          const currentUserInterviews = row.interview.interviewer_details.filter(
-                            (interviewer) => {
-                              const match = Number(interviewer.interviewer_id) === currentUserId;
-                              console.log(
-                                `Checking interviewer_id: ${interviewer.interviewer_id} with user_id: ${currentUserId} - Match: ${match}`
-                              );
-                              return match;
-                            }
-                          );
 
-                          console.log("Current User Interviews Found:", currentUserInterviews);
+                          // Find ALL interviews for the current user (there might be multiple)
+                          const currentUserInterviews =
+                            row.interview.interviewer_details.filter(
+                              (interviewer) => {
+                                const match =
+                                  Number(interviewer.interviewer_id) ===
+                                  currentUserId;
+                                console.log(
+                                  `Checking interviewer_id: ${interviewer.interviewer_id} with user_id: ${currentUserId} - Match: ${match}`
+                                );
+                                return match;
+                              }
+                            );
+
+                          console.log(
+                            "Current User Interviews Found:",
+                            currentUserInterviews
+                          );
 
                           // Check if user is an interviewer for this interview
                           if (currentUserInterviews.length === 0) {
-                            console.log("❌ User is not an interviewer for this interview");
+                            console.log(
+                              "❌ User is not an interviewer for this interview"
+                            );
                             return null;
                           }
 
                           // Check if ANY of the user's interviews has pending feedback
-                          const hasPendingFeedback = currentUserInterviews.some((interviewer) => {
-                            const feedbackStatus = interviewer.feedback_status?.toString().toLowerCase().trim();
-                            const isPending = !feedbackStatus || 
-                                            feedbackStatus === "pending" || 
-                                            feedbackStatus === "";
-                            
-                            console.log(
-                              `Interview - Feedback Status (raw): ${interviewer.feedback_status}, ` +
-                              `Normalized: ${feedbackStatus}, Is Pending: ${isPending}`
-                            );
-                            
-                            return isPending;
-                          });
+                          const hasPendingFeedback = currentUserInterviews.some(
+                            (interviewer) => {
+                              const feedbackStatus = interviewer.feedback_status
+                                ?.toString()
+                                .toLowerCase()
+                                .trim();
+                              const isPending =
+                                !feedbackStatus ||
+                                feedbackStatus === "pending" ||
+                                feedbackStatus === "";
 
-                          console.log("Has Pending Feedback:", hasPendingFeedback);
+                              console.log(
+                                `Interview - Feedback Status (raw): ${interviewer.feedback_status}, ` +
+                                  `Normalized: ${feedbackStatus}, Is Pending: ${isPending}`
+                              );
+
+                              return isPending;
+                            }
+                          );
+
+                          console.log(
+                            "Has Pending Feedback:",
+                            hasPendingFeedback
+                          );
                           console.log("=== END DEBUG ===");
 
                           // Show feedback button if ANY interview has pending feedback
@@ -435,7 +468,9 @@ const InterviewsComponent: React.FC<InterviewsComponentProps> = ({
                             );
                           }
 
-                          console.log("✓ All feedback given - not showing button");
+                          console.log(
+                            "✓ All feedback given - not showing button"
+                          );
                           return null;
                         })()}
                     </div>
