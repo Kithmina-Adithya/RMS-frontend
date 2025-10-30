@@ -71,13 +71,13 @@ const CandidateManagement = () => {
       (interviewer) => interviewer.id === userId
     );
 
-    // Department Head (3) or HR (2) => full access
-    if (userRoleId === 2 || userRoleId === 3) {
+    // Admin (1) or Department Head (3) or HR (2) => full access
+    if (userRoleId === 2 || userRoleId === 3 || userRoleId === 1 ) {
       return true;
     }
 
-    // Admin (1) or Department User (4) => must be selector or interviewer
-    if (userRoleId === 1 || userRoleId === 4) {
+    // Department User (4) => must be selector or interviewer
+    if (userRoleId === 4) {
       return isSelector || isInterviewer;
     }
 

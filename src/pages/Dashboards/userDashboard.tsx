@@ -22,16 +22,14 @@ type QuickStats = {
 type AssignedApplication = {
   id: string;
   candidate_name: string;
-  position: string;
+  job_profile_title: string;
   status: string;
-  priority: "high" | "medium" | "low";
-  due_date: string;
 };
 
 type Interview = {
   id: string;
   candidate_name: string;
-  position: string;
+  job_profile_title: string;
   interview_date: string;
   status: string;
 };
@@ -112,16 +110,6 @@ const DepartmentUserDashboard: React.FC = () => {
     if (hour < 18) return "Good Afternoon";
     return "Good Evening";
   };
-
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case "high": return "bg-red-100 text-red-800 border-red-200";
-      case "medium": return "bg-yellow-100 text-yellow-800 border-yellow-200";
-      case "low": return "bg-green-100 text-green-800 border-green-200";
-      default: return "bg-gray-100 text-gray-800 border-gray-200";
-    }
-  };
-
 
 
   const quickStatsDisplay: QuickStat[] = [
@@ -205,14 +193,12 @@ const DepartmentUserDashboard: React.FC = () => {
                         <div className="flex-1 min-w-0">
                           <h3 className="text-sm font-semibold text-gray-900 mb-1">{application.candidate_name}</h3>
                           <p className="text-xs text-gray-600 mb-1">
-                            Position: {application.position}
+                            Position: {application.job_profile_title}
                           </p>
-                          <p className="text-xs text-gray-500">Due: {application.due_date}</p>
+                          
                         </div>
                       </div>
-                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getPriorityColor(application.priority)} ml-2 flex-shrink-0`}>
-                        {application.priority.toUpperCase()}
-                      </span>
+                      
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center text-xs text-gray-500">
@@ -253,7 +239,7 @@ const DepartmentUserDashboard: React.FC = () => {
                         <div className="flex-1 min-w-0">
                           <h3 className="text-sm font-semibold text-gray-900 mb-1">{interview.candidate_name}</h3>
                           <p className="text-xs text-gray-600 mb-1">
-                            Position: {interview.position}
+                            Position: {interview.job_profile_title}
                           </p>
                           <p className="text-xs text-gray-500">Date: {interview.interview_date}</p>
                         </div>
