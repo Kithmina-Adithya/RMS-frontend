@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Briefcase, FileText, Users, UserCheck, Calendar, TrendingUp, TrendingDown, Clock, Palette, ExternalLink } from "lucide-react";
+import { Briefcase, FileText, Users, UserCheck, Calendar, TrendingUp, TrendingDown, Clock, ExternalLink } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { authService } from "../../services/auth";
 import api from "../../services/api";
