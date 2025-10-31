@@ -391,7 +391,7 @@ const JobProfileManagement = () => {
   const PendingJobCard: React.FC<{ job: JobProfile }> = ({ job }) => (
     <div
       onClick={() => handleCardClick(job)}
-      className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-yellow-100 hover:bg-yellow-50 transition-shadow"
+      className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-1 ring-yellow-100 hover:bg-yellow-50 transition-shadow"
     >
       <div className="flex items-center mb-4">
         <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center mr-4">
@@ -408,7 +408,7 @@ const JobProfileManagement = () => {
   const ActiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => (
     <div
       onClick={() => handleCardClick(job)}
-      className="cursor-pointer bg-white rounded-2xl shadow-sm p-6 hover:shadow-md hover:ring-2 ring-green-200 hover:bg-green-50 transition-shadow"
+      className="cursor-pointer bg-white rounded-2xl shadow-sm p-6 hover:shadow-md hover:ring-1 ring-green-200 hover:bg-green-50 transition-shadow"
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center">
@@ -444,7 +444,7 @@ const JobProfileManagement = () => {
   const InactiveJobCard: React.FC<{ job: JobProfile }> = ({ job }) => (
     <div
       onClick={() => handleCardClick(job)}
-      className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-red-200 hover:bg-red-50 transition-shadow"
+      className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-1 ring-red-200 hover:bg-red-50 transition-shadow"
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center">
