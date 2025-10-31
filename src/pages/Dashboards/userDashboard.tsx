@@ -4,9 +4,9 @@ import {
   Clock,
   FileText,
   Users,
-  Calendar,
   Award,
   Target,
+  MessageSquare,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
@@ -28,18 +28,29 @@ type QuickStats = {
 };
 
 type AssignedApplication = {
-  id: string;
+  application_id: number;
   candidate_name: string;
   job_profile_title: string;
   status: string;
 };
 
 type Interview = {
-  id: string;
+  interview_id: number;
   candidate_name: string;
   job_profile_title: string;
   interview_date: string;
-  status: string;
+  meeting_link?: string | null;
+  interview_time_slot: string;
+  status?: string;
+};
+
+type PendingFeedback = {
+  interview_id: number;
+  candidate_name: string;
+  job_profile_title: string;
+  interview_date: string;
+  interview_time_slot: string;
+  application_id: number;
 };
 
 type QuickStat = {
@@ -63,10 +74,13 @@ const DepartmentUserDashboard: React.FC = () => {
     candidates_selected: 0,
     interviews_completed: 0,
   });
+
   const [assignedApplications, setAssignedApplications] = useState<
     AssignedApplication[]
   >([]);
+
   const [myInterviews, setMyInterviews] = useState<Interview[]>([]);
+  const [pendingFeedback, setPendingFeedback] = useState<PendingFeedback[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -97,15 +111,10 @@ const DepartmentUserDashboard: React.FC = () => {
 
       if (response.data.success) {
         const dashboardData = response.data.data;
-
-        // Set quick stats
         setQuickStats(dashboardData.quick_stats);
-
-        // Set assigned applications
         setAssignedApplications(dashboardData.assigned_applications || []);
-
-        // Set interviews
         setMyInterviews(dashboardData.my_interviews || []);
+        setPendingFeedback(dashboardData.pending_feedback || []);
       }
     } catch (error) {
       console.error("Error fetching user dashboard data:", error);
@@ -172,9 +181,15 @@ const DepartmentUserDashboard: React.FC = () => {
                 {userProfile.department || "Department"} Department
               </p>
               <p className="text-blue-200 mt-2">
-                You have {assignedApplications.length + myInterviews.length}{" "}
-                item
-                {assignedApplications.length + myInterviews.length !== 1
+                You have{" "}
+                {assignedApplications.length +
+                  myInterviews.length +
+                  pendingFeedback.length}{" "}
+                task
+                {assignedApplications.length +
+                  myInterviews.length +
+                  pendingFeedback.length !==
+                1
                   ? "s"
                   : ""}{" "}
                 waiting for you today
@@ -214,8 +229,9 @@ const DepartmentUserDashboard: React.FC = () => {
           ))}
         </div>
 
-        {/* Assigned Applications */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Assigned Applications & Interviews & Feedback */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Assigned Applications */}
           <div className="bg-white rounded-lg shadow-sm p-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-semibold text-gray-900">
@@ -225,33 +241,27 @@ const DepartmentUserDashboard: React.FC = () => {
                 {assignedApplications.length} Assigned
               </span>
             </div>
-
             {assignedApplications.length > 0 ? (
               <div className="space-y-4 max-h-[400px] overflow-y-auto">
-                {assignedApplications.map((application) => (
+                {assignedApplications.map((app) => (
                   <div
-                    key={application.id}
+                    key={app.application_id}
                     className="border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-sm transition-all"
                   >
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex items-start flex-1">
-                        <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3 flex-shrink-0">
-                          <FileText className="w-5 h-5 text-blue-600" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-sm font-semibold text-gray-900 mb-1">
-                            {application.candidate_name}
-                          </h3>
-                          <p className="text-xs text-gray-600 mb-1">
-                            Position: {application.job_profile_title}
-                          </p>
-                        </div>
+                    <div className="flex items-start">
+                      <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                        <FileText className="w-5 h-5 text-blue-600" />
                       </div>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center text-xs text-gray-500">
-                        <Clock className="w-3 h-3 mr-1" />
-                        <span>Status: {application.status}</span>
+                      <div>
+                        <h3 className="text-sm font-semibold text-gray-900">
+                          {app.candidate_name}
+                        </h3>
+                        <p className="text-xs text-gray-600">
+                          Position: {app.job_profile_title}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Status: {app.status}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -260,12 +270,7 @@ const DepartmentUserDashboard: React.FC = () => {
             ) : (
               <div className="text-center py-12 text-gray-500">
                 <FileText className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-                <p className="text-lg font-medium text-gray-700">
-                  No assigned applications
-                </p>
-                <p className="text-sm text-gray-500 mt-1">
-                  You don't have any applications assigned to you
-                </p>
+                <p>No assigned applications</p>
               </div>
             )}
           </div>
@@ -280,36 +285,32 @@ const DepartmentUserDashboard: React.FC = () => {
                 {myInterviews.length} Scheduled
               </span>
             </div>
-
             {myInterviews.length > 0 ? (
               <div className="space-y-4 max-h-[400px] overflow-y-auto">
                 {myInterviews.map((interview) => (
                   <div
-                    key={interview.id}
+                    key={interview.interview_id}
                     className="border border-gray-200 rounded-lg p-4 hover:border-green-500 hover:shadow-sm transition-all"
                   >
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex items-start flex-1">
-                        <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-3 flex-shrink-0">
-                          <Users className="w-5 h-5 text-green-600" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-sm font-semibold text-gray-900 mb-1">
-                            {interview.candidate_name}
-                          </h3>
-                          <p className="text-xs text-gray-600 mb-1">
-                            Position: {interview.job_profile_title}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            Date: {interview.interview_date}
-                          </p>
-                        </div>
+                    <div className="flex items-start">
+                      <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                        <Users className="w-5 h-5 text-green-600" />
                       </div>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center text-xs text-gray-500">
-                        <Calendar className="w-3 h-3 mr-1" />
-                        <span>Status: {interview.status}</span>
+                      <div>
+                        <h3 className="text-sm font-semibold text-gray-900">
+                          {interview.candidate_name}
+                        </h3>
+                        <p className="text-xs text-gray-600">
+                          Position: {interview.job_profile_title}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Date:{" "}
+                          {new Date(interview.interview_date).toLocaleDateString()}{" "}
+                          ({interview.interview_time_slot})
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Status: {interview.status}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -318,12 +319,53 @@ const DepartmentUserDashboard: React.FC = () => {
             ) : (
               <div className="text-center py-12 text-gray-500">
                 <Users className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-                <p className="text-lg font-medium text-gray-700">
-                  No interviews scheduled
-                </p>
-                <p className="text-sm text-gray-500 mt-1">
-                  You don't have any interviews scheduled
-                </p>
+                <p>No interviews scheduled</p>
+              </div>
+            )}
+          </div>
+
+          {/* Pending Feedback */}
+          <div className="bg-white rounded-lg shadow-sm p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-semibold text-gray-900">
+                Pending Feedback
+              </h2>
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800">
+                {pendingFeedback.length} Pending
+              </span>
+            </div>
+            {pendingFeedback.length > 0 ? (
+              <div className="space-y-4 max-h-[400px] overflow-y-auto">
+                {pendingFeedback.map((fb) => (
+                  <div
+                    key={fb.interview_id}
+                    className="border border-gray-200 rounded-lg p-4 hover:border-yellow-500 hover:shadow-sm transition-all"
+                  >
+                    <div className="flex items-start">
+                      <div className="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center mr-3">
+                        <MessageSquare className="w-5 h-5 text-yellow-600" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-semibold text-gray-900">
+                          {fb.candidate_name}
+                        </h3>
+                        <p className="text-xs text-gray-600">
+                          Position: {fb.job_profile_title}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Date:{" "}
+                          {new Date(fb.interview_date).toLocaleDateString()}{" "}
+                          ({fb.interview_time_slot})
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12 text-gray-500">
+                <MessageSquare className="w-16 h-16 mx-auto mb-4 text-gray-400" />
+                <p>No pending feedback</p>
               </div>
             )}
           </div>
