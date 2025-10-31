@@ -29,6 +29,8 @@ import Settings from "../pages/settings.tsx";
 import Logs from "../pages/logs.tsx";
 import Dashboard from "../pages/Dashboards/dashboard.tsx";
 import Notifications from "../pages/Notifications.tsx";
+import ReportsAnalytics from "../pages/reports_analytics.tsx";
+import ViewFeedback from "../pages/candidateManagement/viewCandidate/viewFeedback.tsx";
 
 // Role-based route guard component
 const ProtectedRoute = ({ children }: { children: JSX.Element }) => {
@@ -206,11 +208,21 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/candidates/candidatesDetails/:vacancyId/feedback"
+        path="/candidates/candidatesDetails/:vacancyId/:applicationId/feedback"
         element={
           <ProtectedRoute>
             <Layout>
               <FeedbackForm />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/candidates/candidatesDetails/:vacancyId/:applicationId/view_feedback"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <ViewFeedback />
             </Layout>
           </ProtectedRoute>
         }
@@ -283,6 +295,16 @@ function AppRoutes() {
           <ProtectedRoute>
             <Layout>
               <Notifications />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/system/reports-analytics"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <ReportsAnalytics />
             </Layout>
           </ProtectedRoute>
         }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { Eye, ChevronDown, ChevronUp, Timer } from "lucide-react";
 import { authService } from "../../../services/auth";
 import api from "../../../services/api";
@@ -117,6 +117,8 @@ export default function CandidateView() {
   const [error, setError] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [showDropModal, setShowDropModal] = useState(false);
+  const [isDropping, setIsDropping] = useState(false);
   const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
 
   const [isRecruitModalOpen, setIsRecruitModalOpen] = useState(false);
@@ -133,6 +135,7 @@ export default function CandidateView() {
   const detailsRef = useRef<HTMLDivElement>(null);
 
   const currentUser = authService.getCurrentUser();
+  const navigate = useNavigate();
 
   // State for notifications
   const [showNotification, setShowNotification] = useState(false);
@@ -390,7 +393,9 @@ export default function CandidateView() {
   // Handle View Feedback button click
   const handleViewFeedback = (interviewId: number) => {
     console.log("View Feedback clicked:", interviewId);
-    // Add your view feedback logic here (modal, navigation, etc.)
+    navigate(
+      `/candidates/candidatesDetails/${vacancyId}/${applicationId}/view_feedback`
+    );
   };
 
   // Close modal handler
@@ -478,6 +483,51 @@ export default function CandidateView() {
       setTimeout(() => setShowNotification(false), 3000);
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const handleDropClick = async () => {
+    setShowDropModal(true);
+  };
+
+  const handleConfirmDrop = async () => {
+    if (!candidateData) return;
+
+    try {
+      setIsDropping(true);
+
+      const response = await api.post("/candidates/drop", {
+        application_id: candidateData.application_id,
+        performedByUserId: currentUser?.id,
+      });
+
+      if (response.data?.success) {
+        setNotificationMessage(
+          `Candidate ${candidateData.candidate_name} dropped successfully`
+        );
+        setNotificationType("success");
+        setShowNotification(true);
+
+        setTimeout(() => {
+          setShowNotification(false);
+          window.location.reload();
+        }, 3000);
+      } else {
+        throw new Error(response.data?.error || "Failed to drop candidate");
+      }
+    } catch (error: any) {
+      console.error("Drop candidate error:", error);
+      setNotificationMessage(
+        error.response?.data?.error ||
+          error.message ||
+          "Failed to drop candidate. Please try again."
+      );
+      setNotificationType("error");
+      setShowNotification(true);
+      setTimeout(() => setShowNotification(false), 3000);
+    } finally {
+      setIsDropping(false);
+      setShowDropModal(false);
     }
   };
 
@@ -801,6 +851,47 @@ export default function CandidateView() {
         </div>
       )}
 
+      {/* Drop Candidate Confirmation Modal */}
+      {showDropModal && (
+        <div className="fixed inset-0 flex items-center justify-center bg-blue-100/50 z-50">
+          <div className="bg-white p-6 rounded-xl shadow-lg w-96">
+            <div className="flex flex-col items-center text-center">
+              <div className="border border-gray-100 rounded-lg p-6 mb-6 w-full bg-white shadow-md">
+                <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mb-4 mx-auto">
+                  <span className="text-red-500 text-2xl font-semibold">!</span>
+                </div>
+                <h3 className="text-lg font-semibold mb-2 text-gray-900">
+                  Drop Candidate
+                </h3>
+                <p className="text-gray-600 text-sm mb-4">
+                  Are you sure you want to drop {candidateData?.candidate_name}?
+                  This action cannot be undone.
+                </p>
+              </div>
+
+              <div className="flex gap-3 w-full">
+                <button
+                  className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition"
+                  onClick={() => setShowDropModal(false)}
+                  disabled={isDropping}
+                >
+                  Cancel
+                </button>
+                <button
+                  className={`flex-1 px-4 py-2 rounded-lg text-white font-medium transition bg-red-500 hover:bg-red-600 ${
+                    isDropping ? "opacity-50 cursor-not-allowed" : ""
+                  }`}
+                  onClick={handleConfirmDrop}
+                  disabled={isDropping}
+                >
+                  {isDropping ? "Dropping..." : "Yes, Drop"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {!showDetails ? (
         /* First View - Pipeline Status */
         <div className="min-h-screen bg-gray-50 p-3 sm:p-6">
@@ -867,7 +958,7 @@ export default function CandidateView() {
               onRejectClick={handleRejectClick}
               onScheduleClick={() => setIsModalOpen(true)}
               onRecruitClick={() => setIsRecruitModalOpen(true)}
-              onDropClick={() => setIsModalOpen(true)}
+              onDropClick={handleDropClick} // <-- Updated to use the new handler
               onApprovalModalOpen={() => setIsApprovalModalOpen(true)}
               showStatusInfo={true}
             />
@@ -1001,7 +1092,7 @@ export default function CandidateView() {
               onRejectClick={handleRejectClick}
               onScheduleClick={() => setIsModalOpen(true)}
               onRecruitClick={() => setIsRecruitModalOpen(true)}
-              onDropClick={() => setIsModalOpen(true)}
+              onDropClick={handleDropClick} // <-- Updated to use the new handler
               onApprovalModalOpen={() => setIsApprovalModalOpen(true)}
               showStatusInfo={true}
             />

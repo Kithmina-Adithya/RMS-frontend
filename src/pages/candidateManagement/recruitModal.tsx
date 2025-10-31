@@ -88,7 +88,7 @@ We look forward to welcoming you to the team!`);
           setShowNotification(false);
           onClose();
           onRecruitSuccess && onRecruitSuccess();
-        }, 1500);
+        }, 3000);
       } else {
         setErrorNotification("Recruitment failed!");
         setTimeout(() => setErrorNotification(null), 3000);

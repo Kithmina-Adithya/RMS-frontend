@@ -23,7 +23,7 @@ import smallLogo from "../../assets/images/sidebar/rmsMiniLogo.jpeg";
 import { authService } from "../../services/auth";
 import avatar from "../../assets/images/avatar.png";
 import api from "../../services/api";
-import { useUnsavedChangesContext } from '../UnsavedChangesContext';
+import { useUnsavedChangesContext } from "../UnsavedChangesContext";
 
 // Feature groups mapping (by prefix)
 const featureGroups: Record<
@@ -75,7 +75,7 @@ const systemMenuItems = [
   {
     icon: BarChart3,
     label: "Reports & Analytics",
-    path: "/system/reports",
+    path: "/system/reports-analytics",
     featureId: "SM003",
   },
 ];
@@ -163,7 +163,7 @@ const Sidebar = () => {
     <>
       {/* Logout Confirmation */}
       {showDeactivateMessage && (
-        <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-blue-100/60 flex items-center justify-center z-50">
           <div className="bg-white rounded-2xl p-8 shadow-xl flex flex-col items-center max-w-sm w-full mx-4 border border-gray-200">
             <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mb-4">
               <span className="text-yellow-500 text-2xl font-semibold">!</span>

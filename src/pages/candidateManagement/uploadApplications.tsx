@@ -197,8 +197,6 @@ const UploadApplications = () => {
     return performedByUserId;
   };
 
- 
-
   const extractDataFromPDFs = async (
     files: File[]
   ): Promise<ApplicationDetail[]> => {
@@ -286,151 +284,151 @@ const UploadApplications = () => {
     return null;
   };
 
-const handleSubmit = async () => {
-  if (!selectedJobProfile) {
-    setErrorMessage("Please select a job profile");
-    return;
-  }
-  if (selectedFiles.length === 0) {
-    setErrorMessage("Please upload at least one file");
-    return;
-  }
-
-  try {
-    setLoading(true);
-    setErrorMessage("");
-
-    const extractedData = await extractDataFromPDFs(selectedFiles);
-
-    if (!extractedData || extractedData.length === 0) {
-      setErrorMessage(
-        "No data could be extracted from the uploaded files. Please check the PDFs and try again."
-      );
-      setLoading(false);
+  const handleSubmit = async () => {
+    if (!selectedJobProfile) {
+      setErrorMessage("Please select a job profile");
+      return;
+    }
+    if (selectedFiles.length === 0) {
+      setErrorMessage("Please upload at least one file");
       return;
     }
 
-    // ✅ SET THE EXTRACTED DATA TO STATE
-    setExtractedApplications(extractedData);
-    
-    // ✅ THEN SHOW THE REVIEW PAGE
-    setShowReviewPage(true);
-  } catch (err: any) {
-    console.error("Failed to process applications:", err);
-    const errorMsg = getBackendErrorMessage(err);
-    setErrorMessage(errorMsg);
-  } finally {
-    setLoading(false);
-  }
-};
+    try {
+      setLoading(true);
+      setErrorMessage("");
+
+      const extractedData = await extractDataFromPDFs(selectedFiles);
+
+      if (!extractedData || extractedData.length === 0) {
+        setErrorMessage(
+          "No data could be extracted from the uploaded files. Please check the PDFs and try again."
+        );
+        setLoading(false);
+        return;
+      }
+
+      // ✅ SET THE EXTRACTED DATA TO STATE
+      setExtractedApplications(extractedData);
+      
+      // ✅ THEN SHOW THE REVIEW PAGE
+      setShowReviewPage(true);
+    } catch (err: any) {
+      console.error("Failed to process applications:", err);
+      const errorMsg = getBackendErrorMessage(err);
+      setErrorMessage(errorMsg);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handlePrevious = () => {
     setShowReviewPage(false);
   };
 
-const handleSaveApplications = async (
-  applications: ApplicationDetail[]
-) => {
-  if (!selectedJobProfile) {
-    setErrorMessage("No job profile selected");
-    return;
-  }
+  const handleSaveApplications = async (
+    applications: ApplicationDetail[]
+  ) => {
+    if (!selectedJobProfile) {
+      setErrorMessage("No job profile selected");
+      return;
+    }
 
-  if (!applications || applications.length === 0) {
-    setErrorMessage("No applications to save");
-    return;
-  }
+    if (!applications || applications.length === 0) {
+      setErrorMessage("No applications to save");
+      return;
+    }
 
-  // Validate all fields are filled
-  const validationError = validateApplications(applications);
-  if (validationError) {
-    setErrorMessage(validationError);
-    return;
-  }
+    // Validate all fields are filled
+    const validationError = validateApplications(applications);
+    if (validationError) {
+      setErrorMessage(validationError);
+      return;
+    }
 
-  try {
-    setLoading(true);
-    setErrorMessage("");
+    try {
+      setLoading(true);
+      setErrorMessage("");
 
-    // Get user ID
-    const performedByUserId = getUserIdFromStorage();
+      // Get user ID
+      const performedByUserId = getUserIdFromStorage();
 
-    // Upload each application individually
-    let successCount = 0;
-    let failedCount = 0;
-    const failedApplications: string[] = [];
+      // Upload each application individually
+      let successCount = 0;
+      let failedCount = 0;
+      const failedApplications: string[] = [];
 
-    for (let i = 0; i < applications.length; i++) {
-      const app = applications[i];
-      
-      try {
-        // Create FormData for each application
-        const formData = new FormData();
+      for (let i = 0; i < applications.length; i++) {
+        const app = applications[i];
         
-        // Add required fields
-        formData.append("job_profile_id", selectedJobProfile.job_profile_id.toString());
-        formData.append("performedByUserId", performedByUserId);
-        
-        // Add single application data
-        formData.append("name", app.name.trim());
-        formData.append("email", app.email.trim());
-        formData.append("phone_number", app.phoneNumber.trim());
-        
-        // Add corresponding PDF file
-        if (selectedFiles[i]) {
-          formData.append("cvs", selectedFiles[i]);
+        try {
+          // Create FormData for each application
+          const formData = new FormData();
+          
+          // Add required fields
+          formData.append("job_profile_id", selectedJobProfile.job_profile_id.toString());
+          formData.append("performedByUserId", performedByUserId);
+          
+          // Add single application data
+          formData.append("name", app.name.trim());
+          formData.append("email", app.email.trim());
+          formData.append("phone_number", app.phoneNumber.trim());
+          
+          // Add corresponding PDF file
+          if (selectedFiles[i]) {
+            formData.append("cvs", selectedFiles[i]);
+          }
+
+          console.log(`Uploading application ${i + 1}/${applications.length}:`, {
+            name: app.name.trim(),
+            email: app.email.trim(),
+            phone_number: app.phoneNumber.trim(),
+            file: selectedFiles[i]?.name,
+          });
+
+          // Make individual request
+          const response = await api.post("/applications/save", formData, {
+            headers: {
+              "Content-Type": "multipart/form-data",
+            },
+          });
+
+          console.log(`✅ Application ${i + 1} uploaded successfully:`, response.data);
+          successCount++;
+
+        } catch (err: any) {
+          console.error(`❌ Failed to upload application ${i + 1}:`, err);
+          failedCount++;
+          failedApplications.push(`${app.name} (${app.email})`);
         }
-
-        console.log(`Uploading application ${i + 1}/${applications.length}:`, {
-          name: app.name.trim(),
-          email: app.email.trim(),
-          phone_number: app.phoneNumber.trim(),
-          file: selectedFiles[i]?.name,
-        });
-
-        // Make individual request
-        const response = await api.post("/applications/save", formData, {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        });
-
-        console.log(`✅ Application ${i + 1} uploaded successfully:`, response.data);
-        successCount++;
-
-      } catch (err: any) {
-        console.error(`❌ Failed to upload application ${i + 1}:`, err);
-        failedCount++;
-        failedApplications.push(`${app.name} (${app.email})`);
       }
-    }
 
-    // Show summary message
-    if (failedCount === 0) {
-      setSuccessMessage(
-        `All ${successCount} application(s) uploaded for ${selectedJobProfile.job_profile_title} position successfully!`
-      );
-      setTimeout(() => {
-        handleCancel();
-      }, 3000);
-    } else if (successCount === 0) {
-      setErrorMessage(
-        `Failed to upload all ${failedCount} application(s). Please try again.`
-      );
-    } else {
-      setErrorMessage(
-        `${successCount} application(s) uploaded successfully, but ${failedCount} failed: ${failedApplications.join(", ")}`
-      );
-    }
+      // Show summary message
+      if (failedCount === 0) {
+        setSuccessMessage(
+          `All ${successCount} application(s) uploaded for ${selectedJobProfile.job_profile_title} position successfully!`
+        );
+        setTimeout(() => {
+          handleCancel();
+        }, 3000);
+      } else if (successCount === 0) {
+        setErrorMessage(
+          `Failed to upload all ${failedCount} application(s). Please try again.`
+        );
+      } else {
+        setErrorMessage(
+          `${successCount} application(s) uploaded successfully, but ${failedCount} failed: ${failedApplications.join(", ")}`
+        );
+      }
 
-  } catch (err: any) {
-    console.error("❌ Error in batch upload process:", err);
-    const errorMsg = getBackendErrorMessage(err);
-    setErrorMessage(errorMsg);
-  } finally {
-    setLoading(false);
-  }
-};
+    } catch (err: any) {
+      console.error("❌ Error in batch upload process:", err);
+      const errorMsg = getBackendErrorMessage(err);
+      setErrorMessage(errorMsg);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <>
@@ -525,15 +523,18 @@ const handleSaveApplications = async (
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-left focus:ring-2 focus:ring-blue-300 focus:border-blue-500 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
                   >
                     {selectedJobProfile ? (
-                      <div className="text-gray-900">
-                        {selectedJobProfile.job_profile_title}
+                      <div className="flex items-center gap-2 text-gray-900">
+                        {selectedJobProfile.has_vacancies && (
+                          <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
+                        )}
+                        <span>{selectedJobProfile.job_profile_title}</span>
                       </div>
                     ) : (
                       <div className="text-gray-500">
                         {loading
                           ? "Loading job profiles..."
                           : jobProfiles.length === 0
-                          ? "No job profiles with vacancies available"
+                          ? "No job profiles available"
                           : "Select the Job Profile"}
                       </div>
                     )}
@@ -551,10 +552,15 @@ const handleSaveApplications = async (
                           onClick={() => handleSelectJobProfile(profile)}
                           className="w-full px-4 py-3 text-left hover:bg-blue-50 transition-colors border-b border-gray-100 last:border-b-0"
                         >
-                          <div className="text-gray-900 font-medium">
-                            {profile.job_profile_title}
+                          <div className="flex items-center gap-2">
+                            {profile.has_vacancies && (
+                              <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
+                            )}
+                            <div className="text-gray-900 font-medium">
+                              {profile.job_profile_title}
+                            </div>
                           </div>
-                          <div className="text-sm text-gray-500">
+                          <div className="text-sm text-gray-500 ml-4">
                             {profile.department_name}
                           </div>
                         </button>

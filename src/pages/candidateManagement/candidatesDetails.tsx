@@ -13,6 +13,16 @@ const CandidatesDetails = () => {
   const [activeTab, setActiveTab] = useState("");
   const [jobProfileTitle, setJobProfileTitle] = useState<string>("");
 
+  // Track which tabs have data
+  const [tabsWithData, setTabsWithData] = useState<Record<string, boolean>>({});
+
+  // Update data status when a tab fetches its data
+  const handleDataStatus = (tabName: string, hasData: boolean) => {
+    setTabsWithData((prev) => ({ ...prev, [tabName]: hasData }));
+  };
+
+  const [filteredTabs, setFilteredTabs] = useState<any[]>([]);
+
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -25,25 +35,54 @@ const CandidatesDetails = () => {
       return;
     }
 
-    if (passedTitle) {
-      setJobProfileTitle(passedTitle);
+    setJobProfileTitle(passedTitle || "Candidates");
+
+    // Get user data from localStorage
+    const userStr = localStorage.getItem("user");
+    if (userStr) {
+      const user = JSON.parse(userStr);
+      const roleId = user.role_id;
+
+      //  Define all tabs
+      const allTabs = [
+        { name: "Pending", component: PendingComponent },
+        { name: "Shortlisted", component: SelectedComponent },
+        { name: "Interviews", component: InterviewsComponent },
+        { name: "Interview Done", component: InterviewDoneComponent },
+        { name: "Approved", component: ApprovedComponent },
+        { name: "Recruited", component: RecruitedComponent },
+        { name: "Rejected", component: RejectedComponent },
+      ];
+
+      //  Filter tabs based on role_id
+      let allowedTabs = allTabs;
+      if (roleId === 4) {
+        allowedTabs = [
+          { name: "Pending", component: PendingComponent },
+          { name: "Interviews", component: InterviewsComponent },
+        ];
+      }
+
+      setFilteredTabs(allowedTabs);
+
+      // Set default active tab (Pending)
+      if (!activeTab) {
+        setActiveTab("Pending");
+      }
     } else {
-      setJobProfileTitle("Candidates");
+      // If no user found, fallback to default tabs
+      const defaultTabs = [
+        { name: "Pending", component: PendingComponent },
+        { name: "Interviews", component: InterviewsComponent },
+      ];
+      setFilteredTabs(defaultTabs);
+
+      // Default to Pending tab
+      if (!activeTab) {
+        setActiveTab("Pending");
+      }
     }
   }, [vacancyId, passedTitle, id, navigate]);
-
-  const tabs = [
-    { name: "Pending", component: PendingComponent },
-    { name: "Shortlisted", component: SelectedComponent },
-    { name: "Interviews", component: InterviewsComponent },
-    { name: "Interview Done", component: InterviewDoneComponent },
-    { name: "Approved", component: ApprovedComponent },
-    { name: "Recruited", component: RecruitedComponent },
-    { name: "Rejected", component: RejectedComponent },
-  ];
-
-  const ActiveComponent =
-    tabs.find((tab) => tab.name === activeTab)?.component || PendingComponent;
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -64,28 +103,46 @@ const CandidatesDetails = () => {
         {/* Tabs Navigation */}
         <div className="bg-white rounded-lg shadow-sm mb-4">
           <div className="flex border-none shadow-sm w-full">
-            {tabs.map((tab) => (
+            {filteredTabs.map((tab) => (
               <button
                 key={tab.name}
                 onClick={() => setActiveTab(tab.name)}
-                className={`flex-1 px-6 py-3 text-sm font-medium text-center transition-colors ${
+                className={`relative flex items-center justify-center gap-2 flex-1 px-6 py-3 text-sm font-medium text-center transition-colors ${
                   activeTab === tab.name
                     ? "text-blue-600 border-b-2 border-blue-600 bg-blue-50"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
                 }`}
               >
-                {tab.name}
+                {/* Blue dot now appears before the text */}
+                {tabsWithData[tab.name] && (
+                  <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                )}
+                <span>{tab.name}</span>
               </button>
             ))}
           </div>
         </div>
 
         {/* Tab Content */}
+        {/* Tab Content */}
         <div className="bg-white rounded-lg shadow-sm">
-          <ActiveComponent
-            vacancyId={vacancyId || id}
-            jobProfileTitle={jobProfileTitle}
-          />
+          {filteredTabs.map((tab) => {
+            const TabComponent = tab.component;
+            return (
+              <div
+                key={tab.name}
+                className={`${activeTab === tab.name ? "block" : "hidden"}`}
+              >
+                <TabComponent
+                  vacancyId={vacancyId || id}
+                  jobProfileTitle={jobProfileTitle}
+                  onDataStatusChange={(hasData: boolean) =>
+                    handleDataStatus(tab.name, hasData)
+                  }
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

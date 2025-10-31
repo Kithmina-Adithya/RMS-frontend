@@ -338,26 +338,23 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
 
                   {/* MENU */}
                   <div className="relative">
-                    {isHR && (
-                      <>
-                        {(mainStatus === "Interview_processing" ||
-                          mainStatus === "Selected") && (
-                          <button
-                            onClick={() =>
-                              setOpenMenuId(
-                                openMenuId === schedule.interview_id
-                                  ? null
-                                  : schedule.interview_id ?? null
-                              )
-                            }
-                            className="p-1.5 text-gray-600 hover:bg-gray-50 rounded transition-colors"
-                            title="More options"
-                          >
-                            <MoreVertical className="w-4 h-4" />
-                          </button>
-                        )}
-                      </>
+                    {(mainStatus === "Interview_processing" ||
+                      mainStatus === "Selected") && (
+                      <button
+                        onClick={() =>
+                          setOpenMenuId(
+                            openMenuId === schedule.interview_id
+                              ? null
+                              : schedule.interview_id ?? null
+                          )
+                        }
+                        className="p-1.5 text-gray-600 hover:bg-gray-50 rounded transition-colors"
+                        title="More options"
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
                     )}
+
                     {openMenuId === schedule.interview_id &&
                       (mainStatus === "Interview_processing" ||
                         mainStatus === "Selected") && (
@@ -422,22 +419,22 @@ const InterviewProcessCards: React.FC<InterviewProcessCardsProps> = ({
                 {/* MEETING LINK */}
                 {(isInterviewer || isHR) && (
                   <>
-                {schedule.meeting_URL &&
-                  ["scheduled", "rescheduled"].includes(
-                    schedule.interview_status?.toLowerCase() || ""
-                  ) && (
-                    <div className="pt-2">
-                      <a
-                        href={schedule.meeting_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-500 to-green-600 text-white text-sm font-semibold rounded-lg hover:from-green-600 hover:to-green-700 transition-all shadow-sm hover:shadow-md"
-                      >
-                        <Video className="w-4 h-4" />
-                        Join Meeting
-                      </a>
-                    </div>
-                  )}
+                    {schedule.meeting_URL &&
+                      ["scheduled", "rescheduled"].includes(
+                        schedule.interview_status?.toLowerCase() || ""
+                      ) && (
+                        <div className="pt-2">
+                          <a
+                            href={schedule.meeting_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-500 to-green-600 text-white text-sm font-semibold rounded-lg hover:from-green-600 hover:to-green-700 transition-all shadow-sm hover:shadow-md"
+                          >
+                            <Video className="w-4 h-4" />
+                            Join Meeting
+                          </a>
+                        </div>
+                      )}
                   </>
                 )}
 

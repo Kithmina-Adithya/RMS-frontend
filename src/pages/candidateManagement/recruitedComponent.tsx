@@ -16,11 +16,13 @@ interface Candidate {
 type RecruitedComponentProps = {
   vacancyId: string | undefined;
   jobProfileTitle: string;
+  onDataStatusChange?: (hasData: boolean) => void;
 };
 
 const RecruitedComponent: React.FC<RecruitedComponentProps> = ({
   vacancyId,
   jobProfileTitle,
+  onDataStatusChange,
 }) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -65,12 +67,15 @@ const RecruitedComponent: React.FC<RecruitedComponentProps> = ({
       console.log("API Response:", response.data);
 
       if (response.data?.success && response.data?.data?.Recruited) {
+        const hasData = response.data.data.Recruited.length > 0;
         setCandidates(response.data.data.Recruited);
         console.log("Candidates loaded:", response.data.data.Recruited);
+        onDataStatusChange?.(hasData);
       } else {
         console.warn("Unexpected response structure:", response.data);
         setCandidates([]);
         setError("No candidates found or invalid response");
+        onDataStatusChange?.(false);
       }
     } catch (error: any) {
       console.error("Error fetching candidates:", error);
