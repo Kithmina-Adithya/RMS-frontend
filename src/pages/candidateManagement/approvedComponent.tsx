@@ -50,6 +50,8 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
   const currentUser = authService.getCurrentUser();
   const itemsPerPage = 10;
 
+  const isHR = currentUser?.role_id === 2;
+
   const fetchApprovedCandidates = async () => {
     console.log("currentUser object:", currentUser);
     console.log("user_id:", currentUser?.id);
@@ -221,6 +223,7 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
                     <div className="flex items-center gap-3">
+                      {isHR && (
                       <button
                         onClick={() => handleRecruitClick(candidate)}
                         className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
@@ -228,6 +231,7 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
                         <CheckCircle className="w-4 h-4 inline-block mr-2 mb-1" />
                         Recruit
                       </button>
+                      )}
                       <button
                         onClick={() =>
                           navigate(

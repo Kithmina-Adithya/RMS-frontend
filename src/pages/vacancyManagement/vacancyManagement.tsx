@@ -498,11 +498,6 @@ const VacancyManagement = () => {
           <div>
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
               Vacancies
-              {isDepartmentSpecificUser && departments.length > 0 && (
-                <span className="text-lg font-normal text-gray-600 ml-2">
-                  - {departments[0]?.name}
-                </span>
-              )}
             </h1>
             <p className="text-gray-600">
               Manage vacancies efficiently. View active, inactive, and upcoming

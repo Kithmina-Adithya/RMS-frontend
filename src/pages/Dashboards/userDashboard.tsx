@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { CheckCircle, Clock, FileText, Users, Calendar, Award, Target } from "lucide-react";
+import {
+  CheckCircle,
+  Clock,
+  FileText,
+  Users,
+  Calendar,
+  Award,
+  Target,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
@@ -46,16 +54,18 @@ const DepartmentUserDashboard: React.FC = () => {
   const [userProfile, setUserProfile] = useState<UserProfile>({
     name: "",
     role: "",
-    department: ""
+    department: "",
   });
 
   const [quickStats, setQuickStats] = useState<QuickStats>({
     pending_applications: 0,
     scheduled_interviews: 0,
     candidates_selected: 0,
-    interviews_completed: 0
+    interviews_completed: 0,
   });
-  const [assignedApplications, setAssignedApplications] = useState<AssignedApplication[]>([]);
+  const [assignedApplications, setAssignedApplications] = useState<
+    AssignedApplication[]
+  >([]);
   const [myInterviews, setMyInterviews] = useState<Interview[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -79,7 +89,7 @@ const DepartmentUserDashboard: React.FC = () => {
         setUserProfile({
           name: userObj.name || userObj.user_name || "User",
           role: userObj.role_name || "Department User",
-          department: userObj.department_name || "Department"
+          department: userObj.department_name || "Department",
         });
       }
 
@@ -111,12 +121,31 @@ const DepartmentUserDashboard: React.FC = () => {
     return "Good Evening";
   };
 
-
   const quickStatsDisplay: QuickStat[] = [
-    { label: "Pending Applications", value: quickStats.pending_applications, icon: Clock, color: "bg-orange-500" },
-    { label: "Scheduled Interviews", value: quickStats.scheduled_interviews, icon: Users, color: "bg-blue-500" },
-    { label: "Candidates Selected", value: quickStats.candidates_selected, icon: CheckCircle, color: "bg-green-500" },
-    { label: "Interviews Completed", value: quickStats.interviews_completed, icon: Target, color: "bg-purple-500" },
+    {
+      label: "Pending Applications",
+      value: quickStats.pending_applications,
+      icon: Clock,
+      color: "bg-orange-500",
+    },
+    {
+      label: "Scheduled Interviews",
+      value: quickStats.scheduled_interviews,
+      icon: Users,
+      color: "bg-blue-500",
+    },
+    {
+      label: "Candidates Selected",
+      value: quickStats.candidates_selected,
+      icon: CheckCircle,
+      color: "bg-green-500",
+    },
+    {
+      label: "Interviews Completed",
+      value: quickStats.interviews_completed,
+      icon: Target,
+      color: "bg-purple-500",
+    },
   ];
 
   if (loading) {
@@ -137,13 +166,18 @@ const DepartmentUserDashboard: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-3xl font-bold mb-2">
-                {getGreeting()}, {userProfile.name || "User"}! 
+                {getGreeting()}, {userProfile.name || "User"}!
               </h1>
               <p className="text-blue-100 text-lg">
                 {userProfile.department || "Department"} Department
               </p>
               <p className="text-blue-200 mt-2">
-                You have {assignedApplications.length + myInterviews.length} item{(assignedApplications.length + myInterviews.length) !== 1 ? 's' : ''} waiting for you today
+                You have {assignedApplications.length + myInterviews.length}{" "}
+                item
+                {assignedApplications.length + myInterviews.length !== 1
+                  ? "s"
+                  : ""}{" "}
+                waiting for you today
               </p>
             </div>
             <div className="hidden md:flex items-center justify-center w-24 h-24 bg-white bg-opacity-20 rounded-full">
@@ -157,13 +191,22 @@ const DepartmentUserDashboard: React.FC = () => {
         {/* Quick Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {quickStatsDisplay.map((stat, idx) => (
-            <div key={idx} className="bg-white rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow">
+            <div
+              key={idx}
+              className="bg-white rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow"
+            >
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600 mb-1">{stat.label}</p>
-                  <h3 className="text-3xl font-bold text-gray-900">{stat.value}</h3>
+                  <p className="text-sm font-medium text-gray-600 mb-1">
+                    {stat.label}
+                  </p>
+                  <h3 className="text-3xl font-bold text-gray-900">
+                    {stat.value}
+                  </h3>
                 </div>
-                <div className={`w-12 h-12 ${stat.color} rounded-lg flex items-center justify-center`}>
+                <div
+                  className={`w-12 h-12 ${stat.color} rounded-lg flex items-center justify-center`}
+                >
                   <stat.icon className="w-6 h-6 text-white" />
                 </div>
               </div>
@@ -175,7 +218,9 @@ const DepartmentUserDashboard: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white rounded-lg shadow-sm p-6">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-semibold text-gray-900">Assigned Applications</h2>
+              <h2 className="text-xl font-semibold text-gray-900">
+                Assigned Applications
+              </h2>
               <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-orange-100 text-orange-800">
                 {assignedApplications.length} Assigned
               </span>
@@ -184,21 +229,24 @@ const DepartmentUserDashboard: React.FC = () => {
             {assignedApplications.length > 0 ? (
               <div className="space-y-4 max-h-[400px] overflow-y-auto">
                 {assignedApplications.map((application) => (
-                  <div key={application.id} className="border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-sm transition-all">
+                  <div
+                    key={application.id}
+                    className="border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-sm transition-all"
+                  >
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-start flex-1">
                         <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3 flex-shrink-0">
                           <FileText className="w-5 h-5 text-blue-600" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h3 className="text-sm font-semibold text-gray-900 mb-1">{application.candidate_name}</h3>
+                          <h3 className="text-sm font-semibold text-gray-900 mb-1">
+                            {application.candidate_name}
+                          </h3>
                           <p className="text-xs text-gray-600 mb-1">
                             Position: {application.job_profile_title}
                           </p>
-                          
                         </div>
                       </div>
-                      
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center text-xs text-gray-500">
@@ -212,8 +260,12 @@ const DepartmentUserDashboard: React.FC = () => {
             ) : (
               <div className="text-center py-12 text-gray-500">
                 <FileText className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-                <p className="text-lg font-medium text-gray-700">No assigned applications</p>
-                <p className="text-sm text-gray-500 mt-1">You don't have any applications assigned to you</p>
+                <p className="text-lg font-medium text-gray-700">
+                  No assigned applications
+                </p>
+                <p className="text-sm text-gray-500 mt-1">
+                  You don't have any applications assigned to you
+                </p>
               </div>
             )}
           </div>
@@ -221,7 +273,9 @@ const DepartmentUserDashboard: React.FC = () => {
           {/* My Interviews */}
           <div className="bg-white rounded-lg shadow-sm p-6">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-semibold text-gray-900">My Interviews</h2>
+              <h2 className="text-xl font-semibold text-gray-900">
+                My Interviews
+              </h2>
               <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
                 {myInterviews.length} Scheduled
               </span>
@@ -230,18 +284,25 @@ const DepartmentUserDashboard: React.FC = () => {
             {myInterviews.length > 0 ? (
               <div className="space-y-4 max-h-[400px] overflow-y-auto">
                 {myInterviews.map((interview) => (
-                  <div key={interview.id} className="border border-gray-200 rounded-lg p-4 hover:border-green-500 hover:shadow-sm transition-all">
+                  <div
+                    key={interview.id}
+                    className="border border-gray-200 rounded-lg p-4 hover:border-green-500 hover:shadow-sm transition-all"
+                  >
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-start flex-1">
                         <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-3 flex-shrink-0">
                           <Users className="w-5 h-5 text-green-600" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h3 className="text-sm font-semibold text-gray-900 mb-1">{interview.candidate_name}</h3>
+                          <h3 className="text-sm font-semibold text-gray-900 mb-1">
+                            {interview.candidate_name}
+                          </h3>
                           <p className="text-xs text-gray-600 mb-1">
                             Position: {interview.job_profile_title}
                           </p>
-                          <p className="text-xs text-gray-500">Date: {interview.interview_date}</p>
+                          <p className="text-xs text-gray-500">
+                            Date: {interview.interview_date}
+                          </p>
                         </div>
                       </div>
                     </div>
@@ -257,8 +318,12 @@ const DepartmentUserDashboard: React.FC = () => {
             ) : (
               <div className="text-center py-12 text-gray-500">
                 <Users className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-                <p className="text-lg font-medium text-gray-700">No interviews scheduled</p>
-                <p className="text-sm text-gray-500 mt-1">You don't have any interviews scheduled</p>
+                <p className="text-lg font-medium text-gray-700">
+                  No interviews scheduled
+                </p>
+                <p className="text-sm text-gray-500 mt-1">
+                  You don't have any interviews scheduled
+                </p>
               </div>
             )}
           </div>
@@ -266,29 +331,43 @@ const DepartmentUserDashboard: React.FC = () => {
 
         {/* Quick Actions */}
         <div className="bg-white rounded-lg shadow-sm p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">
+            Quick Actions
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button className="flex items-center justify-between p-4 text-left hover:bg-gray-50 rounded-lg transition-colors border border-gray-200">
+            <button
+              onClick={() => navigate("/candidates")}
+              className="flex items-center justify-between p-4 text-left hover:bg-gray-50 rounded-lg transition-colors border border-gray-200"
+            >
               <div className="flex items-center">
                 <FileText className="w-5 h-5 text-blue-600 mr-3" />
-                <span className="text-sm font-medium text-gray-700">View All Applications</span>
-              </div>
-              <span className="text-gray-400">→</span>
-            </button>
-            <button className="flex items-center justify-between p-4 text-left hover:bg-gray-50 rounded-lg transition-colors border border-gray-200">
-              <div className="flex items-center">
-                <Users className="w-5 h-5 text-green-600 mr-3" />
-                <span className="text-sm font-medium text-gray-700">My Interview Schedule</span>
+                <span className="text-sm font-medium text-gray-700">
+                  View All Applications
+                </span>
               </div>
               <span className="text-gray-400">→</span>
             </button>
             <button
-              onClick={() => navigate('/settings')}
+              onClick={() => navigate("/candidates")}
+              className="flex items-center justify-between p-4 text-left hover:bg-gray-50 rounded-lg transition-colors border border-gray-200"
+            >
+              <div className="flex items-center">
+                <Users className="w-5 h-5 text-green-600 mr-3" />
+                <span className="text-sm font-medium text-gray-700">
+                  My Interview Schedule
+                </span>
+              </div>
+              <span className="text-gray-400">→</span>
+            </button>
+            <button
+              onClick={() => navigate("/settings")}
               className="flex items-center justify-between p-4 text-left hover:bg-gray-50 rounded-lg transition-colors border border-gray-200"
             >
               <div className="flex items-center">
                 <CheckCircle className="w-5 h-5 text-purple-600 mr-3" />
-                <span className="text-sm font-medium text-gray-700">My Profile</span>
+                <span className="text-sm font-medium text-gray-700">
+                  My Profile
+                </span>
               </div>
               <span className="text-gray-400">→</span>
             </button>

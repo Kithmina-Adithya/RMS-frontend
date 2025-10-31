@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  Mail,
-  Phone,
-  Briefcase,
-  Calendar,
-  CheckCircle,
-} from "lucide-react";
+import { Mail, Phone, Briefcase, Calendar, CheckCircle } from "lucide-react";
 import { authService } from "../../../services/auth";
 
 interface PipelineStep {
@@ -70,16 +64,20 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
   showStatusInfo = true,
 }) => {
   // Debug logging
-  console.log('=== DEBUG INFO ===');
-  console.log('HR_Approval_details:', HR_Approval_details);
-  console.log('DPT_head_Approval_details:', DPT_head_Approval_details);
-  console.log('HR_Approval_details?.HR_approval_status:', HR_Approval_details?.HR_approval_status);
-  console.log('==================');
+  console.log("=== DEBUG INFO ===");
+  console.log("HR_Approval_details:", HR_Approval_details);
+  console.log("DPT_head_Approval_details:", DPT_head_Approval_details);
+  console.log(
+    "HR_Approval_details?.HR_approval_status:",
+    HR_Approval_details?.HR_approval_status
+  );
+  console.log("==================");
 
   const currentUser = authService.getCurrentUser();
   const currentUserRoleId = currentUser?.role_id;
-  console.log('currentUserRoleId:', currentUserRoleId);
+  console.log("currentUserRoleId:", currentUserRoleId);
 
+  const isHR = currentUser?.role_id === 2;
   // Check if current user is the assigned selector
   const isAssignedSelector =
     selectorDetails &&
@@ -88,17 +86,20 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
 
   // Check if HR approval details exist for HR user
   const hasHRAlreadyActed =
-    (HR_Approval_details?.HR_approval_status === "Approved" || 
-     HR_Approval_details?.HR_approval_status === "Not_approved");
-  
-  console.log('hasHRAlreadyActed:', hasHRAlreadyActed);
+    HR_Approval_details?.HR_approval_status === "Approved" ||
+    HR_Approval_details?.HR_approval_status === "Not_approved";
+
+  console.log("hasHRAlreadyActed:", hasHRAlreadyActed);
 
   // Check if Department Head approval details exist for Department Head user
   const hasDeptHeadAlreadyActed =
-    (DPT_head_Approval_details?.DPT_head_approval_status === "Approved" ||
-      DPT_head_Approval_details?.DPT_head_approval_status === "Not_approved");
-  
-  console.log('hasDeptHeadAlreadyActed:', DPT_head_Approval_details?.DPT_head_approval_status);
+    DPT_head_Approval_details?.DPT_head_approval_status === "Approved" ||
+    DPT_head_Approval_details?.DPT_head_approval_status === "Not_approved";
+
+  console.log(
+    "hasDeptHeadAlreadyActed:",
+    DPT_head_Approval_details?.DPT_head_approval_status
+  );
 
   // Determine which buttons to show based on the current step
   const renderActionButtons = () => {
@@ -130,8 +131,8 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
 
     // Interview Processing or Interview Done - Show Schedule button
     if (
-      nextPendingStep?.name === "Interview Processing" ||
-      nextPendingStep?.name === "Interview Done"
+      (nextPendingStep?.name === "Interview Processing" && isHR) ||
+      (nextPendingStep?.name === "Interview Done" && isHR)
     ) {
       return (
         <button
@@ -145,7 +146,7 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
     }
 
     // Recruited step - Show Recruit button
-    if (nextPendingStep?.name === "Recruited") {
+    if (nextPendingStep?.name === "Recruited" && isHR) {
       return (
         <button
           onClick={onRecruitClick}
@@ -215,8 +216,10 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
 
   const dropCandidate = () => {
     // Interview Done with Drop Candidate button
-    if (mainStatus === "Interview_processing" ||
-      mainStatus === "Selected" || mainStatus === "Approved"
+    if (
+      (mainStatus === "Interview_processing" && isHR) ||
+      (mainStatus === "Selected" && isHR) ||
+      (mainStatus === "Approved" && isHR)
     ) {
       return (
         <button
@@ -227,7 +230,7 @@ const CandidateHeaderCard: React.FC<CandidateHeaderCardProps> = ({
         </button>
       );
     }
-  }
+  };
 
   return (
     <div className="bg-gradient-to-r from-blue-50 to-gray-100 rounded-lg p-4 sm:p-6 shadow-sm mb-6">
