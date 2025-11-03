@@ -7,12 +7,13 @@ import {
   Award,
   Target,
   MessageSquare,
+  ExternalLink,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
 
-// Types
+
 type UserProfile = {
   name: string;
   role: string;
@@ -31,6 +32,8 @@ type AssignedApplication = {
   application_id: number;
   candidate_name: string;
   job_profile_title: string;
+  job_profile_id: number;
+  vacancy_id: number;
   status: string;
 };
 
@@ -39,7 +42,7 @@ type Interview = {
   candidate_name: string;
   job_profile_title: string;
   interview_date: string;
-  meeting_link?: string | null;
+  meeting_url?: string | null;
   interview_time_slot: string;
   status?: string;
 };
@@ -51,6 +54,7 @@ type PendingFeedback = {
   interview_date: string;
   interview_time_slot: string;
   application_id: number;
+  vacancy_id: number;
 };
 
 type QuickStat = {
@@ -104,6 +108,7 @@ const DepartmentUserDashboard: React.FC = () => {
           name: userObj.name || userObj.user_name || "User",
           role: userObj.role_name || "Department User",
           department: userObj.department_name || "Department",
+          avatar: userObj.profile_picture_url || undefined,
         });
       }
 
@@ -195,9 +200,17 @@ const DepartmentUserDashboard: React.FC = () => {
                 waiting for you today
               </p>
             </div>
-            <div className="hidden md:flex items-center justify-center w-24 h-24 bg-white bg-opacity-20 rounded-full">
-              <Award className="w-12 h-12 text-white" />
-            </div>
+            <div className="hidden md:flex items-center justify-center w-24 h-24 bg-white bg-opacity-20 rounded-full overflow-hidden">
+  {userProfile.avatar ? (
+    <img
+      src={userProfile.avatar}
+      alt={userProfile.name}
+      className="w-full h-full object-cover"
+    />
+  ) : (
+    <Award className="w-12 h-12 text-white" />
+  )}
+</div>
           </div>
         </div>
       </div>
@@ -246,6 +259,7 @@ const DepartmentUserDashboard: React.FC = () => {
                 {assignedApplications.map((app) => (
                   <div
                     key={app.application_id}
+                    onClick={() => navigate(`/candidates/candidatesDetails/${app.vacancy_id}`)}
                     className="border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-sm transition-all"
                   >
                     <div className="flex items-start">
@@ -305,13 +319,28 @@ const DepartmentUserDashboard: React.FC = () => {
                         </p>
                         <p className="text-xs text-gray-500 mt-1">
                           Date:{" "}
-                          {new Date(interview.interview_date).toLocaleDateString()}{" "}
+                          {new Date(
+                            interview.interview_date
+                          ).toLocaleDateString()}{" "}
                           ({interview.interview_time_slot})
                         </p>
                         <p className="text-xs text-gray-500">
                           Status: {interview.status}
                         </p>
                       </div>
+                    </div>
+                    <div className="pl-12">
+                      {interview.meeting_url && (
+                        <a
+                          href={interview.meeting_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-green-600 bg-green-100 hover:bg-green-200 rounded-md transition-colors"
+                        >
+                          <ExternalLink className="w-3 h-3 mr-1" />
+                          Join Interview
+                        </a>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -339,6 +368,7 @@ const DepartmentUserDashboard: React.FC = () => {
                 {pendingFeedback.map((fb) => (
                   <div
                     key={fb.interview_id}
+                    onClick={() => navigate(`/candidates/candidatesDetails/${fb.vacancy_id}`)}
                     className="border border-gray-200 rounded-lg p-4 hover:border-yellow-500 hover:shadow-sm transition-all"
                   >
                     <div className="flex items-start">
@@ -354,8 +384,8 @@ const DepartmentUserDashboard: React.FC = () => {
                         </p>
                         <p className="text-xs text-gray-500 mt-1">
                           Date:{" "}
-                          {new Date(fb.interview_date).toLocaleDateString()}{" "}
-                          ({fb.interview_time_slot})
+                          {new Date(fb.interview_date).toLocaleDateString()} (
+                          {fb.interview_time_slot})
                         </p>
                       </div>
                     </div>

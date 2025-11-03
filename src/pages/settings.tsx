@@ -50,7 +50,7 @@ const ProfileManagement: React.FC = () => {
   useEffect(() => {
     const fetchUserProfile = async () => {
       try {
-        // ✅ Get user info and token from localStorage
+        // Get user info and token from localStorage
         const userData = JSON.parse(localStorage.getItem("user") || "{}");
         const userId = userData.id || userData.userId;
         const token = localStorage.getItem("authToken");
@@ -65,12 +65,12 @@ const ProfileManagement: React.FC = () => {
           return;
         }
 
-        // ✅ Fetch the specific user with authorization
+        // Fetch the specific user with authorization
         const response = await api.get(`/users/${userId}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
-        // ✅ Handle response data properly
+        // Handle response data properly
         if (response.data?.success && response.data.data) {
           const user = response.data.data;
 
@@ -113,43 +113,81 @@ const ProfileManagement: React.FC = () => {
         return;
       }
 
+      // Create preview immediately
       const reader = new FileReader();
       reader.onloadend = () => {
-        const result = reader.result as string;
-        setPreviewImage(result);
-        // Here you would typically upload to your API
-        uploadProfilePicture(result);
+        setPreviewImage(reader.result as string);
       };
       reader.readAsDataURL(file);
+
+      // Upload the actual file (not base64)
+      uploadProfilePicture(file);
     }
   };
 
   // Upload profile picture to API
-  const uploadProfilePicture = async (imageData: string) => {
+  const uploadProfilePicture = async (file: File) => {
     try {
-      // Simulated API call
-      // const response = await api.post("/user/profile-picture",
-      //   { profilePicture: imageData },
-      //   { headers: { Authorization: `Bearer ${token}` } }
-      // );
+      // Get userId and token
+      const userData = JSON.parse(localStorage.getItem("user") || "{}");
+      const userId = userData.id || userData.userId;
+      const token = localStorage.getItem("authToken");
 
-      // Update local profile
-      setProfile((prev) => ({ ...prev, profilePicture: imageData }));
-      showNotificationMessage(
-        "Profile picture updated successfully!",
-        "success"
+      if (!userId || !token) {
+        showNotificationMessage("Authentication required", "error");
+        return;
+      }
+
+      // Create FormData for file upload
+      const formData = new FormData();
+      formData.append("profilePicture", file);
+
+      // Upload to API
+      const response = await api.post(
+        `/users/${userId}/profilePicture`,
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
       );
 
-      // Update localStorage
-      const userStr = localStorage.getItem("user");
-      if (userStr) {
-        const user = JSON.parse(userStr);
-        user.profilePicture = imageData;
-        localStorage.setItem("user", JSON.stringify(user));
+      if (response.data?.success) {
+        // Update preview with the returned URL from server
+        const profilePictureUrl = response.data.data?.profile_picture_url || "";
+
+        if (profilePictureUrl) {
+          setProfile((prev) => ({
+            ...prev,
+            profilePicture: profilePictureUrl,
+          }));
+        }
+
+        showNotificationMessage(
+          "Profile picture updated successfully!",
+          "success"
+        );
+
+        // Update localStorage
+        const userStr = localStorage.getItem("user");
+        if (userStr) {
+          const user = JSON.parse(userStr);
+          user.profilePicture = profilePictureUrl;
+          localStorage.setItem("user", JSON.stringify(user));
+        }
+      } else {
+        showNotificationMessage(
+          response.data?.message || "Failed to update profile picture",
+          "error"
+        );
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error uploading profile picture:", error);
-      showNotificationMessage("Failed to update profile picture", "error");
+      const errorMessage =
+        error.response?.data?.message || "Failed to update profile picture";
+      showNotificationMessage(errorMessage, "error");
     }
   };
 
@@ -215,7 +253,7 @@ const ProfileManagement: React.FC = () => {
     if (hasError) return;
 
     try {
-      // ✅ Get userId and token from localStorage
+      // Get userId and token from localStorage
       const userData = JSON.parse(localStorage.getItem("user") || "{}");
       const userId = userData.id || userData.userId;
       const token = localStorage.getItem("authToken");
@@ -233,7 +271,7 @@ const ProfileManagement: React.FC = () => {
         return;
       }
 
-      // ✅ Call backend using your api service (base URL already handled)
+      // Call backend using your api service (base URL already handled)
       const response = await api.post(
         "/users/ChangePassword",
         {
@@ -249,7 +287,7 @@ const ProfileManagement: React.FC = () => {
         }
       );
 
-      // ✅ Handle success
+      // Handle success
       if (response.data && response.data.success) {
         showNotificationMessage("Password changed successfully!", "success");
 
@@ -381,7 +419,7 @@ const ProfileManagement: React.FC = () => {
               <div className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
                 {previewImage ? (
                   <img
-                    src={previewImage}
+                    src={previewImage || profile.profilePicture}
                     alt="Profile"
                     className="w-full h-full object-cover"
                   />

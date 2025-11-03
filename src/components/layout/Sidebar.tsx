@@ -21,7 +21,6 @@ import {
 import orelLogo from "../../assets/images/sidebar/rmsLogo.jpg";
 import smallLogo from "../../assets/images/sidebar/rmsMiniLogo.jpeg";
 import { authService } from "../../services/auth";
-import avatar from "../../assets/images/avatar.png";
 import api from "../../services/api";
 import { useUnsavedChangesContext } from "../UnsavedChangesContext";
 
@@ -155,6 +154,7 @@ const Sidebar = () => {
         setShowProfileModal(false);
       }
     };
+    console.log("profile URL", currentUser.profile_picture_url);
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
@@ -330,7 +330,7 @@ const Sidebar = () => {
               }`}
             >
               <img
-                src={currentUser?.profile_picture_url || avatar}
+                src={`${currentUser.profile_picture_url}?t=${Date.now()}`} 
                 alt="Profile"
                 className="h-10 w-10 rounded-full border-2 border-gray-200"
               />

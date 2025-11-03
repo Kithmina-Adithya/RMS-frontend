@@ -58,6 +58,8 @@ const PendingComponent: React.FC<PendingComponentProps> = ({
   const navigate = useNavigate();
   const currentUser = authService.getCurrentUser();
 
+   const isHR = currentUser?.role_id === 2;
+
   // Show notification function
   const showNotificationBanner = (message: string, type: "success" | "error") => {
     setNotificationMessage(message);
@@ -339,6 +341,7 @@ const PendingComponent: React.FC<PendingComponentProps> = ({
           ))}
         </select>
 
+{isHR && (
         <button
           onClick={handleAssignCVs}
           disabled={assigningCVs || !jobProfileId}
@@ -349,6 +352,7 @@ const PendingComponent: React.FC<PendingComponentProps> = ({
           <FileCheck className="w-4 h-4" />
           {assigningCVs ? "Assigning..." : "Assign CVs"}
         </button>
+        )}
 
         <button
           onClick={resetFilters}
