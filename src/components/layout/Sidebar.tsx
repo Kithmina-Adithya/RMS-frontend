@@ -233,8 +233,9 @@ const Sidebar = () => {
       )}
 
       <div
-        className={`${isCollapsed ? "w-20" : "w-64"
-          } min-h-screen bg-white flex flex-col relative transition-all duration-300 shadow-md`}
+        className={`${
+          isCollapsed ? "w-20" : "w-64"
+        } min-h-screen bg-white flex flex-col relative transition-all duration-300 shadow-md`}
       >
         {/* Collapse Button */}
         <button
@@ -242,8 +243,9 @@ const Sidebar = () => {
           className="absolute -right-3 top-4 bg-white rounded-full p-2 border border-gray-200 shadow-md z-50"
         >
           <ChevronLeft
-            className={`h-4 w-4 text-gray-600 transform transition-transform duration-300 ${isCollapsed ? "rotate-180" : ""
-              }`}
+            className={`h-4 w-4 text-gray-600 transform transition-transform duration-300 ${
+              isCollapsed ? "rotate-180" : ""
+            }`}
           />
         </button>
 
@@ -281,11 +283,13 @@ const Sidebar = () => {
                   key={item.path}
                   href={item.path}
                   onClick={(e) => handleNavigation(item.path, e)}
-                  className={`flex items-center ${isCollapsed ? "px-3 justify-center" : "px-4"
-                    } py-2.5 text-gray-700 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${location.pathname === item.path
+                  className={`flex items-center ${
+                    isCollapsed ? "px-3 justify-center" : "px-4"
+                  } py-2.5 text-gray-700 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${
+                    location.pathname === item.path
                       ? "text-blue-700 bg-blue-50 border-l-4 border-red-500 rounded-lg"
                       : ""
-                    }`}
+                  }`}
                 >
                   <item.icon className="h-5 w-5 min-w-[20px]" />
                   {!isCollapsed && (
@@ -305,16 +309,18 @@ const Sidebar = () => {
                   if (isCollapsed) setIsCollapsed(false);
                   setIsSystemOpen(!isSystemOpen);
                 }}
-                className={`w-full flex items-center ${isCollapsed ? "px-3 justify-center" : "px-4"
-                  } py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl`}
+                className={`w-full flex items-center ${
+                  isCollapsed ? "px-3 justify-center" : "px-4"
+                } py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl`}
               >
                 <SlidersHorizontal className="h-5 w-5 min-w-[20px]" />
                 {!isCollapsed && (
                   <>
                     <span className="text-sm ml-3">System Management</span>
                     <ChevronDown
-                      className={`ml-auto h-4 w-4 transform transition-transform ${isSystemOpen ? "rotate-180" : ""
-                        }`}
+                      className={`ml-auto h-4 w-4 transform transition-transform ${
+                        isSystemOpen ? "rotate-180" : ""
+                      }`}
                     />
                   </>
                 )}
@@ -329,10 +335,11 @@ const Sidebar = () => {
                         key={item.path}
                         href={item.path}
                         onClick={(e) => handleNavigation(item.path, e)}
-                        className={`flex items-center px-4 py-2 text-sm text-gray-500 hover:bg-blue-50 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${location.pathname === item.path
+                        className={`flex items-center px-4 py-2 text-sm text-gray-500 hover:bg-blue-50 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${
+                          location.pathname === item.path
                             ? "text-blue-700 bg-blue-50 border-l-4 border-red-500 rounded-lg"
                             : ""
-                          }`}
+                        }`}
                       >
                         <item.icon className="h-4 w-4 mr-3" />
                         {item.label}
@@ -356,8 +363,9 @@ const Sidebar = () => {
           <div className="border border-gray-200 rounded-lg">
             <button
               onClick={() => setShowProfileModal(!showProfileModal)}
-              className={`w-full p-1 flex items-center ${isCollapsed ? "justify-center" : ""
-                }`}
+              className={`w-full p-1 flex items-center ${
+                isCollapsed ? "justify-center" : ""
+              }`}
             >
               {profilePictureUrl && !imageError ? (
                 <img

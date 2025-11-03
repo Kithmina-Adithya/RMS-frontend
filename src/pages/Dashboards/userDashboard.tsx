@@ -13,7 +13,6 @@ import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
 
-
 type UserProfile = {
   name: string;
   role: string;
@@ -209,17 +208,17 @@ const DepartmentUserDashboard: React.FC = () => {
               </p>
             </div>
             <div className="hidden md:flex items-center justify-center w-24 h-24 bg-white bg-opacity-20 rounded-full overflow-hidden">
-  {userProfile.avatar && !imageError ? (
-    <img
-      src={userProfile.avatar}
-      alt={userProfile.name}
-      className="w-full h-full object-cover"
-      onError={() => setImageError(true)}
-    />
-  ) : (
-    <User className="w-12 h-12 text-white" />
-  )}
-</div>
+              {userProfile.avatar && !imageError ? (
+                <img
+                  src={userProfile.avatar}
+                  alt={userProfile.name}
+                  className="w-full h-full object-cover"
+                  onError={() => setImageError(true)}
+                />
+              ) : (
+                <User className="w-12 h-12 text-white" />
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -268,7 +267,11 @@ const DepartmentUserDashboard: React.FC = () => {
                 {assignedApplications.map((app) => (
                   <div
                     key={app.application_id}
-                    onClick={() => navigate(`/candidates/candidatesDetails/${app.vacancy_id}`)}
+                    onClick={() =>
+                      navigate(
+                        `/candidates/candidatesDetails/${app.vacancy_id}`
+                      )
+                    }
                     className="border border-gray-200 rounded-lg p-4 hover:border-blue-500 hover:shadow-sm transition-all"
                   >
                     <div className="flex items-start">
@@ -377,7 +380,9 @@ const DepartmentUserDashboard: React.FC = () => {
                 {pendingFeedback.map((fb) => (
                   <div
                     key={fb.interview_id}
-                    onClick={() => navigate(`/candidates/candidatesDetails/${fb.vacancy_id}`)}
+                    onClick={() =>
+                      navigate(`/candidates/candidatesDetails/${fb.vacancy_id}`)
+                    }
                     className="border border-gray-200 rounded-lg p-4 hover:border-yellow-500 hover:shadow-sm transition-all"
                   >
                     <div className="flex items-start">
