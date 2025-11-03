@@ -1,5 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { Search, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Search,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+} from "lucide-react";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
 import { useNavigate } from "react-router-dom";
@@ -123,6 +129,11 @@ const RecruitedComponent: React.FC<RecruitedComponentProps> = ({
     }
     return pages;
   };
+  const resetFilters = () => {
+    setSearchTerm("");
+
+    setCurrentPage(1);
+  };
 
   return (
     <div className="bg-white rounded-lg shadow">
@@ -135,17 +146,24 @@ const RecruitedComponent: React.FC<RecruitedComponentProps> = ({
       )}
 
       {/* Search Bar */}
-      <div className="p-4 border-b">
-        <div className="relative max-w-xs">
+      <div className="p-4 flex flex-wrap gap-4 items-center border-b bg-white">
+        <div className="flex-1 min-w-[200px] relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
           <input
             type="text"
-            placeholder="Search by name or email"
+            placeholder="Search by name"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
+
+        <button
+          onClick={resetFilters}
+          className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
+        >
+          <RotateCcw className="w-4 h-4" /> Reset
+        </button>
       </div>
 
       {/* Table */}

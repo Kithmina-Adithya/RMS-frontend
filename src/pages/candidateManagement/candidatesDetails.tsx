@@ -8,10 +8,12 @@ import InterviewDoneComponent from "./interviewDoneComponent";
 import ApprovedComponent from "./approvedComponent";
 import RecruitedComponent from "./recruitedComponent";
 import RejectedComponent from "./rejectedComponent";
+import api from "../../services/api";
 
 const CandidatesDetails = () => {
   const [activeTab, setActiveTab] = useState("");
   const [jobProfileTitle, setJobProfileTitle] = useState<string>("");
+  const [jobProfileId, setJobProfileId] = useState<number | undefined>(undefined);
 
   // Track which tabs have data
   const [tabsWithData, setTabsWithData] = useState<Record<string, boolean>>({});
@@ -27,7 +29,20 @@ const CandidatesDetails = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const { vacancyId, jobProfileTitle: passedTitle } = location.state || {};
+  const { vacancyId, jobProfileTitle: passedTitle, jobProfileId: passedJobProfileId } = location.state || {};
+
+  // Fetch vacancy details to get job_profile_id
+  const fetchVacancyDetails = async (vId: string) => {
+    try {
+      const response = await api.get(`/vacancy/${vId}`);
+      if (response.data?.success && response.data?.data?.job_profile_id) {
+        setJobProfileId(response.data.data.job_profile_id);
+        console.log("Job Profile ID fetched:", response.data.data.job_profile_id);
+      }
+    } catch (error) {
+      console.error("Error fetching vacancy details:", error);
+    }
+  };
 
   useEffect(() => {
     if (!vacancyId && !id) {
@@ -36,6 +51,17 @@ const CandidatesDetails = () => {
     }
 
     setJobProfileTitle(passedTitle || "Candidates");
+    
+    // If jobProfileId was passed in state, use it
+    if (passedJobProfileId) {
+      setJobProfileId(passedJobProfileId);
+    } else {
+      // Otherwise, fetch it from the API
+      const vId = vacancyId || id;
+      if (vId) {
+        fetchVacancyDetails(vId);
+      }
+    }
 
     // Get user data from localStorage
     const userStr = localStorage.getItem("user");
@@ -82,7 +108,7 @@ const CandidatesDetails = () => {
         setActiveTab("Pending");
       }
     }
-  }, [vacancyId, passedTitle, id, navigate]);
+  }, [vacancyId, passedTitle, passedJobProfileId, id, navigate]);
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -124,7 +150,6 @@ const CandidatesDetails = () => {
         </div>
 
         {/* Tab Content */}
-        {/* Tab Content */}
         <div className="bg-white rounded-lg shadow-sm">
           {filteredTabs.map((tab) => {
             const TabComponent = tab.component;
@@ -136,6 +161,7 @@ const CandidatesDetails = () => {
                 <TabComponent
                   vacancyId={vacancyId || id}
                   jobProfileTitle={jobProfileTitle}
+                  jobProfileId={jobProfileId}
                   onDataStatusChange={(hasData: boolean) =>
                     handleDataStatus(tab.name, hasData)
                   }

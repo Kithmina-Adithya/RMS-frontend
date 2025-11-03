@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { Edit, Trash2, Calendar, X, Search, Plus } from "lucide-react";
+import { Edit, Trash2, Calendar, X, Search, Plus, FileCheck } from "lucide-react";
 import { authService } from "../../services/auth";
 import api from "../../services/api";
 import CloseVacancyModal from "./closeVacancy";
@@ -617,6 +617,7 @@ const VacancyDetailsPage: React.FC = () => {
                           }
                           className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-2 rounded-lg flex items-center space-x-2 transition-colors"
                         >
+                          <FileCheck className="w-4 h-4" />
                           <span>Assign CVs</span>
                         </button>
                       )}
