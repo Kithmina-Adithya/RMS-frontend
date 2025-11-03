@@ -4,10 +4,10 @@ import {
   Clock,
   FileText,
   Users,
-  Award,
   Target,
   MessageSquare,
   ExternalLink,
+  User,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
@@ -86,6 +86,7 @@ const DepartmentUserDashboard: React.FC = () => {
   const [myInterviews, setMyInterviews] = useState<Interview[]>([]);
   const [pendingFeedback, setPendingFeedback] = useState<PendingFeedback[]>([]);
   const [loading, setLoading] = useState(true);
+  const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
     fetchUserDashboardData();
@@ -101,6 +102,13 @@ const DepartmentUserDashboard: React.FC = () => {
         return;
       }
 
+      // Fetch user profile from API to get profile picture
+      const userResponse = await api.get(`/users/${currentUser.id}`);
+      let profilePictureUrl = undefined;
+      if (userResponse.data?.success && userResponse.data.data) {
+        profilePictureUrl = userResponse.data.data.profile_picture_url;
+      }
+
       const userData = localStorage.getItem("user");
       if (userData) {
         const userObj = JSON.parse(userData);
@@ -108,7 +116,7 @@ const DepartmentUserDashboard: React.FC = () => {
           name: userObj.name || userObj.user_name || "User",
           role: userObj.role_name || "Department User",
           department: userObj.department_name || "Department",
-          avatar: userObj.profile_picture_url || undefined,
+          avatar: profilePictureUrl,
         });
       }
 
@@ -201,14 +209,15 @@ const DepartmentUserDashboard: React.FC = () => {
               </p>
             </div>
             <div className="hidden md:flex items-center justify-center w-24 h-24 bg-white bg-opacity-20 rounded-full overflow-hidden">
-  {userProfile.avatar ? (
+  {userProfile.avatar && !imageError ? (
     <img
       src={userProfile.avatar}
       alt={userProfile.name}
       className="w-full h-full object-cover"
+      onError={() => setImageError(true)}
     />
   ) : (
-    <Award className="w-12 h-12 text-white" />
+    <User className="w-12 h-12 text-white" />
   )}
 </div>
           </div>

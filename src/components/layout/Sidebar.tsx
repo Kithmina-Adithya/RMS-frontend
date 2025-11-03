@@ -88,6 +88,10 @@ const Sidebar = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  const [profilePictureUrl, setProfilePictureUrl] = useState<string | null>(
+    null
+  );
   //for unsaved changes
   const { checkUnsavedChanges } = useUnsavedChangesContext();
 
@@ -145,6 +149,41 @@ const Sidebar = () => {
   };
 
   const profileRef = useRef<HTMLDivElement>(null);
+
+  // Fetch profile picture from API
+  const fetchProfilePicture = async () => {
+    try {
+      const userId = currentUser?.id || currentUser?.user_id;
+      if (userId) {
+        const response = await api.get(`/users/${userId}`);
+        setProfilePictureUrl(response.data.data?.profile_picture_url);
+        setImageError(false); // Reset error state when new URL is fetched
+      }
+    } catch (error) {
+      console.error("Failed to fetch profile picture:", error);
+      setProfilePictureUrl(null);
+      setImageError(true);
+    }
+  };
+
+  useEffect(() => {
+    if (currentUser) {
+      fetchProfilePicture();
+    }
+  }, [currentUser]);
+
+  // Refresh profile picture when window gains focus (e.g., after updating in settings)
+  useEffect(() => {
+    const handleFocus = () => {
+      if (currentUser) {
+        fetchProfilePicture();
+      }
+    };
+
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [currentUser]);
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -154,7 +193,6 @@ const Sidebar = () => {
         setShowProfileModal(false);
       }
     };
-    console.log("profile URL", currentUser.profile_picture_url);
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
@@ -195,9 +233,8 @@ const Sidebar = () => {
       )}
 
       <div
-        className={`${
-          isCollapsed ? "w-20" : "w-64"
-        } min-h-screen bg-white flex flex-col relative transition-all duration-300 shadow-md`}
+        className={`${isCollapsed ? "w-20" : "w-64"
+          } min-h-screen bg-white flex flex-col relative transition-all duration-300 shadow-md`}
       >
         {/* Collapse Button */}
         <button
@@ -205,9 +242,8 @@ const Sidebar = () => {
           className="absolute -right-3 top-4 bg-white rounded-full p-2 border border-gray-200 shadow-md z-50"
         >
           <ChevronLeft
-            className={`h-4 w-4 text-gray-600 transform transition-transform duration-300 ${
-              isCollapsed ? "rotate-180" : ""
-            }`}
+            className={`h-4 w-4 text-gray-600 transform transition-transform duration-300 ${isCollapsed ? "rotate-180" : ""
+              }`}
           />
         </button>
 
@@ -245,13 +281,11 @@ const Sidebar = () => {
                   key={item.path}
                   href={item.path}
                   onClick={(e) => handleNavigation(item.path, e)}
-                  className={`flex items-center ${
-                    isCollapsed ? "px-3 justify-center" : "px-4"
-                  } py-2.5 text-gray-700 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${
-                    location.pathname === item.path
+                  className={`flex items-center ${isCollapsed ? "px-3 justify-center" : "px-4"
+                    } py-2.5 text-gray-700 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${location.pathname === item.path
                       ? "text-blue-700 bg-blue-50 border-l-4 border-red-500 rounded-lg"
                       : ""
-                  }`}
+                    }`}
                 >
                   <item.icon className="h-5 w-5 min-w-[20px]" />
                   {!isCollapsed && (
@@ -271,18 +305,16 @@ const Sidebar = () => {
                   if (isCollapsed) setIsCollapsed(false);
                   setIsSystemOpen(!isSystemOpen);
                 }}
-                className={`w-full flex items-center ${
-                  isCollapsed ? "px-3 justify-center" : "px-4"
-                } py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl`}
+                className={`w-full flex items-center ${isCollapsed ? "px-3 justify-center" : "px-4"
+                  } py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl`}
               >
                 <SlidersHorizontal className="h-5 w-5 min-w-[20px]" />
                 {!isCollapsed && (
                   <>
                     <span className="text-sm ml-3">System Management</span>
                     <ChevronDown
-                      className={`ml-auto h-4 w-4 transform transition-transform ${
-                        isSystemOpen ? "rotate-180" : ""
-                      }`}
+                      className={`ml-auto h-4 w-4 transform transition-transform ${isSystemOpen ? "rotate-180" : ""
+                        }`}
                     />
                   </>
                 )}
@@ -297,11 +329,10 @@ const Sidebar = () => {
                         key={item.path}
                         href={item.path}
                         onClick={(e) => handleNavigation(item.path, e)}
-                        className={`flex items-center px-4 py-2 text-sm text-gray-500 hover:bg-blue-50 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${
-                          location.pathname === item.path
+                        className={`flex items-center px-4 py-2 text-sm text-gray-500 hover:bg-blue-50 hover:rounded-lg mt-1 hover:bg-blue-50 hover:border-l-4 hover:border-red-500 px-6 flex items-center space-x-3 w-full ${location.pathname === item.path
                             ? "text-blue-700 bg-blue-50 border-l-4 border-red-500 rounded-lg"
                             : ""
-                        }`}
+                          }`}
                       >
                         <item.icon className="h-4 w-4 mr-3" />
                         {item.label}
@@ -325,15 +356,19 @@ const Sidebar = () => {
           <div className="border border-gray-200 rounded-lg">
             <button
               onClick={() => setShowProfileModal(!showProfileModal)}
-              className={`w-full p-1 flex items-center ${
-                isCollapsed ? "justify-center" : ""
-              }`}
+              className={`w-full p-1 flex items-center ${isCollapsed ? "justify-center" : ""
+                }`}
             >
-              <img
-                src={`${currentUser.profile_picture_url}?t=${Date.now()}`} 
-                alt="Profile"
-                className="h-10 w-10 rounded-full border-2 border-gray-200"
-              />
+              {profilePictureUrl && !imageError ? (
+                <img
+                  src={`${profilePictureUrl}?t=${Date.now()}`}
+                  alt="Profile"
+                  className="h-10 w-10 rounded-full border-2 border-gray-200"
+                  onError={() => setImageError(true)}
+                />
+              ) : (
+                <User className="w-10 h-10 text-gray-400" />
+              )}
               {!isCollapsed && (
                 <div className="ml-3 flex-1">
                   <p className="text-sm font-medium text-gray-700">
