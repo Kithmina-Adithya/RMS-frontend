@@ -39,6 +39,10 @@ const ProfileManagement: React.FC = () => {
     confirmPassword: "",
   });
 
+  const [passwordValidations, setPasswordValidations] = useState<
+    { message: string; status: "green" | "red" | "grey" }[]
+  >([]);
+
   const [showNotification, setShowNotification] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState("");
   const [notificationType, setNotificationType] = useState<"success" | "error">(
@@ -191,6 +195,33 @@ const ProfileManagement: React.FC = () => {
     }
   };
 
+  // Get password validations
+  const getPasswordValidations = (password: string): { message: string; status: "green" | "red" | "grey" }[] => {
+    const validations = [
+      {
+        message: "Password must be at least 8 characters long",
+        status: (password.length >= 8 ? "green" : password.length > 0 ? "red" : "grey") as "green" | "red" | "grey",
+      },
+      {
+        message: "Password must contain at least one uppercase letter",
+        status: (/[A-Z]/.test(password) ? "green" : password.length > 0 ? "red" : "grey") as "green" | "red" | "grey",
+      },
+      {
+        message: "Password must contain at least one lowercase letter",
+        status: (/[a-z]/.test(password) ? "green" : password.length > 0 ? "red" : "grey") as "green" | "red" | "grey",
+      },
+      {
+        message: "Password must contain at least one number",
+        status: (/[0-9]/.test(password) ? "green" : password.length > 0 ? "red" : "grey") as "green" | "red" | "grey",
+      },
+      {
+        message: "Password must contain at least one special character (!@#$%^&*)",
+        status: (/[!@#$%^&*]/.test(password) ? "green" : password.length > 0 ? "red" : "grey") as "green" | "red" | "grey",
+      },
+    ];
+    return validations;
+  };
+
   // Validate password
   const validatePassword = (password: string): string => {
     if (password.length < 8) {
@@ -341,19 +372,17 @@ const ProfileManagement: React.FC = () => {
             }}
           >
             <div
-              className={`${
-                notificationType === "success"
-                  ? "bg-green-100 border-green-500"
-                  : "bg-red-100 border-red-500"
-              } border-l-4 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded`}
+              className={`${notificationType === "success"
+                ? "bg-green-100 border-green-500"
+                : "bg-red-100 border-red-500"
+                } border-l-4 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded`}
             >
               <div className="flex-shrink-0">
                 <div
-                  className={`w-6 h-6 ${
-                    notificationType === "success"
-                      ? "bg-green-500"
-                      : "bg-red-500"
-                  } rounded-full flex items-center justify-center`}
+                  className={`w-6 h-6 ${notificationType === "success"
+                    ? "bg-green-500"
+                    : "bg-red-500"
+                    } rounded-full flex items-center justify-center`}
                 >
                   {notificationType === "success" ? (
                     <svg
@@ -374,11 +403,10 @@ const ProfileManagement: React.FC = () => {
               </div>
               <div className="flex-1">
                 <p
-                  className={`${
-                    notificationType === "success"
-                      ? "text-green-800"
-                      : "text-red-800"
-                  } font-medium text-sm`}
+                  className={`${notificationType === "success"
+                    ? "text-green-800"
+                    : "text-red-800"
+                    } font-medium text-sm`}
                 >
                   {notificationMessage}
                 </p>
@@ -531,7 +559,10 @@ const ProfileManagement: React.FC = () => {
             </div>
             {!showChangePassword && (
               <button
-                onClick={() => setShowChangePassword(true)}
+                onClick={() => {
+                  setShowChangePassword(true);
+                  setPasswordValidations(getPasswordValidations(""));
+                }}
                 className="flex items-center space-x-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
               >
                 <Lock className="w-4 h-4" />
@@ -558,11 +589,10 @@ const ProfileManagement: React.FC = () => {
                           currentPassword: e.target.value,
                         }))
                       }
-                      className={`w-full px-4 py-2 border ${
-                        passwordErrors.currentPassword
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
+                      className={`w-full px-4 py-2 border ${passwordErrors.currentPassword
+                        ? "border-red-500"
+                        : "border-gray-300"
+                        } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
                       placeholder="Enter current password"
                     />
                     <button
@@ -595,17 +625,18 @@ const ProfileManagement: React.FC = () => {
                     <input
                       type={showNewPassword ? "text" : "password"}
                       value={passwordData.newPassword}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const newPassword = e.target.value;
                         setPasswordData((prev) => ({
                           ...prev,
-                          newPassword: e.target.value,
-                        }))
-                      }
-                      className={`w-full px-4 py-2 border ${
-                        passwordErrors.newPassword
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
+                          newPassword,
+                        }));
+                        setPasswordValidations(getPasswordValidations(newPassword));
+                      }}
+                      className={`w-full px-4 py-2 border ${passwordErrors.newPassword
+                        ? "border-red-500"
+                        : "border-gray-300"
+                        } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
                       placeholder="Enter new password"
                     />
                     <button
@@ -620,11 +651,6 @@ const ProfileManagement: React.FC = () => {
                       )}
                     </button>
                   </div>
-                  {passwordErrors.newPassword && (
-                    <p className="mt-1 text-sm text-red-500">
-                      {passwordErrors.newPassword}
-                    </p>
-                  )}
                 </div>
 
                 {/* Confirm Password */}
@@ -642,11 +668,10 @@ const ProfileManagement: React.FC = () => {
                           confirmPassword: e.target.value,
                         }))
                       }
-                      className={`w-full px-4 py-2 border ${
-                        passwordErrors.confirmPassword
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
+                      className={`w-full px-4 py-2 border ${passwordErrors.confirmPassword
+                        ? "border-red-500"
+                        : "border-gray-300"
+                        } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
                       placeholder="Confirm new password"
                     />
                     <button
@@ -663,6 +688,23 @@ const ProfileManagement: React.FC = () => {
                       )}
                     </button>
                   </div>
+                  {passwordValidations.length > 0 && (
+                    <div className="mt-4 space-y-1">
+                      {passwordValidations.map((validation, index) => (
+                        <p
+                          key={index}
+                          className={`text-sm ${validation.status === "green"
+                            ? "text-green-600"
+                            : validation.status === "red"
+                              ? "text-red-600"
+                              : "text-gray-600"
+                            }`}
+                        >
+                          {validation.message}
+                        </p>
+                      ))}
+                    </div>
+                  )}
                   {passwordErrors.confirmPassword && (
                     <p className="mt-1 text-sm text-red-500">
                       {passwordErrors.confirmPassword}
