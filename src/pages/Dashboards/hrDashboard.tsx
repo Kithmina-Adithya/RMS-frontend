@@ -1,8 +1,19 @@
 import React, { useState, useEffect } from "react";
-import { Briefcase, FileText, Users, UserCheck, Calendar, TrendingUp, TrendingDown, Clock, ExternalLink } from "lucide-react";
+import {
+  Briefcase,
+  FileText,
+  Users,
+  UserCheck,
+  Calendar,
+  TrendingUp,
+  TrendingDown,
+  Clock,
+  ExternalLink,
+} from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import api from "../../services/api";
 import { authService } from "../../services/auth";
+import { useNavigate } from "react-router-dom";
 
 // Types
 type QuickStats = {
@@ -68,6 +79,7 @@ const HRDashboard: React.FC = () => {
   const [stages, setStages] = useState<StageData[]>([]);
   const [activeVacancies, setActiveVacancies] = useState<ActiveVacancy[]>([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchHRDashboardData();
@@ -85,8 +97,6 @@ const HRDashboard: React.FC = () => {
       }
       const response = await api.get(`/dashboard/HR/${currentUser.id}`);
 
-    
-
       if (response.data.success) {
         const dashboardData = response.data.data;
 
@@ -101,36 +111,39 @@ const HRDashboard: React.FC = () => {
         });
 
         // Map interview calendar
-        setInterviews(dashboardData.interview_calendar.map((interview: any) => ({
-          id: interview.job_profile_id.toString(),
-          position: interview.job_profile_title,
-          date: new Date(interview.interview_date).toLocaleDateString(),
-          timeSlot: interview.interview_time_slot,
-          interviewLink: interview.interview_link,
-          interviewers: interview.interviewers || [],
-        })));
+        setInterviews(
+          dashboardData.interview_calendar.map((interview: any) => ({
+            id: interview.job_profile_id.toString(),
+            position: interview.job_profile_title,
+            date: new Date(interview.interview_date).toLocaleDateString(),
+            timeSlot: interview.interview_time_slot,
+            interviewLink: interview.interview_link,
+            interviewers: interview.interviewers || [],
+          }))
+        );
 
         // Map recruitment stages - aggregate across all job profiles
         const stageAggregates: { [key: string]: number } = {};
         dashboardData.recruitment_stages.forEach((profile: any) => {
           Object.entries(profile.stages).forEach(([stageName, count]) => {
-            const formattedStageName = stageName.replace(/_/g, ' ');
-            stageAggregates[formattedStageName] = (stageAggregates[formattedStageName] || 0) + (count as number);
+            const formattedStageName = stageName.replace(/_/g, " ");
+            stageAggregates[formattedStageName] =
+              (stageAggregates[formattedStageName] || 0) + (count as number);
           });
         });
 
         // Define colors for each stage
         const stageColors: { [key: string]: string } = {
-          'Pending': '#3B82F6',
-          'Selected': '#10B981',
-          'Interview processing': '#8B5CF6',
-          'Interview done': '#F59E0B',
-          'Approved': '#06B6D4',
-          'Recruited': '#22C55E',
-          'Selection rejected': '#EF4444',
-          'Not approved': '#DC2626',
-          'Dropped': '#6B7280',
-          'Rejected': '#991B1B',
+          Pending: "#3B82F6",
+          Selected: "#10B981",
+          "Interview processing": "#8B5CF6",
+          "Interview done": "#F59E0B",
+          Approved: "#06B6D4",
+          Recruited: "#22C55E",
+          "Selection rejected": "#EF4444",
+          "Not approved": "#DC2626",
+          Dropped: "#6B7280",
+          Rejected: "#991B1B",
         };
 
         // Convert to array and filter out stages with 0 count
@@ -139,7 +152,7 @@ const HRDashboard: React.FC = () => {
           .map(([name, count]) => ({
             name,
             count,
-            color: stageColors[name] || '#8884d8',
+            color: stageColors[name] || "#8884d8",
           }));
 
         setStages(stagesData);
@@ -161,13 +174,23 @@ const HRDashboard: React.FC = () => {
           <p className="text-sm font-medium text-gray-600 mb-1">{title}</p>
           <h3 className="text-3xl font-bold text-gray-900">{value || 0}</h3>
           {trend !== undefined && trend !== 0 && (
-            <div className={`flex items-center mt-2 text-sm ${trend > 0 ? "text-green-600" : "text-red-600"}`}>
-              {trend > 0 ? <TrendingUp className="w-4 h-4 mr-1" /> : <TrendingDown className="w-4 h-4 mr-1" />}
+            <div
+              className={`flex items-center mt-2 text-sm ${
+                trend > 0 ? "text-green-600" : "text-red-600"
+              }`}
+            >
+              {trend > 0 ? (
+                <TrendingUp className="w-4 h-4 mr-1" />
+              ) : (
+                <TrendingDown className="w-4 h-4 mr-1" />
+              )}
               <span>{Math.abs(trend)}% from last month</span>
             </div>
           )}
         </div>
-        <div className={`w-12 h-12 ${color} rounded-lg flex items-center justify-center`}>
+        <div
+          className={`w-12 h-12 ${color} rounded-lg flex items-center justify-center`}
+        >
           <Icon className="w-6 h-6 text-white" />
         </div>
       </div>
@@ -189,16 +212,41 @@ const HRDashboard: React.FC = () => {
       {/* Header */}
       <div className="mb-8 px-6">
         <h1 className="text-2xl font-bold text-gray-900 mb-2">HR Dashboard</h1>
-        <p className="text-gray-600">Manage recruitment, candidates, and hiring processes efficiently.</p>
+        <p className="text-gray-600">
+          Manage recruitment, candidates, and hiring processes efficiently.
+        </p>
       </div>
 
       <div className="px-6 space-y-8">
         {/* Top 4 Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-          <StatCard icon={Briefcase} title="Active Vacancies" value={stats.vacancies} trend={stats.trends?.vacancies} color="bg-blue-600" />
-          <StatCard icon={FileText} title="Job Profiles" value={stats.jobProfiles} color="bg-purple-600" />
-          <StatCard icon={Users} title="Total Candidates" value={stats.candidates} trend={stats.trends?.candidates} color="bg-green-600" />
-          <StatCard icon={UserCheck} title="Active Users" value={stats.users} trend={stats.trends?.users} color="bg-orange-600" />
+          <StatCard
+            icon={Briefcase}
+            title="Active Vacancies"
+            value={stats.vacancies}
+            trend={stats.trends?.vacancies}
+            color="bg-blue-600"
+          />
+          <StatCard
+            icon={FileText}
+            title="Job Profiles"
+            value={stats.jobProfiles}
+            color="bg-purple-600"
+          />
+          <StatCard
+            icon={Users}
+            title="Total Candidates"
+            value={stats.candidates}
+            trend={stats.trends?.candidates}
+            color="bg-green-600"
+          />
+          <StatCard
+            icon={UserCheck}
+            title="Active Users"
+            value={stats.users}
+            trend={stats.trends?.users}
+            color="bg-orange-600"
+          />
         </div>
 
         {/* Interview Calendar & Recruitment Stages (2 per row) */}
@@ -206,16 +254,23 @@ const HRDashboard: React.FC = () => {
           {/* Interview Calendar */}
           <div className="bg-white rounded-lg shadow-sm p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Interview Calendar</h2>
+              <h2 className="text-lg font-semibold text-gray-900">
+                Interview Calendar
+              </h2>
               <Calendar className="w-5 h-5 text-gray-400" />
             </div>
             {interviews.length > 0 ? (
               <div className="space-y-4 max-h-96 overflow-y-auto">
                 {interviews.map((interview) => (
-                  <div key={interview.id} className="border border-gray-200 rounded-lg p-4 hover:border-blue-500 transition-colors">
+                  <div
+                    key={interview.id}
+                    className="border border-gray-200 rounded-lg p-4 hover:border-blue-500 transition-colors"
+                  >
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
-                        <h3 className="text-sm font-semibold text-gray-900 mb-1">{interview.position}</h3>
+                        <h3 className="text-sm font-semibold text-gray-900 mb-1">
+                          {interview.position}
+                        </h3>
                         <div className="flex items-center text-xs text-gray-600 space-x-4 mb-2">
                           <div className="flex items-center">
                             <Calendar className="w-3 h-3 mr-1" />
@@ -231,7 +286,9 @@ const HRDashboard: React.FC = () => {
                             <Users className="w-3 h-3 mr-1" />
                             <span className="font-medium">Interviewers: </span>
                             <span className="ml-1">
-                              {interview.interviewers.map(i => i.interviewer_name).join(', ')}
+                              {interview.interviewers
+                                .map((i) => i.interviewer_name)
+                                .join(", ")}
                             </span>
                           </div>
                         )}
@@ -264,7 +321,9 @@ const HRDashboard: React.FC = () => {
 
           {/* Recruitment Stages */}
           <div className="bg-white rounded-lg shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Recruitment Stages</h2>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              Recruitment Stages
+            </h2>
             {stages.length > 0 ? (
               <>
                 <ResponsiveContainer width="100%" height={250}>
@@ -274,7 +333,17 @@ const HRDashboard: React.FC = () => {
                       cx="50%"
                       cy="50%"
                       labelLine={false}
-                      label={({ name, percent }: { name?: string; percent?: number }) => `${name ?? "Unknown"}: ${Math.round((percent || 0) * 100)}%`}
+                      label={({
+                        name,
+                        percent,
+                      }: {
+                        name?: string;
+                        percent?: number;
+                      }) =>
+                        `${name ?? "Unknown"}: ${Math.round(
+                          (percent || 0) * 100
+                        )}%`
+                      }
                       outerRadius={80}
                       fill="#8884d8"
                       dataKey="count"
@@ -289,8 +358,13 @@ const HRDashboard: React.FC = () => {
                 <div className="grid grid-cols-2 gap-3 mt-4">
                   {stages.map((stage, idx) => (
                     <div key={idx} className="flex items-center">
-                      <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: stage.color }}></div>
-                      <span className="text-sm text-gray-600">{stage.name}: {stage.count}</span>
+                      <div
+                        className="w-3 h-3 rounded-full mr-2"
+                        style={{ backgroundColor: stage.color }}
+                      ></div>
+                      <span className="text-sm text-gray-600">
+                        {stage.name}: {stage.count}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -308,15 +382,29 @@ const HRDashboard: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Active Vacancies */}
           <div className="bg-white rounded-lg shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Active Vacancies</h2>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              Active Vacancies
+            </h2>
             {activeVacancies.length > 0 ? (
               <div className="space-y-3 max-h-96 overflow-y-auto">
                 {activeVacancies.map((vacancy) => (
-                  <div key={vacancy.vacancy_id} className="border border-gray-200 rounded-lg p-4 hover:border-blue-500 transition-colors">
+                  <div
+                    key={vacancy.vacancy_id}
+                    onClick={() =>
+                      navigate(
+                        `/candidates/candidatesDetails/${vacancy.vacancy_id}`
+                      )
+                    }
+                    className="border border-gray-200 rounded-lg p-4 hover:border-blue-500 transition-colors"
+                  >
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex-1">
-                        <h3 className="text-sm font-semibold text-gray-900">{vacancy.job_profile_title}</h3>
-                        <p className="text-xs text-gray-500">{vacancy.department_name}</p>
+                        <h3 className="text-sm font-semibold text-gray-900">
+                          {vacancy.job_profile_title}
+                        </h3>
+                        <p className="text-xs text-gray-500">
+                          {vacancy.department_name}
+                        </p>
                       </div>
                       <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
                         Active
@@ -324,7 +412,8 @@ const HRDashboard: React.FC = () => {
                     </div>
                     <div className="flex items-center justify-between text-xs text-gray-600">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        {vacancy.vacancy_count} {vacancy.vacancy_count > 1 ? 'positions' : 'position'}
+                        {vacancy.vacancy_count}{" "}
+                        {vacancy.vacancy_count > 1 ? "positions" : "position"}
                       </span>
                     </div>
                   </div>
@@ -340,26 +429,34 @@ const HRDashboard: React.FC = () => {
 
           {/* Quick Stats Summary */}
           <div className="bg-white rounded-lg shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Stats</h2>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              Quick Stats
+            </h2>
             <div className="space-y-4">
               <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg">
                 <div>
                   <p className="text-sm text-gray-600">Open Positions</p>
-                  <p className="text-2xl font-bold text-gray-900">{stats.quickStats.positions_opened}</p>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {stats.quickStats.positions_opened}
+                  </p>
                 </div>
                 <Briefcase className="w-8 h-8 text-blue-600" />
               </div>
               <div className="flex items-center justify-between p-4 bg-green-50 rounded-lg">
                 <div>
                   <p className="text-sm text-gray-600">Total Applicants</p>
-                  <p className="text-2xl font-bold text-gray-900">{stats.quickStats.total_applicants}</p>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {stats.quickStats.total_applicants}
+                  </p>
                 </div>
                 <Users className="w-8 h-8 text-green-600" />
               </div>
               <div className="flex items-center justify-between p-4 bg-purple-50 rounded-lg">
                 <div>
                   <p className="text-sm text-gray-600">Active Job Profiles</p>
-                  <p className="text-2xl font-bold text-gray-900">{stats.quickStats.active_job_profiles}</p>
+                  <p className="text-2xl font-bold text-gray-900">
+                    {stats.quickStats.active_job_profiles}
+                  </p>
                 </div>
                 <FileText className="w-8 h-8 text-purple-600" />
               </div>

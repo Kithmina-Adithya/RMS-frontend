@@ -91,9 +91,6 @@ const DepartmentUserDashboard: React.FC = () => {
     fetchUserDashboardData();
   }, []);
 
-  // Add a state to track if profile picture has been fetched
-  const [profileFetched, setProfileFetched] = useState(false);
-
   const fetchUserDashboardData = async () => {
     try {
       setLoading(true);
@@ -204,7 +201,7 @@ const DepartmentUserDashboard: React.FC = () => {
                 {assignedApplications.length +
                   myInterviews.length +
                   pendingFeedback.length !==
-                  1
+                1
                   ? "s"
                   : ""}{" "}
                 waiting for you today
