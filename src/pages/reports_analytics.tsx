@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState,useEffect } from "react";
 import {
   Download,
   FileText,
@@ -8,46 +8,52 @@ import {
   TrendingUp,
   Calendar,
   Filter,
+  Loader2,
 } from "lucide-react";
+import api from "../services/api";
 
 const ReportsAnalytics = () => {
   const [dateRange, setDateRange] = useState("all");
   const [reportType, setReportType] = useState("all");
+  const [downloading, setDownloading] = useState<string | null>(null);
 
+   //Statistics state
+   const [statsData, setStatsData] = useState({
+    totalUsers: 0,
+    totalCandidates: 0,
+    totalJobProfiles: 0,
+    activeVacancies: 0,
+    totalApplications: 0,
+    totalRecruitments: 0,
+  });
+
+  //Fetch summary data from backend
+  useEffect(() => {
+    const fetchSummary = async () => {
+      try {
+        const response = await api.get("/reports/summary-details");
+        if (response.data?.success) {
+          setStatsData(response.data.data);
+        } else {
+          console.error("❌ Failed to fetch summary data");
+        }
+      } catch (error) {
+        console.error("❌ Error fetching summary details:", error);
+      }
+    };
+
+    fetchSummary();
+  }, []);
   // Sample statistics data
   const stats = [
-    { label: "Total Users", value: "245", icon: Users, color: "bg-blue-500" },
-    {
-      label: "Total Candidates",
-      value: "1,234",
-      icon: FileText,
-      color: "bg-green-500",
-    },
-    {
-      label: "Job Profiles",
-      value: "38",
-      icon: Briefcase,
-      color: "bg-purple-500",
-    },
-    {
-      label: "Active Vacancies",
-      value: "52",
-      icon: FileCheck,
-      color: "bg-orange-500",
-    },
-    {
-      label: "Applications",
-      value: "3,567",
-      icon: TrendingUp,
-      color: "bg-pink-500",
-    },
-    {
-      label: "Recruitments",
-      value: "89",
-      icon: Calendar,
-      color: "bg-cyan-500",
-    },
+    { label: "Total Users", value: statsData.totalUsers, icon: Users, color: "bg-blue-500" },
+    { label: "Total Candidates", value: statsData.totalCandidates, icon: FileText, color: "bg-green-500" },
+    { label: "Job Profiles", value: statsData.totalJobProfiles, icon: Briefcase, color: "bg-purple-500" },
+    { label: "Active Vacancies", value: statsData.activeVacancies, icon: FileCheck, color: "bg-orange-500" },
+    { label: "Applications", value: statsData.totalApplications, icon: TrendingUp, color: "bg-pink-500" },
+    { label: "Recruitments", value: statsData.totalRecruitments, icon: Calendar, color: "bg-cyan-500" },
   ];
+
 
   // Report categories
   const reportCategories = [
@@ -149,9 +155,67 @@ const ReportsAnalytics = () => {
     },
   ];
 
-  const handleExport = (reportName) => {
-    console.log(`Exporting: ${reportName}`);
-    // Add export logic here
+  // Inside ReportsAnalytics component
+  // Inside ReportsAnalytics component
+  const handleExport = async (reportName: string) => {
+    try {
+      setDownloading(reportName);
+      let endpoint = "";
+      let fileName = "";
+
+      // ✅ Map report name to backend endpoint
+      switch (reportName) {
+        case "All Users Report":
+          endpoint = "/reports/download/all-users";
+          fileName = "All_Users_Report.xlsx";
+          break;
+
+        // Add more mappings when backend endpoints are ready
+        case "Department Heads Report":
+          endpoint = "/reports/download/department-heads";
+          fileName = "Department_Heads_Report.xlsx";
+          break;
+
+        case "HR Users Report":
+          endpoint = "/reports/download/hr-users";
+          fileName = "HR_Users_Report.xlsx";
+          break;
+
+        case "User Activity Report":
+          endpoint = "/reports/download/user-activity";
+          fileName = "User_Activity_Report.xlsx";
+          break;
+
+        default:
+          console.error("❌ Unknown report name:", reportName);
+          return;
+      }
+
+      // ✅ Fetch the Excel file as binary (Blob)
+      const response = await api.get(endpoint, {
+        responseType: "blob", // very important for binary downloads
+      });
+
+      // ✅ Convert to Blob and trigger browser download
+      const blob = new Blob([response.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", fileName);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      console.log(`✅ ${fileName} downloaded successfully.`);
+    } catch (error) {
+      console.error("❌ Error downloading report:", error);
+    } finally {
+      setDownloading(null);
+    }
   };
 
   const handleExportAll = () => {
@@ -283,8 +347,13 @@ const ReportsAnalytics = () => {
                           onClick={() => handleExport(report.name)}
                           className="ml-4 p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                           title="Export to Excel"
+                          disabled={downloading === report.name}
                         >
-                          <Download className="w-5 h-5" />
+                          {downloading === report.name ? (
+                            <Loader2 className="w-5 h-5 animate-spin text-blue-500" />
+                          ) : (
+                            <Download className="w-5 h-5" />
+                          )}
                         </button>
                       </div>
                     );
