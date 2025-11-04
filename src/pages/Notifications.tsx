@@ -379,18 +379,18 @@ const Notifications: React.FC = () => {
         </div>
 
         {/* Notifications List */}
-        <div className="space-y-3">
+        <div className={`bg-white rounded-lg shadow-sm border transition-all border-gray-200 p-1`}>
           {filteredNotifications.length > 0 ? (
             filteredNotifications.map((notification) => (
               <div
                 key={notification.id}
-                className={`bg-white rounded-xl shadow-sm border transition-all hover:shadow-md ${
+                className={`bg-white border-b transition-all ${
                   !notification.read
                     ? "border-blue-200 bg-blue-50/30"
                     : "border-gray-200"
                 } ${
                   selectedNotifications.has(notification.id)
-                    ? "ring-2 ring-blue-400"
+                    ? ""
                     : ""
                 }`}
               >
@@ -416,7 +416,7 @@ const Notifications: React.FC = () => {
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1">
                           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                            <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+                            <h3 className="text-base sm:text-md text-gray-900">
                               {notification.title}
                             </h3>
                             {!notification.read && (
