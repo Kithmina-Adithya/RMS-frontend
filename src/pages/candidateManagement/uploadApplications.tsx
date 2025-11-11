@@ -231,11 +231,17 @@ const UploadApplications = () => {
       console.log("Extracted candidates from backend:", extractedCandidates);
 
       return extractedCandidates.map((candidate: any, index: number) => {
+        // Access nested PersonalInfo object
+        const personalInfo = candidate.PersonalInfo || {};
+        
         const mappedCandidate = {
           id: `app-${Date.now()}-${index}`,
-          name: (candidate.name || candidate.full_name || "").trim(),
-          email: (candidate.email || "").trim(),
-          phoneNumber: (candidate.phone_number || candidate.phone || "").trim(),
+          // Use PersonalInfo.full_name
+          name: (personalInfo.full_name || "").trim().toLowerCase().split(' ').map((word: string) => word.charAt(0).toUpperCase() + word.slice(1)).join(' '),
+          // Use PersonalInfo.email
+          email: (personalInfo.email || "").trim(),
+          // Use PersonalInfo.phone
+          phoneNumber: (personalInfo.phone || "").trim(),
           fileName: files[index]?.name || `document-${index + 1}.pdf`,
           isDuplicate: false,
         };
