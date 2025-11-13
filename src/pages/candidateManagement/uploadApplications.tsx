@@ -19,6 +19,9 @@ type ApplicationDetail = {
   phoneNumber: string;
   fileName: string;
   isDuplicate?: boolean;
+  extractedData?: any;
+  stored_cv_filename?: string;
+  stored_cv_path?: string;
 };
 
 const UploadApplications = () => {
@@ -220,7 +223,11 @@ const UploadApplications = () => {
         },
       });
 
-      const extractedCandidates = response.data?.data || [];
+      // Handle the nested extractions array from backend
+      const extractedCandidates = response.data?.data?.extractions || 
+                                   response.data?.extractions || 
+                                   response.data?.data || 
+                                   [];
 
       if (!extractedCandidates || extractedCandidates.length === 0) {
         throw new Error(
@@ -244,6 +251,9 @@ const UploadApplications = () => {
           phoneNumber: (personalInfo.phone || "").trim(),
           fileName: files[index]?.name || `document-${index + 1}.pdf`,
           isDuplicate: false,
+          extractedData: candidate,
+          stored_cv_filename: candidate.stored_cv_filename || "",
+          stored_cv_path: candidate.stored_cv_path || "",
         };
 
         console.log(`Mapped candidate ${index}:`, mappedCandidate);
@@ -369,33 +379,23 @@ const UploadApplications = () => {
         
         try {
           // Create FormData for each application
-          const formData = new FormData();
-          
-          // Add required fields
-          formData.append("job_profile_id", selectedJobProfile.job_profile_id.toString());
-          formData.append("performedByUserId", performedByUserId);
-          
-          // Add single application data
-          formData.append("name", app.name.trim());
-          formData.append("email", app.email.trim());
-          formData.append("phone_number", app.phoneNumber.trim());
-          
-          // Add corresponding PDF file
-          if (selectedFiles[i]) {
-            formData.append("cvs", selectedFiles[i]);
-          }
-
-          console.log(`Uploading application ${i + 1}/${applications.length}:`, {
+          const payload = {
+            job_profile_id: selectedJobProfile.job_profile_id,
+            performedByUserId: performedByUserId,
             name: app.name.trim(),
             email: app.email.trim(),
             phone_number: app.phoneNumber.trim(),
-            file: selectedFiles[i]?.name,
-          });
+            stored_cv_filename: app.stored_cv_filename || "",
+            stored_cv_path: app.stored_cv_path || "",
+            extractedData: app.extractedData || {},
+          };
+          
+          console.log(`Uploading application ${i + 1}/${applications.length}:`, payload);
 
           // Make individual request
-          const response = await api.post("/applications/save", formData, {
+          const response = await api.post("/applications/save", payload, {
             headers: {
-              "Content-Type": "multipart/form-data",
+              "Content-Type": "application/json",
             },
           });
 
