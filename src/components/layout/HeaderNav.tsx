@@ -27,7 +27,10 @@ const HeaderNav = () => {
     }, 30000);
 
     return () => {
-      window.removeEventListener("notificationUpdated", handleNotificationUpdate);
+      window.removeEventListener(
+        "notificationUpdated",
+        handleNotificationUpdate
+      );
       clearInterval(intervalId);
     };
   }, []);
@@ -39,7 +42,9 @@ const HeaderNav = () => {
 
       const response = await notificationService.getNotifications(user.id);
       if (response.success && response.data) {
-        const unread = response.data.filter((notif: any) => !notif.isRead).length;
+        const unread = response.data.filter(
+          (notif: any) => !notif.isRead
+        ).length;
         setPreviousUnreadCount(unreadCount);
         setUnreadCount(unread);
       }
@@ -204,7 +209,8 @@ const HeaderNav = () => {
       if (pathSegments.length >= 4) {
         const candidateId = pathSegments[3];
         const candidateName =
-          state?.candidate_name || getStoredTitle(`candidate_${candidateId}_name`);
+          state?.candidate_name ||
+          getStoredTitle(`candidate_${candidateId}_name`);
         if (candidateName) {
           breadcrumbs.push({
             title: candidateName,
@@ -228,7 +234,18 @@ const HeaderNav = () => {
     }
 
     // ---------------- JOB PROFILE DETAILS ----------------
-    if (pathSegments[0] === "job-profile" && pathSegments.length === 2) {
+
+    if (
+      pathSegments[0] === "job-profile" &&
+      pathSegments[1] === "addjob-profile" &&
+      pathSegments.length === 2
+    ) {
+      breadcrumbs.push({
+        title: "Add Job Profile",
+        path: location.pathname,
+        isActive: true,
+      });
+    } else if (pathSegments[0] === "job-profile" && pathSegments.length === 2) {
       breadcrumbs.push({
         title: state?.title || "Job Profile Details",
         path: location.pathname,
@@ -253,7 +270,10 @@ const HeaderNav = () => {
       });
     }
 
-    if (pathSegments[0] === "users" && pathSegments[1] === "customizefeatures") {
+    if (
+      pathSegments[0] === "users" &&
+      pathSegments[1] === "customizefeatures"
+    ) {
       breadcrumbs.push({
         title: "Customize Features",
         path: location.pathname,
@@ -262,7 +282,10 @@ const HeaderNav = () => {
     }
 
     // ---------------- UPLOAD APPLICATIONS ----------------
-    if (pathSegments[0] === "candidates" && pathSegments[1] === "upload-applications") {
+    if (
+      pathSegments[0] === "candidates" &&
+      pathSegments[1] === "upload-applications"
+    ) {
       breadcrumbs.push({
         title: "Upload Applications",
         path: location.pathname,
@@ -292,7 +315,9 @@ const HeaderNav = () => {
                 ) : (
                   <span
                     className="text-sm font-medium text-gray-600 hover:text-blue-500 cursor-pointer transition-colors duration-200"
-                    onClick={() => handleNavigate(crumb.path, crumb.navigationState)}
+                    onClick={() =>
+                      handleNavigate(crumb.path, crumb.navigationState)
+                    }
                   >
                     {crumb.title}
                   </span>
@@ -314,7 +339,7 @@ const HeaderNav = () => {
           >
             <Bell className="h-5 w-5" />
             {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 h-4 w-4 bg-red-500 text-white text-xs font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
+              <span className="absolute -top-0.5 -right-0.5 h-4 w-5 bg-red-500 text-white text-xs font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
             )}
