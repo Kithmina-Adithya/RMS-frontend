@@ -95,26 +95,6 @@ const ReportsAnalytics = () => {
           icon: FileText,
         },
         {
-          name: "Pending Candidates",
-          description: "Candidates awaiting initial review",
-          icon: FileText,
-        },
-        {
-          name: "Selected Candidates",
-          description: "Candidates selected for interviews",
-          icon: FileCheck,
-        },
-        {
-          name: "Rejected Candidates",
-          description: "Candidates rejected with reasons",
-          icon: FileText,
-        },
-        {
-          name: "Interview Status Report",
-          description: "Current interview schedules and statuses",
-          icon: Calendar,
-        },
-        {
           name: "Feedback Reports",
           description: "Interview feedback and evaluation scores",
           icon: TrendingUp,
@@ -163,14 +143,13 @@ const ReportsAnalytics = () => {
       let endpoint = "";
       let fileName = "";
 
-      // ✅ Map report name to backend endpoint
+      // Map report name to backend endpoint
       switch (reportName) {
         case "All Users Report":
           endpoint = "/reports/download/all-users";
           fileName = "All_Users_Report.xlsx";
           break;
 
-        // Add more mappings when backend endpoints are ready
         case "Department Heads Report":
           endpoint = "/reports/download/department-heads";
           fileName = "Department_Heads_Report.xlsx";
@@ -186,17 +165,52 @@ const ReportsAnalytics = () => {
           fileName = "User_Activity_Report.xlsx";
           break;
 
+        case "All Candidates Report":
+          endpoint = "/reports/download/all-candidates";
+          fileName = "All_Candidates_Report.xlsx";
+          break;
+
+        case "Feedback Reports":
+          endpoint = "/reports/download/feedback-reports";
+          fileName = "Feedback_Reports.xlsx";
+          break;
+
+        case "All Job Profiles":
+          endpoint = "/reports/download/all-job-profiles";
+          fileName = "All_Job_Profiles_Report.xlsx";
+          break;
+
+        case "Active Vacancies Report":
+          endpoint = "/reports/download/active-vacancies";
+          fileName = "Active_Vacancies_Report.xlsx";
+          break;
+
+        case "Closed Vacancies Report":
+          endpoint = "/reports/download/closed-vacancies";
+          fileName = "Closed_Vacancies_Report.xlsx";
+          break;
+
+        case "Vacancy-wise Applications":
+          endpoint = "/reports/download/vacancy-wise-applications";
+          fileName = "Vacancy_Wise_Applications_Report.xlsx";
+          break;
+
+        case "Recruitment Summary Report":
+          endpoint = "/reports/download/recruitment-summary";
+          fileName = "Recruitment_Summary_Report.xlsx";
+          break;
+
         default:
-          console.error("❌ Unknown report name:", reportName);
+          console.error(" Unknown report name:", reportName);
           return;
       }
 
-      // ✅ Fetch the Excel file as binary (Blob)
+      //  Fetch the Excel file as binary (Blob)
       const response = await api.get(endpoint, {
         responseType: "blob", // very important for binary downloads
       });
 
-      // ✅ Convert to Blob and trigger browser download
+      // Convert to Blob and trigger browser download
       const blob = new Blob([response.data], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
@@ -210,9 +224,9 @@ const ReportsAnalytics = () => {
       link.remove();
       window.URL.revokeObjectURL(url);
 
-      console.log(`✅ ${fileName} downloaded successfully.`);
+      console.log(` ${fileName} downloaded successfully.`);
     } catch (error) {
-      console.error("❌ Error downloading report:", error);
+      console.error(" Error downloading report:", error);
     } finally {
       setDownloading(null);
     }
