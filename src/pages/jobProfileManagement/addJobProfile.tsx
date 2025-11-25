@@ -178,7 +178,7 @@ const AddJobProfilePage: React.FC = () => {
 
     try {
       const formDataToSend = new FormData();
-      formDataToSend.append("job_profile_pdf", formData.file);
+      formDataToSend.append("job_profile_pdf", formData.file, formData.file.name);
 
       const token = localStorage.getItem("authToken");
       const response = await api.post(
@@ -187,19 +187,36 @@ const AddJobProfilePage: React.FC = () => {
         {
           headers: {
             Authorization: `Bearer ${token}`,
-            "Content-Type": "multipart/form-data",
+            "Content-Type": "multipart/form-data"
           },
         }
       );
 
       if (response.data.success) {
-        const jobProfile = response.data.data.jobProfile;
+        // The actual data is in response.data.data
+        const jobProfileData = response.data.data;
+        console.log("Extracted Job Profile Data:", jobProfileData);
+        
+        // Extract the arrays from the nested structure
+        const extractArray = (obj: any) => {
+          if (!obj) return [];
+          // Handle both array and object formats
+          if (Array.isArray(obj)) return obj;
+          if (typeof obj === 'object') {
+            // If it's an object with properties, extract values
+            return Object.values(obj).filter(v => v !== null && v !== undefined);
+          }
+          return [];
+        };
+
         setExtractedData({
-          knowledge: jobProfile.Knowledge || [],
-          skills: jobProfile.Skills || [],
-          values: jobProfile.Values || [],
-          experience: jobProfile.Experience || [],
-          certifications: jobProfile.Certifications || [],
+          knowledge: jobProfileData.Knowledge?.domain_knowledge || [],
+          skills: jobProfileData.Skills?.flat || [],
+          values: (jobProfileData.Values || []).map((v: any) => v.name).filter(Boolean),
+          experience: jobProfileData.Experience?.responsibilities || [],
+          certifications: (jobProfileData.Certifications || [])
+            .map((c: any) => c.name)
+            .filter(Boolean),
         });
 
         setHasExtracted(true);
@@ -207,6 +224,7 @@ const AddJobProfilePage: React.FC = () => {
     } catch (error: any) {
       console.error("Error extracting details:", error);
       setErrorMessage(
+        error?.response?.data?.message || 
         "Failed to extract details from the PDF. Please try again."
       );
     } finally {

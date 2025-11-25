@@ -5,6 +5,7 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight,
+  FileCheck,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
@@ -30,12 +31,14 @@ type Candidate = {
 type PendingComponentProps = {
   vacancyId: string | undefined;
   jobProfileTitle: string;
+  jobProfileId?: number;
   onDataStatusChange?: (hasData: boolean) => void;
 };
 
 const PendingComponent: React.FC<PendingComponentProps> = ({
   vacancyId,
   jobProfileTitle,
+  jobProfileId,
   onDataStatusChange,
 }) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -44,10 +47,29 @@ const PendingComponent: React.FC<PendingComponentProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [assigningCVs, setAssigningCVs] = useState(false);
+  
+  // Notification state
+  const [showNotification, setShowNotification] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState("");
+  const [notificationType, setNotificationType] = useState<"success" | "error">("success");
 
   const itemsPerPage = 10;
   const navigate = useNavigate();
   const currentUser = authService.getCurrentUser();
+
+   const isHR = currentUser?.role_id === 2;
+
+  // Show notification function
+  const showNotificationBanner = (message: string, type: "success" | "error") => {
+    setNotificationMessage(message);
+    setNotificationType(type);
+    setShowNotification(true);
+    
+    setTimeout(() => {
+      setShowNotification(false);
+    }, 3000);
+  };
 
   /** Fetch pending candidates */
   const fetchPendingCandidates = async () => {
@@ -112,6 +134,70 @@ const PendingComponent: React.FC<PendingComponentProps> = ({
     }
   }, [vacancyId, currentUser?.id]);
 
+  /** Handle auto-assign CVs */
+  const handleAssignCVs = async () => {
+    // Debug logging
+    console.log("Assignment info:", {
+      vacancyId,
+      jobProfileId,
+      userId: currentUser?.id,
+    });
+
+    if (!vacancyId) {
+      setError("Vacancy ID is missing");
+      showNotificationBanner("Vacancy ID is required", "error");
+      return;
+    }
+    
+    if (!jobProfileId) {
+      setError("Job Profile ID is missing - please pass it as a prop");
+      showNotificationBanner("Job Profile ID is required. Please pass it to the component.", "error");
+      return;
+    }
+    
+    if (!currentUser?.id) {
+      setError("User ID is missing - user not authenticated");
+      showNotificationBanner("User not authenticated", "error");
+      return;
+    }
+
+    try {
+      setAssigningCVs(true);
+      setError(null);
+
+      const response = await api.post("/vacancy/auto-assign", {
+        performedByUserId: currentUser.id,
+        vacancy_id: parseInt(vacancyId),
+        job_profile_id: jobProfileId,
+      });
+
+      console.log("Auto-assign response:", response.data);
+
+      if (response.data?.success) {
+        // Get the success message from backend or use default
+        const successMessage = response.data?.message || "CVs assigned successfully!";
+        showNotificationBanner(successMessage, "success");
+        
+        // Refresh the candidates list after assignment
+        await fetchPendingCandidates();
+      } else {
+        const errorMessage = response.data?.message || "Failed to assign CVs";
+        setError(errorMessage);
+        showNotificationBanner(errorMessage, "error");
+      }
+    } catch (error: any) {
+      console.error("Error assigning CVs:", error);
+      const errorMsg =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to assign CVs";
+      setError(errorMsg);
+      showNotificationBanner(errorMsg, "error");
+    } finally {
+      setAssigningCVs(false);
+    }
+  };
+
   /** Reset search and filter */
   const resetFilters = () => {
     setSearchTerm("");
@@ -175,6 +261,52 @@ const PendingComponent: React.FC<PendingComponentProps> = ({
 
   return (
     <div>
+      {/* Notification Banner */}
+      {showNotification && (
+        <div className="fixed top-0 left-0 right-0 z-50">
+          <div
+            className={`${
+              notificationType === "success"
+                ? "bg-green-100 border-green-500"
+                : "bg-red-100 border-red-500"
+            } border-l-4 px-6 py-4 shadow-lg flex items-center space-x-3 w-full`}
+            style={{ animation: "slideInOut 3s forwards" }}
+          >
+            <div className="flex-shrink-0">
+              <div
+                className={`w-6 h-6 ${
+                  notificationType === "success" ? "bg-green-500" : "bg-red-500"
+                } rounded-full flex items-center justify-center`}
+              >
+                <svg
+                  className="w-4 h-4 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 20 20"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              </div>
+            </div>
+            <span className="text-gray-900 font-medium">
+              {notificationMessage}
+            </span>
+          </div>
+        </div>
+      )}
+
+      <style>{`
+        @keyframes slideInOut {
+          0% { transform: translateY(-100%); opacity: 0; }
+          10% { transform: translateY(0); opacity: 1; }
+          90% { transform: translateY(0); opacity: 1; }
+          100% { transform: translateY(-100%); opacity: 0; }
+        }
+      `}</style>
+
       {/* Loading & Error Messages */}
       {(loading || error) && (
         <div className="p-4 bg-blue-50 border-b border-blue-200">
@@ -209,10 +341,23 @@ const PendingComponent: React.FC<PendingComponentProps> = ({
           ))}
         </select>
 
+{isHR && (
+        <button
+          onClick={handleAssignCVs}
+          disabled={assigningCVs || !jobProfileId}
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white 
+                     rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 
+                     disabled:cursor-not-allowed ml-auto"
+        >
+          <FileCheck className="w-4 h-4" />
+          {assigningCVs ? "Assigning..." : "Assign CVs"}
+        </button>
+        )}
+
         <button
           onClick={resetFilters}
           className="flex items-center gap-2 px-4 py-2 border border-gray-300 
-                                             rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
+                     rounded-lg hover:bg-gray-50 text-gray-500 transition-colors"
         >
           <RotateCcw className="w-4 h-4" /> Reset
         </button>

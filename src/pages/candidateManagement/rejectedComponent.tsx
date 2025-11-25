@@ -75,10 +75,11 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({
       if (response.data?.success) {
         const rejectedList = response.data?.data?.Rejected || [];
         const droppedList = response.data?.data?.Dropped || [];
-      
-        const combinedList = rejectedList.length > 0 ? rejectedList : droppedList;
+
+        const combinedList =
+          rejectedList.length > 0 ? rejectedList : droppedList;
         const hasData = combinedList.length > 0;
-      
+
         setCandidates(combinedList);
         onDataStatusChange?.(hasData);
       } else {
@@ -86,7 +87,6 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({
         setError("No candidates found or invalid response");
         onDataStatusChange?.(false);
       }
-      
     } catch (error: any) {
       console.error("Error fetching candidates:", error);
       const errorMsg =
@@ -150,12 +150,12 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({
       )}
 
       {/* Search and Filter Bar */}
-      <div className="p-4 flex flex-wrap gap-4 items-center border-b">
+      <div className="p-4 flex flex-wrap gap-4 items-center border-b bg-white">
         <div className="flex-1 min-w-[200px] relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
           <input
             type="text"
-            placeholder="Search by name or email"
+            placeholder="Search by name"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -164,10 +164,9 @@ const RejectedComponent: React.FC<RejectedComponentProps> = ({
 
         <button
           onClick={handleReset}
-          className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
         >
-          <RotateCcw className="w-4 h-4" />
-          <span className="text-sm">Reset</span>
+          <RotateCcw className="w-4 h-4" /> Reset
         </button>
       </div>
 

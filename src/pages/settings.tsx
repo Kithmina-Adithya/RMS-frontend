@@ -39,6 +39,10 @@ const ProfileManagement: React.FC = () => {
     confirmPassword: "",
   });
 
+  const [passwordValidations, setPasswordValidations] = useState<
+    { message: string; status: "green" | "red" | "grey" }[]
+  >([]);
+
   const [showNotification, setShowNotification] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState("");
   const [notificationType, setNotificationType] = useState<"success" | "error">(
@@ -50,7 +54,7 @@ const ProfileManagement: React.FC = () => {
   useEffect(() => {
     const fetchUserProfile = async () => {
       try {
-        // ✅ Get user info and token from localStorage
+        // Get user info and token from localStorage
         const userData = JSON.parse(localStorage.getItem("user") || "{}");
         const userId = userData.id || userData.userId;
         const token = localStorage.getItem("authToken");
@@ -65,12 +69,12 @@ const ProfileManagement: React.FC = () => {
           return;
         }
 
-        // ✅ Fetch the specific user with authorization
+        // Fetch the specific user with authorization
         const response = await api.get(`/users/${userId}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
-        // ✅ Handle response data properly
+        // Handle response data properly
         if (response.data?.success && response.data.data) {
           const user = response.data.data;
 
@@ -113,44 +117,109 @@ const ProfileManagement: React.FC = () => {
         return;
       }
 
+      // Create preview immediately
       const reader = new FileReader();
       reader.onloadend = () => {
-        const result = reader.result as string;
-        setPreviewImage(result);
-        // Here you would typically upload to your API
-        uploadProfilePicture(result);
+        setPreviewImage(reader.result as string);
       };
       reader.readAsDataURL(file);
+
+      // Upload the actual file (not base64)
+      uploadProfilePicture(file);
     }
   };
 
   // Upload profile picture to API
-  const uploadProfilePicture = async (imageData: string) => {
+  const uploadProfilePicture = async (file: File) => {
     try {
-      // Simulated API call
-      // const response = await api.post("/user/profile-picture",
-      //   { profilePicture: imageData },
-      //   { headers: { Authorization: `Bearer ${token}` } }
-      // );
+      // Get userId and token
+      const userData = JSON.parse(localStorage.getItem("user") || "{}");
+      const userId = userData.id || userData.userId;
+      const token = localStorage.getItem("authToken");
 
-      // Update local profile
-      setProfile((prev) => ({ ...prev, profilePicture: imageData }));
-      showNotificationMessage(
-        "Profile picture updated successfully!",
-        "success"
+      if (!userId || !token) {
+        showNotificationMessage("Authentication required", "error");
+        return;
+      }
+
+      // Create FormData for file upload
+      const formData = new FormData();
+      formData.append("profilePicture", file);
+
+      // Upload to API
+      const response = await api.post(
+        `/users/${userId}/profilePicture`,
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
       );
 
-      // Update localStorage
-      const userStr = localStorage.getItem("user");
-      if (userStr) {
-        const user = JSON.parse(userStr);
-        user.profilePicture = imageData;
-        localStorage.setItem("user", JSON.stringify(user));
+      if (response.data?.success) {
+        // Update preview with the returned URL from server
+        const profilePictureUrl = response.data.data?.profile_picture_url || "";
+
+        if (profilePictureUrl) {
+          setProfile((prev) => ({
+            ...prev,
+            profilePicture: profilePictureUrl,
+          }));
+        }
+
+        showNotificationMessage(
+          "Profile picture updated successfully!",
+          "success"
+        );
+
+        // Update localStorage
+        const userStr = localStorage.getItem("user");
+        if (userStr) {
+          const user = JSON.parse(userStr);
+          user.profilePicture = profilePictureUrl;
+          localStorage.setItem("user", JSON.stringify(user));
+        }
+      } else {
+        showNotificationMessage(
+          response.data?.message || "Failed to update profile picture",
+          "error"
+        );
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error uploading profile picture:", error);
-      showNotificationMessage("Failed to update profile picture", "error");
+      const errorMessage =
+        error.response?.data?.message || "Failed to update profile picture";
+      showNotificationMessage(errorMessage, "error");
     }
+  };
+
+  // Get password validations
+  const getPasswordValidations = (password: string): { message: string; status: "green" | "red" | "grey" }[] => {
+    const validations = [
+      {
+        message: "Password must be at least 8 characters long",
+        status: (password.length >= 8 ? "green" : password.length > 0 ? "red" : "grey") as "green" | "red" | "grey",
+      },
+      {
+        message: "Password must contain at least one uppercase letter",
+        status: (/[A-Z]/.test(password) ? "green" : password.length > 0 ? "red" : "grey") as "green" | "red" | "grey",
+      },
+      {
+        message: "Password must contain at least one lowercase letter",
+        status: (/[a-z]/.test(password) ? "green" : password.length > 0 ? "red" : "grey") as "green" | "red" | "grey",
+      },
+      {
+        message: "Password must contain at least one number",
+        status: (/[0-9]/.test(password) ? "green" : password.length > 0 ? "red" : "grey") as "green" | "red" | "grey",
+      },
+      {
+        message: "Password must contain at least one special character (!@#$%^&*)",
+        status: (/[!@#$%^&*]/.test(password) ? "green" : password.length > 0 ? "red" : "grey") as "green" | "red" | "grey",
+      },
+    ];
+    return validations;
   };
 
   // Validate password
@@ -215,7 +284,7 @@ const ProfileManagement: React.FC = () => {
     if (hasError) return;
 
     try {
-      // ✅ Get userId and token from localStorage
+      // Get userId and token from localStorage
       const userData = JSON.parse(localStorage.getItem("user") || "{}");
       const userId = userData.id || userData.userId;
       const token = localStorage.getItem("authToken");
@@ -233,7 +302,7 @@ const ProfileManagement: React.FC = () => {
         return;
       }
 
-      // ✅ Call backend using your api service (base URL already handled)
+      // Call backend using your api service (base URL already handled)
       const response = await api.post(
         "/users/ChangePassword",
         {
@@ -249,7 +318,7 @@ const ProfileManagement: React.FC = () => {
         }
       );
 
-      // ✅ Handle success
+      // Handle success
       if (response.data && response.data.success) {
         showNotificationMessage("Password changed successfully!", "success");
 
@@ -303,19 +372,17 @@ const ProfileManagement: React.FC = () => {
             }}
           >
             <div
-              className={`${
-                notificationType === "success"
-                  ? "bg-green-100 border-green-500"
-                  : "bg-red-100 border-red-500"
-              } border-l-4 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded`}
+              className={`${notificationType === "success"
+                ? "bg-green-100 border-green-500"
+                : "bg-red-100 border-red-500"
+                } border-l-4 px-6 py-4 shadow-lg flex items-center space-x-3 w-full rounded`}
             >
               <div className="flex-shrink-0">
                 <div
-                  className={`w-6 h-6 ${
-                    notificationType === "success"
-                      ? "bg-green-500"
-                      : "bg-red-500"
-                  } rounded-full flex items-center justify-center`}
+                  className={`w-6 h-6 ${notificationType === "success"
+                    ? "bg-green-500"
+                    : "bg-red-500"
+                    } rounded-full flex items-center justify-center`}
                 >
                   {notificationType === "success" ? (
                     <svg
@@ -336,11 +403,10 @@ const ProfileManagement: React.FC = () => {
               </div>
               <div className="flex-1">
                 <p
-                  className={`${
-                    notificationType === "success"
-                      ? "text-green-800"
-                      : "text-red-800"
-                  } font-medium text-sm`}
+                  className={`${notificationType === "success"
+                    ? "text-green-800"
+                    : "text-red-800"
+                    } font-medium text-sm`}
                 >
                   {notificationMessage}
                 </p>
@@ -381,7 +447,7 @@ const ProfileManagement: React.FC = () => {
               <div className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
                 {previewImage ? (
                   <img
-                    src={previewImage}
+                    src={previewImage || profile.profilePicture}
                     alt="Profile"
                     className="w-full h-full object-cover"
                   />
@@ -391,7 +457,7 @@ const ProfileManagement: React.FC = () => {
               </div>
               <label
                 htmlFor="profile-upload"
-                className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200"
+                className="absolute inset-0 bg-opacity-0 group-hover:bg-opacity-50 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200"
               >
                 <svg
                   className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200"
@@ -493,7 +559,10 @@ const ProfileManagement: React.FC = () => {
             </div>
             {!showChangePassword && (
               <button
-                onClick={() => setShowChangePassword(true)}
+                onClick={() => {
+                  setShowChangePassword(true);
+                  setPasswordValidations(getPasswordValidations(""));
+                }}
                 className="flex items-center space-x-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
               >
                 <Lock className="w-4 h-4" />
@@ -520,11 +589,10 @@ const ProfileManagement: React.FC = () => {
                           currentPassword: e.target.value,
                         }))
                       }
-                      className={`w-full px-4 py-2 border ${
-                        passwordErrors.currentPassword
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
+                      className={`w-full px-4 py-2 border ${passwordErrors.currentPassword
+                        ? "border-red-500"
+                        : "border-gray-300"
+                        } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
                       placeholder="Enter current password"
                     />
                     <button
@@ -557,17 +625,18 @@ const ProfileManagement: React.FC = () => {
                     <input
                       type={showNewPassword ? "text" : "password"}
                       value={passwordData.newPassword}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const newPassword = e.target.value;
                         setPasswordData((prev) => ({
                           ...prev,
-                          newPassword: e.target.value,
-                        }))
-                      }
-                      className={`w-full px-4 py-2 border ${
-                        passwordErrors.newPassword
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
+                          newPassword,
+                        }));
+                        setPasswordValidations(getPasswordValidations(newPassword));
+                      }}
+                      className={`w-full px-4 py-2 border ${passwordErrors.newPassword
+                        ? "border-red-500"
+                        : "border-gray-300"
+                        } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
                       placeholder="Enter new password"
                     />
                     <button
@@ -582,11 +651,6 @@ const ProfileManagement: React.FC = () => {
                       )}
                     </button>
                   </div>
-                  {passwordErrors.newPassword && (
-                    <p className="mt-1 text-sm text-red-500">
-                      {passwordErrors.newPassword}
-                    </p>
-                  )}
                 </div>
 
                 {/* Confirm Password */}
@@ -604,11 +668,10 @@ const ProfileManagement: React.FC = () => {
                           confirmPassword: e.target.value,
                         }))
                       }
-                      className={`w-full px-4 py-2 border ${
-                        passwordErrors.confirmPassword
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
+                      className={`w-full px-4 py-2 border ${passwordErrors.confirmPassword
+                        ? "border-red-500"
+                        : "border-gray-300"
+                        } rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-10`}
                       placeholder="Confirm new password"
                     />
                     <button
@@ -625,6 +688,23 @@ const ProfileManagement: React.FC = () => {
                       )}
                     </button>
                   </div>
+                  {passwordValidations.length > 0 && (
+                    <div className="mt-4 space-y-1">
+                      {passwordValidations.map((validation, index) => (
+                        <p
+                          key={index}
+                          className={`text-sm ${validation.status === "green"
+                            ? "text-green-600"
+                            : validation.status === "red"
+                              ? "text-red-600"
+                              : "text-gray-600"
+                            }`}
+                        >
+                          {validation.message}
+                        </p>
+                      ))}
+                    </div>
+                  )}
                   {passwordErrors.confirmPassword && (
                     <p className="mt-1 text-sm text-red-500">
                       {passwordErrors.confirmPassword}

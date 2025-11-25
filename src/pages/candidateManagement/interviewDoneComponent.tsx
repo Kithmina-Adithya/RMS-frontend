@@ -30,7 +30,7 @@ interface InterviewDoneComponentProps {
 const InterviewDoneComponent: React.FC<InterviewDoneComponentProps> = ({
   vacancyId,
   jobProfileTitle,
-  onDataStatusChange
+  onDataStatusChange,
 }) => {
   const [candidates, setCandidates] = useState<InterviewDoneCandidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -73,9 +73,14 @@ const InterviewDoneComponent: React.FC<InterviewDoneComponentProps> = ({
       //  Ensure correct key access ("Interview_Done")
       if (response.data?.success && response.data?.data) {
         const interviewDoneCandidates =
-          response.data.data.Interview_Done || response.data.data["Interview_Done"] || [];
+          response.data.data.Interview_Done ||
+          response.data.data["Interview_Done"] ||
+          [];
 
-        console.log("Interview_Done candidates found:", interviewDoneCandidates);
+        console.log(
+          "Interview_Done candidates found:",
+          interviewDoneCandidates
+        );
 
         setCandidates(interviewDoneCandidates);
 
@@ -115,8 +120,12 @@ const InterviewDoneComponent: React.FC<InterviewDoneComponentProps> = ({
 
   const filteredCandidates = candidates.filter((candidate) => {
     const matchesSearch =
-      candidate.candidate_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      candidate.candidate_email.toLowerCase().includes(searchTerm.toLowerCase());
+      candidate.candidate_name
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      candidate.candidate_email
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase());
     return matchesSearch;
   });
 
@@ -159,26 +168,25 @@ const InterviewDoneComponent: React.FC<InterviewDoneComponentProps> = ({
       )}
 
       {/* Search Bar */}
-            <div className="p-4 flex flex-wrap gap-4 items-center border-b bg-white">
-              <div className="relative max-w-xs">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                <input
-                  type="text"
-                  placeholder="Search by name or email"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-      
-              <button
-                onClick={handleReset}
-                className="flex items-center gap-2 px-4 py-2 border border-gray-300 
-                                   rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
-              >
-                <RotateCcw className="w-4 h-4" /> Reset
-              </button>
-            </div>
+      <div className="p-4 flex flex-wrap gap-4 items-center border-b bg-white">
+        <div className="flex-1 min-w-[200px] relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+          <input
+            type="text"
+            placeholder="Search by name"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <button
+          onClick={handleReset}
+          className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
+        >
+          <RotateCcw className="w-4 h-4" /> Reset
+        </button>
+      </div>
 
       {/* Table */}
       <div className="overflow-x-auto">
@@ -198,7 +206,7 @@ const InterviewDoneComponent: React.FC<InterviewDoneComponentProps> = ({
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   HR Approval
                 </th>
-                
+
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
@@ -232,7 +240,7 @@ const InterviewDoneComponent: React.FC<InterviewDoneComponentProps> = ({
                       {getStatusText(candidate.HR_Approval_status)}
                     </span>
                   </td>
-                  
+
                   <td className="px-6 py-4 whitespace-nowrap">
                     <button
                       onClick={() =>

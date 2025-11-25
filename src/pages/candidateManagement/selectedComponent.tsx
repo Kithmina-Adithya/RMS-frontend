@@ -29,7 +29,7 @@ type SelectedComponentProps = {
 const SelectedComponent: React.FC<SelectedComponentProps> = ({
   vacancyId,
   jobProfileTitle,
-  onDataStatusChange
+  onDataStatusChange,
 }) => {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -175,7 +175,7 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
           <input
             type="text"
-            placeholder="Search by name or email"
+            placeholder="Search by name"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -184,10 +184,9 @@ const SelectedComponent: React.FC<SelectedComponentProps> = ({
 
         <button
           onClick={handleReset}
-          className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
         >
-          <RotateCcw className="w-4 h-4" />
-          <span className="text-sm">Reset</span>
+          <RotateCcw className="w-4 h-4" /> Reset
         </button>
       </div>
 

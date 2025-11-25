@@ -380,7 +380,7 @@ const VacancyManagement = () => {
   const UpcomingVacancyCard: React.FC<{ vac: Vacancy }> = ({ vac }) => (
     <div
       onClick={() => handleCardClick(vac)}
-      className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-yellow-100 hover:bg-yellow-50 transition-shadow border border-gray-100"
+      className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-1 ring-yellow-100 hover:bg-yellow-50 transition-shadow border border-gray-100"
     >
       <div className="flex items-center justify-between mb-4">
         <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
@@ -409,7 +409,7 @@ const VacancyManagement = () => {
   const ActiveVacancyCard: React.FC<{ vac: Vacancy }> = ({ vac }) => (
     <div
       onClick={() => handleCardClick(vac)}
-      className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-green-200 hover:bg-green-50 transition-shadow border border-gray-100"
+      className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-1 ring-green-200 hover:bg-green-50 transition-shadow border border-gray-100"
     >
       <div className="flex items-center justify-between mb-4">
         <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
@@ -449,7 +449,7 @@ const VacancyManagement = () => {
   const InactiveVacancyCard: React.FC<{ vac: Vacancy }> = ({ vac }) => (
     <div
       onClick={() => handleCardClick(vac)}
-      className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-2 ring-red-200 hover:bg-red-50 transition-shadow border border-gray-100"
+      className="cursor-pointer bg-white rounded-2xl shadow-sm p-5 hover:shadow-md hover:ring-1 ring-red-200 hover:bg-red-50 transition-shadow border border-gray-100"
     >
       <div className="flex items-center justify-between mb-4">
         <div className="w-12 h-12 bg-red-200 rounded-full flex items-center justify-center">
@@ -498,11 +498,6 @@ const VacancyManagement = () => {
           <div>
             <h1 className="text-2xl font-bold text-gray-900 mb-2">
               Vacancies
-              {isDepartmentSpecificUser && departments.length > 0 && (
-                <span className="text-lg font-normal text-gray-600 ml-2">
-                  - {departments[0]?.name}
-                </span>
-              )}
             </h1>
             <p className="text-gray-600">
               Manage vacancies efficiently. View active, inactive, and upcoming

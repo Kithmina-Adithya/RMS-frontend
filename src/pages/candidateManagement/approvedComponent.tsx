@@ -50,6 +50,8 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
   const currentUser = authService.getCurrentUser();
   const itemsPerPage = 10;
 
+  const isHR = currentUser?.role_id === 2;
+
   const fetchApprovedCandidates = async () => {
     console.log("currentUser object:", currentUser);
     console.log("user_id:", currentUser?.id);
@@ -163,11 +165,11 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
 
       {/* Search Bar */}
       <div className="p-4 flex flex-wrap gap-4 items-center border-b bg-white">
-        <div className="relative max-w-xs">
+        <div className="flex-1 min-w-[200px] relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
           <input
             type="text"
-            placeholder="Search by name or email"
+            placeholder="Search by name"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -176,8 +178,7 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
 
         <button
           onClick={resetFilters}
-          className="flex items-center gap-2 px-4 py-2 border border-gray-300 
-                             rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
+          className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors ml-auto"
         >
           <RotateCcw className="w-4 h-4" /> Reset
         </button>
@@ -221,13 +222,15 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
                     <div className="flex items-center gap-3">
-                      <button
-                        onClick={() => handleRecruitClick(candidate)}
-                        className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
-                      >
-                        <CheckCircle className="w-4 h-4 inline-block mr-2 mb-1" />
-                        Recruit
-                      </button>
+                      {isHR && (
+                        <button
+                          onClick={() => handleRecruitClick(candidate)}
+                          className="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+                        >
+                          <CheckCircle className="w-4 h-4 inline-block mr-2 mb-1" />
+                          Recruit
+                        </button>
+                      )}
                       <button
                         onClick={() =>
                           navigate(
@@ -301,7 +304,7 @@ const ApprovedComponent: React.FC<ApprovedComponentProps> = ({
         </div>
       )}
 
-      {selectedCandidate !== null&& (
+      {selectedCandidate !== null && (
         <RecruitModal
           isOpen={isRecruitModalOpen}
           onClose={() => setIsRecruitModalOpen(false)}
